@@ -1,0 +1,35 @@
+# key	ko	en
+APP_NAME	랜섬 경보기	Ransom Alarm
+L1_TITLE	평소와 다른 파일 변경이 있습니다	Unusual file changes detected
+L1_ASK	지금 압축·백업·파일 정리를 하고 계신가요?	Are you compressing, backing up or tidying files right now?
+L1_YES	예, 제가 하는 작업입니다	Yes, this is me
+L1_NO	아니요 / 잘 모르겠습니다	No / not sure
+L1_AFTER_NO	하던 일을 멈추고 잠시 지켜봐 주세요. 변경이 계속되면 다시 알립니다.	Please stop what you are doing for a moment. You will be warned again if it continues.
+L2_TITLE	랜섬웨어일 수 있습니다	This may be ransomware
+L3_TITLE	랜섬웨어로 보입니다	This looks like ransomware
+WHY_FMT	문서 %u개가 망가진 것으로 보이고 계속 늘 수 있습니다. 지금 멈추면 남은 파일을 지킬 수 있습니다.	About %u documents look damaged and more may follow. Stopping now can save the rest.
+DO_NOW	지금 이 순서대로 하세요	Do this now, in order
+STEP_STOP	[지금 멈추기]를 누르세요. 안 되면 전원 단추를 10초 동안 누르세요.	Press [Stop now]. If nothing happens, hold the power button for 10 seconds.
+STEP_UNPLUG	랜선, 외장 하드, USB 를 뽑으세요.	Unplug the network cable, external drives and USB sticks.
+STEP_CALL_FMT	다시 켜지 말고 전화하세요: %s %s	Do not turn it back on. Call: %s %s
+STEP_HANDS_OFF	이 컴퓨터를 더 만지지 마세요.	Do not touch this computer any further.
+STEP_CALL_ONLY_FMT	전화하세요: %s %s	Call: %s %s
+CONTACT_DEFAULT	이 컴퓨터를 관리하는 분	the person who manages this computer
+BTN_STOP	지금 멈추기	Stop now
+BTN_HIDE	작게 보기	Minimize
+BTN_SHOW	크게 보기	Show again
+HOLD_POWER	화면이 그대로면 전원 단추를 10초 동안 꾹 누르세요	If the screen does not change, hold the power button for 10 seconds
+DONT	하지 마세요: 돈 보내기 · 파일 열어 보기 · 다시 켜기	Do not: pay money · open files to check · turn it back on
+SUSPECT_FMT	의심 프로그램(추정): %s	Suspected program (estimate): %s
+QR_HINT	휴대전화 카메라로 찍어 두세요. 인터넷이 없어도 글이 보입니다.	Photograph this with a phone. The text appears without internet.
+LAN_SENT	사내망의 다른 컴퓨터에 알렸습니다	Other computers on this network were notified
+LAN_FAIL	사내망에 알리지 못했습니다. 직접 전해 주세요.	The network could not be notified. Please tell others yourself.
+LAN_OFF	사내망 알림을 쓰지 않습니다	Network alerts are off
+PEER_FMT	같은 사내망의 %s 에서 랜섬웨어가 의심됩니다. 공유 폴더를 닫고 담당자에게 알리세요.	%s on this network may have ransomware. Close shared folders and tell your contact.
+TEST_BUILD	시험판	Test build
+QR_S1_STOP	1 지금 멈추기 누르기(안 되면 전원 10초)	1 Press Stop now (or hold power 10s)
+QR_S2_UNPLUG	2 랜선/외장하드/USB 뽑기	2 Unplug LAN/drives/USB
+QR_S3_CALL	3 다시 켜지 말고 담당자에게 전화	3 Keep it off, call your contact
+QR_A1_UNPLUG	1 랜선/외장하드/USB 뽑기	1 Unplug LAN/drives/USB
+QR_A2_CALL	2 담당자에게 전화	2 Call your contact
+QR_A3_HANDS	3 이 컴퓨터를 만지지 않기	3 Do not touch this PC
