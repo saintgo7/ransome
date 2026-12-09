@@ -25,3 +25,7 @@
 - 오류는 `{"error":"<영문 코드>","message":"<한국어 한 줄>"}`.
 
 **저장**: SQLite(`console.db`, WAL). 에이전트 소식은 마지막 상태만, 사건과 시간표는 1년. 글자 값은 모두 화면에 글자로만 나간다(HTML 로 해석하지 않는다).
+
+**화면 파일**: `console/web/dist/**` 를 실행 파일 안에 넣는다(`include_dir`). `/` → `index.html`, `/guide` → `guide.html`. 모든 응답에 `Content-Security-Policy: default-src 'self'; img-src 'self' data: blob:; style-src 'self'; script-src 'self'; frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`. 단 `guide.html` 은 한 파일짜리라 안에 든 코드와 모양의 해시(`sha256-…`)를 시작할 때 계산해 그 응답의 정책에만 더한다.
+
+**로그인 뒤 다시 시작**: 세션은 메모리에만 둔다(다시 켜면 다시 로그인). 사건과 PC 목록은 남는다.

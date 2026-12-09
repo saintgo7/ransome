@@ -25,5 +25,17 @@ void WINAPI rg_entry(void) {
   int argc = 0;
   wchar_t **argv = CommandLineToArgvW(GetCommandLineW(), &argc);
   SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOOPENFILEERRORBOX);
-  ExitProcess(argv ? (UINT)rg_main(argc, argv) : 99u);
+  if (!argv) ExitProcess(99u);
+#if defined(RG_WITH_SVC) || defined(RG_WITH_CHECK)
+  {
+    int rc = 0;
+#ifdef RG_WITH_SVC
+    if (rg_svc_cli(argc, argv, &rc)) ExitProcess((UINT)rc);
+#endif
+#ifdef RG_WITH_CHECK
+    if (rg_check_cli(argc, argv, &rc)) ExitProcess((UINT)rc);
+#endif
+  }
+#endif
+  ExitProcess((UINT)rg_main(argc, argv));
 }

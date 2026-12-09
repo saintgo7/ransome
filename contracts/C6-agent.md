@@ -6,6 +6,7 @@
 - `--portable <폴더> [폴더…]` 설치 없이 그 폴더들을 감시. 자기 실행 파일이 있는 폴더에는 아무것도 쓰지 않는다.
 - `--log-stdout` 기록 줄을 표준 출력으로도 낸다. `--record-only` 화면 없이 기록만. `--dry-stop` 멈추기 단추가 실제로 끄지 않고 `RG STOP dry <hibernate|poweroff>` 만 남긴다.
 - `--run-ms <n>` n 밀리초 뒤 스스로 끝난다(시험용). `--ini <파일>` 설정 파일. `--no-canary` 미끼를 놓지 않는다.
+- `--resident` 설치된 상태로 상주한다. 폴더를 안 주면 모든 고정 디스크(`DRIVE_FIXED`)의 뿌리를 감시하고, 같은 세션에 이미 떠 있으면(이름 있는 뮤텍스 `Global\RansomeAgent-<세션 번호>`) 조용히 0 으로 끝난다. `--restarted` 가 함께 오면 시작할 때 `SELF_TAMPER` 사건 하나를 넣는다.
 - `--selftest` 코어 자체 점검 뒤 `RG SELFTEST ok` 를 내고 0 으로 끝난다. `--version` 판 번호.
 - 모르는 인자는 사용법을 내고 2 로 끝난다. 감시할 폴더가 하나도 열리지 않으면 `RG ERROR no-roots` 를 내고 3 으로 끝난다.
 
@@ -33,3 +34,13 @@
 **사건 요약**: 단계가 0 에서 올라가면 사건 번호를 새로 만든다(무작위 32비트, 0 제외). `files_est` = 그 뒤 `MAGIC_BAD`, `CANARY_BAD`, 문서의 `DOUBLE_EXT` 이름 변경 가운데 하나라도 해당하는 서로 다른 파일 수(안쪽 이름 기준, 추정).
 
 **제외**: 윈도 폴더, Program Files, 임시 폴더, 설정의 `exclude` 아래 경로는 `EXCLUDED`. 단 뿌리로 직접 지정한 폴더가 그 안에 있으면 제외하지 않는다.
+
+**모델**: `rg_model_len` 이 0 이 아니면 시작할 때 `rg_tree_check` 로 확인하고, 맞으면 계산마다 `rg_tree_eval` 의 로짓을 `rg_score_step` 에 준다(`have_model` 1). 틀리면 `RG ERROR model` 을 한 번 남기고 모델 없이 돈다.
+
+**설정 파일 `rg.ini`**: `[ransome]` 구역, UTF-8(BOM 허용). 열쇠 = C5 의 RGC1. `watch_roots`·`exclude` 는 `|` 로 나눈다. `site_key`·`pin_hash` 는 16진수 64자, `console` 은 `IPv4:포트`. 설정 파일은 `--ini`, 없으면 실행 파일 옆의 `rg.ini`. 틀린 값은 기본값으로 두고 `RG INFO ini <열쇠>` 를 남긴다. 값을 기록 줄에 쓰지 않는다(열쇠와 PIN 이 새지 않게).
+
+**설치(agent/svc)**
+- `--install [--ini <파일>]` (관리자 권한 필요): `%ProgramFiles%\Ransome` 에 실행 파일과 `rg.ini` 를 복사하고, `HKLM\...\Run` 에 `"<설치 경로>" --resident` 를 넣고, 감시 서비스 `RansomeGuard`(자동 시작, 실패하면 다시 시작)를 만들어 켠다. 다시 실행하면 새 판으로 바꾼다. 결과 줄 `RG INSTALL ok <경로>` 또는 `RG ERROR install <단계> <오류 번호>`(되돌릴 수 있는 것은 되돌린다).
+- `--uninstall [--pin <PIN>]`: `pin_hash` 가 있으면 PIN 이 맞아야 한다(틀리면 `RG ERROR pin`, 종료 값 5). 서비스, Run 값, 폴더를 지운다. 사건 기록 폴더는 남긴다.
+- `--service`: 서비스 관리자가 부르는 진입. 5초마다 활성 콘솔 세션의 에이전트(뮤텍스 `Global\RansomeAgent-<세션 번호>` 로 확인)를 보고, 로그인한 사용자가 있는데 2번 연속 없으면 `CreateProcessAsUserW` 로 `--resident --restarted` 를 띄운다. 1시간에 10번까지. 서비스 자신은 문서 내용을 읽지 않는다(높은 권한으로 남의 파일을 해석하지 않는다).
+- 사건 기록: 단계가 2 이상이 되면 RGI1(C10)을 `%ALLUSERSPROFILE%\Ransome\incidents\<사건 16진수>.json` 에 쓰고, 단계가 바뀌거나 30초마다 고친다(임시 파일에 쓰고 바꿔치기). 휴대 실행이면 쓰지 않는다. 최근 200개만 남긴다.
