@@ -106,11 +106,11 @@ def pkt(seq: int, typ: int = 1, level: int = 0, boot: int = 1, aid: int = 1, hos
     return b + hmac.new(k or key, b, hashlib.sha256).digest()[:16]
 
 
-u = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+udp = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 
 
 def send(b: bytes) -> None:
-    u.sendto(b, ("127.0.0.1", UP))
+    udp.sendto(b, ("127.0.0.1", UP))
     time.sleep(0.15)
 
 
@@ -148,7 +148,7 @@ ck(agent(2) is None, "MAC 이 틀린 패킷을 받아들임")
 send(pkt(99, 2, 3, aid=3)[:127])
 ck(agent(3) is None, "길이가 틀린 패킷을 받아들임")
 for i in range(60):
-    u.sendto(pkt(100 + i, 1, 0, boot=2), ("127.0.0.1", UP))
+    udp.sendto(pkt(100 + i, 1, 0, boot=2), ("127.0.0.1", UP))
 time.sleep(0.5)
 ck(agent(1), "폭주 뒤 사라짐")
 rep = {"schema": "RGI1", "incident_id": "1a2b3c4d", "agent_id": f"{1:016x}", "host": "회계-PC3", "os_code": 51, "wall": int(time.time() * 1000), "level": 3, "total": 130, "fam": [50, 45, 0, 30, 0, 5, 0, 0, 0],

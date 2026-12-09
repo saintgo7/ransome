@@ -69,7 +69,7 @@ class H(http.server.BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(b'{"id":1}')
 
-    def log_message(self, *a: object) -> None:
+    def log_message(self, format: str, *args: object) -> None:
         pass
 
 
