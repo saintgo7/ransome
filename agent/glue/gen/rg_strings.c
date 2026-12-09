@@ -36,6 +36,11 @@ static const wchar_t *const ko[RGS_COUNT] = {
   L"1 랜선/외장하드/USB 뽑기",
   L"2 담당자에게 전화",
   L"3 이 컴퓨터를 만지지 않기",
+  L"랜섬 경보기를 설치했습니다.\\n이 컴퓨터를 켤 때마다 저절로 시작합니다.",
+  L"설치하지 못했습니다. 단계 %d, 오류 %d",
+  L"설치하려면 관리자 권한이 필요합니다.",
+  L"랜섬 경보기를 제거했습니다. 사건 기록은 남겨 두었습니다.",
+  L"PIN 이 맞지 않아 제거하지 않았습니다.",
 };
 static const wchar_t *const en[RGS_COUNT] = {
   L"Ransom Alarm",
@@ -72,6 +77,11 @@ static const wchar_t *const en[RGS_COUNT] = {
   L"1 Unplug LAN/drives/USB",
   L"2 Call your contact",
   L"3 Do not touch this PC",
+  L"Ransom Alarm is installed.\\nIt starts by itself whenever this computer is turned on.",
+  L"Installation failed. Step %d, error %d",
+  L"Administrator rights are needed to install.",
+  L"Ransom Alarm has been removed. Incident records were kept.",
+  L"The PIN is wrong. Nothing was removed.",
 };
 const wchar_t *rg_str(int id, int lang_en) {
   if (id < 0 || id >= RGS_COUNT) return L"";

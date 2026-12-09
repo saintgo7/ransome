@@ -1,0 +1,112 @@
+#!/usr/bin/env python3
+"""설치·제거·서비스·사건 기록을 wine 에서 확인한다."""
+import hashlib
+import hmac
+import http.server
+import json
+import os
+import pathlib
+import subprocess
+import sys
+import threading
+import time
+
+exe = pathlib.Path(sys.argv[1])
+C = pathlib.Path(os.environ["WINEPREFIX"]) / "drive_c"
+tmp = pathlib.Path(sys.argv[2])
+err: list[str] = []
+PIN = "4821가"
+KEY = bytes(range(32))
+
+
+def ck(c: object, m: str) -> None:
+    if not c:
+        err.append(m)
+
+
+def w(*a: str, t: float = 90) -> "tuple[int, str]":
+    r = subprocess.run(["wine", *a], capture_output=True, timeout=t)
+    return r.returncode, r.stdout.decode("utf-8", "replace")
+
+
+def win(p: pathlib.Path) -> str:
+    return "Z:" + str(p).replace("/", "\\")
+
+
+def ini(site: str) -> pathlib.Path:
+    p = tmp / "설정 파일" / "rg.ini"
+    p.parent.mkdir(exist_ok=True)
+    p.write_text(f"[ransome]\nsite_name={site}\npin_hash={hashlib.sha256(PIN.encode()).hexdigest()}\n", encoding="utf-8")
+    return p
+
+
+D = C / "Program Files" / "Ransome"
+RUN = r"HKLM\Software\Microsoft\Windows\CurrentVersion\Run"
+w(str(exe), "--uninstall", "--pin", PIN, "--quiet")
+for site in ("하나", "둘"):
+    rc, out = w(str(exe), "--install", "--ini", win(ini(site)), "--quiet")
+    ck(rc == 0 and "RG INSTALL ok" in out, f"설치({site}) 종료 값 {rc} {out[-300:]}")
+    ck((D / "rgagent.exe").is_file() and (D / "rgagent.exe").read_bytes() == exe.read_bytes(), "설치된 실행 파일이 다름")
+    ck((D / "rg.ini").is_file() and site in (D / "rg.ini").read_text(encoding="utf-8-sig"), f"설정이 새 값이 아님({site})")
+rc, out = w("reg", "query", RUN)
+ck("--resident" in out and '"' in out, f"Run 값 없음 또는 따옴표 없음: {out[-200:]}")
+rc, out = w("sc", "query", "RansomeGuard")
+ck(rc == 0 and "RUNNING" in out.upper(), f"서비스가 돌지 않음 {out[-200:]}")
+rc, out = w("reg", "query", r"HKLM\System\CurrentControlSet\Services\RansomeGuard", "/v", "ImagePath")
+ck("--service" in out and '"' in out, f"서비스 경로에 따옴표가 없음(공백 경로 문제): {out[-200:]}")
+rc, out = w(str(exe), "--uninstall", "--pin", "0000", "--quiet")
+ck(rc == 5 and "RG ERROR pin" in out and (D / "rgagent.exe").is_file(), f"틀린 PIN 처리 {rc} {out[-200:]}")
+rc, out = w(str(exe), "--uninstall", "--quiet")
+ck(rc == 5, f"PIN 없이 제거됨 {rc}")
+got: "list[tuple[str, str, bytes]]" = []
+
+
+class H(http.server.BaseHTTPRequestHandler):
+    def do_POST(self) -> None:
+        b = self.rfile.read(int(self.headers.get("Content-Length", "0")))
+        got.append((self.path, self.headers.get("X-RG-MAC", ""), b))
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(b'{"id":1}')
+
+    def log_message(self, *a: object) -> None:
+        pass
+
+
+srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H)
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+
+
+def records() -> "list[pathlib.Path]":
+    return [p for p in C.rglob("*.json") if p.parent.name == "incidents"]
+
+
+for p in records():
+    p.unlink()
+for portable in ("1", "0"):
+    got.clear()
+    rc, out = w(str(exe), "--portable", portable, "--site-key", KEY.hex(), "--console", f"127.0.0.1:{srv.server_port}", "--levels", "500:1,1500:2,3000:3", "--run-ms", "6000")
+    ck(rc == 0, f"모듈 실행 {rc} {out[-300:]}")
+    ck(len(got) >= 2, f"콘솔로 보낸 기록 {len(got)}개(2단계와 3단계에 한 번씩)")
+    for path, mac, b in got:
+        ck(path == "/api/incidents" and hmac.compare_digest(mac, hmac.new(KEY, b, hashlib.sha256).hexdigest()), "보낸 기록의 주소 또는 MAC 이 틀림")
+    ck(bool(records()) == (portable == "0"), f"portable={portable} 일 때 파일 {len(records())}개")
+WANT = {"schema", "incident_id", "agent_id", "host", "os_code", "wall", "level", "total", "fam", "feat", "timeline", "paths", "suspects", "cmds", "caps", "test_flag"}
+for raw in [p.read_bytes() for p in records()] + [b for _, _, b in got[-1:]]:
+    try:
+        j = json.loads(raw.decode("utf-8"))
+    except ValueError as e:
+        ck(False, f"JSON 이 아님 {e}")
+        continue
+    ck(set(j) == WANT, f"항목이 다름 {sorted(set(j) ^ WANT)}")
+    ck(j["schema"] == "RGI1" and j["incident_id"] == "1a2b3c4d" and j["level"] == 3 and len(j["fam"]) == 9 and len(j["feat"]) == 40 and j["feat"][9] == 12, "값이 다름")
+    ck(len(j["paths"]) == 2 and all("홍길동" not in p and "%U%" in p for p in j["paths"]) and '"따옴표"' in j["paths"][1] and "🙂" in j["paths"][0], f"경로 {j['paths']}")
+    ck([t["level"] for t in j["timeline"]] == [1, 2, 3] and abs(j["wall"] / 1000 - time.time()) < 100, f"시간표 {j['timeline']} {j['wall']}")
+keep = len(records())
+rc, out = w(str(exe), "--uninstall", "--pin", PIN, "--quiet")
+ck(rc == 0 and not (D / "rgagent.exe").exists(), f"제거 {rc} {out[-200:]}")
+ck("--resident" not in w("reg", "query", RUN)[1], "Run 값이 남음")
+ck(w("sc", "query", "RansomeGuard")[0] != 0, "서비스가 남음")
+ck(len(records()) == keep, "사건 기록을 지움")
+print("\n".join(err) or "svc ok")
+sys.exit(bool(err))
