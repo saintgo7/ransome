@@ -1,0 +1,9 @@
+SPEC for rg_tree:
+Evaluator for a tiny gradient-boosted tree model shipped as a binary table (little-endian, read from untrusted removable media, so every field must be validated).
+#define RG_TREE_FEATURES_MAX 64
+int rg_tree_check(const uint8_t *blob, size_t n);
+int rg_tree_eval(const uint8_t *blob, size_t n, const int32_t *feat, size_t nfeat, int32_t *out_q16);
+  Layout: header 20 bytes: magic "RGT1"; u16 version=1; u16 nfeat (1..64); u16 ntrees (1..512); u16 reserved=0; u32 nnodes (1..65535); i32 bias_q16. Then ntrees * u16 root node index (pad with one zero u16 if ntrees is odd). Then nnodes * 12-byte nodes: u16 feature (0xFFFF = leaf), u16 left, u16 right, u16 reserved=0, i32 value (threshold for a split, leaf score in Q16 for a leaf). Then u32 CRC-32 (IEEE, reflected, init and xorout 0xFFFFFFFF, as in zlib) of every preceding byte. Total size must match exactly.
+  Split rule: go left if feat[feature] <= value, else right. Children must have an index strictly greater than their parent (this guarantees termination) and < nnodes. Leaves must have left=right=0. Split feature < nfeat.
+  rg_tree_check returns 0 if valid, or a negative code: -1 NULL or too short, -2 magic/version/reserved, -3 size or count out of range, -4 CRC, -5 bad node or root. Checks are performed in that order.
+  rg_tree_eval: runs the structural bounds checks needed to be memory-safe even if the caller skipped rg_tree_check, returns 0 on success with *out_q16 = bias + sum of leaf values saturated to int32 (accumulate in 64 bits), or a negative code as above; nfeat argument must equal the header value, otherwise -3. *out_q16 is untouched on failure. Do not cast blob to structs (alignment).

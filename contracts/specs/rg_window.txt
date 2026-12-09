@@ -1,0 +1,7 @@
+SPEC for rg_window:
+typedef struct { uint32_t bucket[60]; uint32_t head_sec; uint32_t head_ms; uint8_t started; } rg_window;
+void rg_window_init(rg_window *w);
+void rg_window_add(rg_window *w, uint32_t now_ms, uint32_t count);
+uint32_t rg_window_sum(rg_window *w, uint32_t now_ms, uint32_t seconds);
+  Sliding event counter with one-second buckets over the last 60 seconds. now_ms comes from Windows GetTickCount(): it wraps from 0xFFFFFFFF to 0 every 49.7 days and the counter must stay correct across the wrap (events just before the wrap still count just after it).
+  The first call to add or sum after init fixes the origin: second number = floor(elapsed ms since origin / 1000). sum(w, now, s) returns the total of counts in the current second and the s-1 seconds before it; s is clamped to 1..60. Sums and buckets saturate at 0xFFFFFFFF. A now_ms up to 5000 ms older than the latest seen time (out-of-order delivery) must be counted in its correct past bucket if still inside the window, never clear data, and sum with such a time behaves as if called with the latest time. Any gap from 60 s up to 2^31 ms forward clears the window. You may define what the struct fields mean, but do not add fields. No 64-bit time is available from the caller. Operation must stay correct when running continuously for years.

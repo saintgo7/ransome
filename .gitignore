@@ -1,0 +1,9 @@
+/build/
+/target/
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+*.o
+/.cache/
+dist/

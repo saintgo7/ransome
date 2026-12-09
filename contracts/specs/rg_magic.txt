@@ -1,0 +1,7 @@
+SPEC for rg_magic:
+int rg_ext_mismatch(const char *path, const uint8_t *head, size_t n);
+  path is a file path using '/' or '\\' separators (bytes, may be non-ASCII). Returns 1 = the extension is known but the file head does not match it, 0 = matches, -1 = cannot tell (NULL argument, no extension, unknown extension, n smaller than needed to decide for that type).
+  Extension comparison is ASCII case-insensitive, taken after the last '.' of the last path component; a component that begins with '.' and has no other '.' has no extension.
+  Known types: zip docx xlsx pptx hwpx jar -> 50 4B 03 04 or 50 4B 05 06 or 50 4B 07 08 (needs 4 bytes); doc xls ppt hwp msi -> D0 CF 11 E0 A1 B1 1A E1 (needs 8); pdf -> "%PDF-" starting anywhere at offset 0..1019 (a match may be reported as soon as found; a mismatch needs n >= 1024); jpg jpeg -> FF D8 FF (3); png -> 89 50 4E 47 0D 0A 1A 0A (8); gif -> "GIF87a" or "GIF89a" (6); mp4 mov m4a -> "ftyp" at offset 4 (8).
+int rg_double_ext(const char *path);
+  Returns 1 if the last path component has a known type extension (list above, case-insensitive) that is followed by one more extension of 1..16 characters which is not itself a known type and not one of bak tmp part crdownload old gz 7z (case-insensitive), e.g. "report.hwp.locked" -> 1, "a.docx.bak" -> 0, "archive.tar.gz" -> 0, "report.hwp" -> 0. Otherwise 0. NULL -> 0.

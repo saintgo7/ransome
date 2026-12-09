@@ -1,0 +1,5 @@
+SPEC for rg_entropy:
+uint32_t rg_entropy_q16(const uint8_t *buf, size_t len);
+  Shannon entropy of the byte histogram in bits per byte, Q16.16 fixed point (8.0 bits = 524288). len==0 or buf==NULL returns 0. Absolute error vs the exact value must be <= 0.01 bit for every len from 1 to 16 MiB. Result never exceeds 524288. A buffer of one repeated byte returns exactly 0.
+int rg_sample_plan(uint64_t file_size, uint64_t off[8], uint32_t len[8]);
+  Chooses which parts of a file to read so that intermittent (partial) encryption is still seen. Writes up to 8 segments, returns their count. Total bytes <= 65536. Segments are sorted, non-overlapping, inside the file, each len >= 1. file_size==0 returns 0. Files <= 65536 bytes are covered completely. Larger files: exactly 8 segments of 8192 bytes, first starts at 0, last ends exactly at file_size, and the gap between consecutive segments differs by at most 1 byte across all 7 gaps.
