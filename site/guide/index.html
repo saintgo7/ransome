@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="referrer" content="no-referrer" />
+<title>경고가 떴을 때 할 일 - 랜섬 경보기</title>
+<meta name="description" content="랜섬웨어 경고가 떴을 때 할 일 세 가지. 한 번 열면 인터넷 없이도 열립니다." />
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="../assets/site.css" />
+</head>
+<body class="guide-page">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header class="top">
+<div class="wrap top-in">
+<a class="brand" href="../index.html"><img src="../assets/icon.svg" width="32" height="32" alt="" />랜섬 경보기</a>
+<nav aria-label="주 메뉴">
+<ul>
+
+<li><a href="../en/guide/index.html" lang="en" hreflang="en">English</a></li>
+</ul>
+</nav>
+</div>
+</header>
+<main id="main">
+<section class="plain guide">
+<div class="wrap narrow">
+<h1>경고가 떴나요?<br />이 순서대로 하세요</h1>
+<ol class="big-steps">
+<li><img src="../assets/step-stop.svg" width="72" height="72" alt="" /><div><h2 data-s="STEP_STOP">[지금 멈추기]를 누르세요. 안 되면 전원 단추를 10초 동안 누르세요.</h2><p>멈출 때까지 파일이 계속 망가집니다. 시작 메뉴로 끄면 느립니다.</p></div></li>
+<li><img src="../assets/step-unplug.svg" width="72" height="72" alt="" /><div><h2 data-s="STEP_UNPLUG">랜선, 외장 하드, USB 를 뽑으세요.</h2><p>다른 PC 와 백업 디스크로 번질 길을 없앱니다.</p></div></li>
+<li><img src="../assets/step-call.svg" width="72" height="72" alt="" /><div><h2 data-s="STEP_CALL_FMT">다시 켜지 말고 전화하세요: 이 컴퓨터를 관리하는 분</h2><p>다시 켜면 멈췄던 일이 이어질 수 있습니다.</p></div></li>
+</ol>
+<p class="dont" data-s="DONT">하지 마세요: 돈 보내기 · 파일 열어 보기 · 다시 켜기</p>
+<p class="saved" id="saved" role="status" hidden="hidden">이 기기에 저장했습니다. 인터넷이 없어도 이 주소로 다시 열립니다.</p>
+
+<h2>끄면 안 되는 설비용 PC 라면</h2>
+<ol class="plain-steps">
+<li data-s="STEP_UNPLUG">랜선, 외장 하드, USB 를 뽑으세요.</li>
+<li data-s="STEP_CALL_ONLY_FMT">전화하세요: 이 컴퓨터를 관리하는 분</li>
+<li data-s="STEP_HANDS_OFF">이 컴퓨터를 더 만지지 마세요.</li>
+</ol>
+
+<h2>작은 창만 떴다면</h2>
+<p>“평소와 다른 파일 변경이 있습니다”라는 창은 아직 확실하지 않다는 뜻입니다. 압축, 백업, 파일 정리를 직접 하고 있었다면 “예, 제가 하는 작업입니다”를 누르세요. 아니거나 잘 모르겠으면 하던 일을 멈추고 화면을 지켜보세요.</p>
+
+<h2>연락을 받은 담당자가 할 일</h2>
+<ul>
+<li>경고가 뜬 PC 는 꺼진 채로 둡니다. 켜서 확인하지 않습니다.</li>
+<li>같은 사내망의 공유 폴더를 닫습니다.</li>
+<li>다른 PC 의 문서가 잘 열리는지 봅니다. 이상하면 그 PC 도 같은 순서로 멈춥니다.</li>
+<li>백업 디스크는 깨끗한 PC 가 준비될 때까지 연결하지 않습니다.</li>
+<li>경고가 뜬 시각, PC 이름, 사건 번호를 적어 둡니다.</li>
+</ul>
+
+<h2>휴대폰으로 찍은 QR 글 읽는 법</h2>
+<p>경고 화면의 QR 에는 주소가 아니라 글이 들어 있습니다. 인터넷이 없어도 휴대폰에 이렇게 보입니다.</p>
+<pre lang="ko">RG1 L3 2026-12-10 09:41 시연-PC
+F:12 N:10 ID:7C3A91E2 C:C8F5
+1 지금 멈추기 누르기(안 되면 전원 10초)
+2 랜선/외장하드/USB 뽑기
+3 다시 켜지 말고 담당자에게 전화
+이 컴퓨터를 관리하는 분</pre>
+<dl class="qr-key">
+<dt>L3</dt><dd>단계입니다. 1 주의, 2 경고, 3 위험. 그 뒤는 시각과 PC 이름입니다.</dd>
+<dt>N:10</dt><dd>망가진 것으로 보이는 문서 수(추정)입니다.</dd>
+<dt>ID:7C3A91E2</dt><dd>사건 번호입니다. 담당자에게 알려 주세요.</dd>
+<dt>F:12</dt><dd>찾은 흔적의 번호를 붙여 쓴 것입니다. 12 는 열둘이 아니라 1번과 2번입니다.
+<ol class="fam"><li>파일 속이 망가짐</li><li>미끼 파일이 바뀜</li><li>협박 글이 생김</li><li>이름이 줄줄이 바뀜</li><li>복구 수단을 지움</li><li>짧은 시간에 넓게 바뀜</li><li>낯선 프로그램이 많이 씀</li><li>PC 안에서 AI 를 부름</li><li>판별 모델</li></ol></dd>
+<dt>C:C8F5</dt><dd>글이 바르게 읽혔는지 맞춰 보는 값입니다.</dd>
+</dl>
+<p class="actions"><a class="btn" href="print.html">인쇄용 한 장 열기</a></p>
+</div>
+</section>
+</main>
+<footer class="foot">
+<div class="wrap foot-in">
+<p><strong>랜섬 경보기</strong><br />개발 중인 프로그램입니다. 문의처: 준비 중</p>
+<ul>
+<li><a href="../guide/index.html">휴대폰 안내</a></li>
+<li><a href="../guide/print.html">인쇄용 한 장</a></li>
+<li><a href="../download/index.html">내려받기</a></li>
+<li><a href="../en/guide/index.html" lang="en" hreflang="en">English</a></li>
+</ul>
+<p>이 사이트는 쿠키, 광고, 방문 기록 수집을 쓰지 않습니다.</p>
+</div>
+</footer>
+<script src="../assets/guide.js" defer="defer"></script>
+</body>
+</html>

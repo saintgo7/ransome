@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="referrer" content="no-referrer" />
+<title>What to do when it warns - Ransom Alarm</title>
+<meta name="description" content="Three things to do when a ransomware warning appears. Opens offline after the first visit." />
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="../../assets/site.css" />
+</head>
+<body class="guide-page">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+<div class="wrap top-in">
+<a class="brand" href="../../en/index.html"><img src="../../assets/icon.svg" width="32" height="32" alt="" />Ransom Alarm</a>
+<nav aria-label="Main">
+<ul>
+
+<li><a href="../../guide/index.html" lang="ko" hreflang="ko">한국어</a></li>
+</ul>
+</nav>
+</div>
+</header>
+<main id="main">
+<section class="plain guide">
+<div class="wrap narrow">
+<h1>Seeing a warning?<br />Do this in order</h1>
+<ol class="big-steps">
+<li><img src="../../assets/step-stop.svg" width="72" height="72" alt="" /><div><h2 data-s="STEP_STOP">Press [Stop now]. If nothing happens, hold the power button for 10 seconds.</h2><p>Files keep breaking until it stops. Shutting down from the Start menu is slow.</p></div></li>
+<li><img src="../../assets/step-unplug.svg" width="72" height="72" alt="" /><div><h2 data-s="STEP_UNPLUG">Unplug the network cable, external drives and USB sticks.</h2><p>This removes the path to other PCs and backup disks.</p></div></li>
+<li><img src="../../assets/step-call.svg" width="72" height="72" alt="" /><div><h2 data-s="STEP_CALL_FMT">Do not turn it back on. Call: the person who manages this computer</h2><p>Turning it on may let the damage continue.</p></div></li>
+</ol>
+<p class="dont" data-s="DONT">Do not: pay money · open files to check · turn it back on</p>
+<p class="saved" id="saved" role="status" hidden="hidden">Saved on this device. It opens again at this address without internet.</p>
+
+<h2>If the PC runs equipment and must stay on</h2>
+<ol class="plain-steps">
+<li data-s="STEP_UNPLUG">Unplug the network cable, external drives and USB sticks.</li>
+<li data-s="STEP_CALL_ONLY_FMT">Call: the person who manages this computer</li>
+<li data-s="STEP_HANDS_OFF">Do not touch this computer any further.</li>
+</ol>
+
+<h2>If only a small window appeared</h2>
+<p>A window saying “Unusual file changes detected” means it is not sure yet. If you are compressing, backing up or tidying files yourself, press “Yes, this is me”. If not, or if you are unsure, stop what you are doing and watch the screen.</p>
+
+<h2>If you are the contact</h2>
+<ul>
+<li>Leave the PC that warned switched off. Do not turn it on to check.</li>
+<li>Close shared folders on the same network.</li>
+<li>Check that documents open on other PCs. If something is wrong, stop that PC in the same order.</li>
+<li>Do not connect backup disks until you have a clean PC ready.</li>
+<li>Write down the time, the PC name and the incident ID.</li>
+</ul>
+
+<h2>Reading the text from the QR code</h2>
+<p>The QR on the warning screen holds text, not a web address. Your phone shows it without internet, like this example.</p>
+<pre lang="en">RG1 L3 2026-12-10 09:41 DEMO-PC
+F:12 N:10 ID:7C3A91E2 C:38DB
+1 Press Stop now (or hold power 10s)
+2 Unplug LAN/drives/USB
+3 Keep it off, call your contact
+the person who manages this computer</pre>
+<dl class="qr-key">
+<dt>L3</dt><dd>The level: 1 caution, 2 warning, 3 danger. The time and PC name follow.</dd>
+<dt>N:10</dt><dd>Estimated number of damaged documents.</dd>
+<dt>ID:7C3A91E2</dt><dd>The incident ID. Tell this to your contact.</dd>
+<dt>F:12</dt><dd>The trace numbers found, written side by side. 12 means traces 1 and 2, not twelve.
+<ol class="fam"><li>Contents broken</li><li>Bait file changed</li><li>Ransom note</li><li>Names changed</li><li>Recovery removed</li><li>Fast, wide changes</li><li>Unfamiliar program</li><li>Local AI in use</li><li>Small model</li></ol></dd>
+<dt>C:38DB</dt><dd>A check value that shows the text was read correctly.</dd>
+</dl>
+<p class="actions"><a class="btn" href="print.html">Open the printable sheet</a></p>
+</div>
+</section>
+</main>
+<footer class="foot">
+<div class="wrap foot-in">
+<p><strong>Ransom Alarm</strong><br />This program is in development. Contact: coming later</p>
+<ul>
+<li><a href="../../en/guide/index.html">Phone guide</a></li>
+<li><a href="../../en/guide/print.html">Printable sheet</a></li>
+<li><a href="../../en/download/index.html">Download</a></li>
+<li><a href="../../guide/index.html" lang="ko" hreflang="ko">한국어</a></li>
+</ul>
+<p>This site uses no cookies, ads or visitor tracking.</p>
+</div>
+</footer>
+<script src="../../assets/guide.js" defer="defer"></script>
+</body>
+</html>
