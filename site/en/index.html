@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="referrer" content="no-referrer" />
+<title>Ransom Alarm: ransomware warnings for old offline PCs</title>
+<meta name="description" content="Notices ransomware-like file changes on old offline Windows PCs and shows what to do next." />
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="../assets/site.css" />
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+<div class="wrap top-in">
+<a class="brand" href="../en/index.html"><img src="../assets/icon.svg" width="32" height="32" alt="" />Ransom Alarm</a>
+<nav aria-label="Main">
+<ul>
+<li><a href="#demo">Try it</a></li>
+<li><a href="#how">How it notices</a></li>
+<li><a href="#act">If it warns</a></li>
+<li><a href="#ways">Ways to run</a></li>
+<li><a href="#limits">Limits</a></li>
+<li><a href="../en/download/index.html">Download</a></li>
+<li><a href="../index.html" lang="ko" hreflang="ko">한국어</a></li>
+</ul>
+</nav>
+</div>
+</header>
+<main id="main">
+<section class="hero">
+<div class="wrap hero-in">
+<div class="hero-text">
+<h1>A full-screen warning when files start to break</h1>
+<p class="lead">Ransom Alarm is a small program for old Windows PCs with no internet. It notices file changes that look like ransomware and shows the three things to do next.</p>
+<p>It only warns. It cannot stop or remove ransomware for you. Like a fire alarm, it needs a person to act.</p>
+<p class="actions"><a class="btn" href="#demo">Try it yourself</a> <a class="btn btn-quiet" href="guide/index.html">I see a warning now</a></p>
+</div>
+<figure class="pc">
+<div class="bezel">
+<div class="alarm lv3">
+<div class="alarm-bar"><span data-s="APP_NAME">Ransom Alarm</span><span>09:41</span></div>
+<p class="alarm-title" data-s="L3_TITLE">This looks like ransomware</p>
+<div class="alarm-body">
+<p class="alarm-why" data-s="WHY_FMT">About 10 documents look damaged and more may follow. Stopping now can save the rest.</p>
+<p class="alarm-do" data-s="DO_NOW">Do this now, in order</p>
+<ol class="alarm-steps">
+<li><img src="../assets/step-stop.svg" width="48" height="48" alt="" /><span data-s="STEP_STOP">Press [Stop now]. If nothing happens, hold the power button for 10 seconds.</span></li>
+<li><img src="../assets/step-unplug.svg" width="48" height="48" alt="" /><span data-s="STEP_UNPLUG">Unplug the network cable, external drives and USB sticks.</span></li>
+<li><img src="../assets/step-call.svg" width="48" height="48" alt="" /><span data-s="STEP_CALL_FMT">Do not turn it back on. Call: the person who manages this computer</span></li>
+</ol>
+<div class="alarm-act"><span class="stop" data-s="BTN_STOP">Stop now</span><span class="hold" data-s="HOLD_POWER">If the screen does not change, hold the power button for 10 seconds</span></div>
+<div class="alarm-qr"><img src="../assets/qr-en.svg" width="150" height="150" alt="Example QR holding the three steps as text" /><span data-s="QR_HINT">Photograph this with a phone. The text appears without internet.</span></div>
+<p class="alarm-dont" data-s="DONT">Do not: pay money · open files to check · turn it back on</p>
+</div>
+</div>
+</div>
+<figcaption>Example of the danger screen. The wording matches the program; the layout may change during development. Your phone can read this QR.</figcaption>
+</figure>
+<ul class="facts">
+<li><b>Windows XP SP3 to 11</b> is the target range</li>
+<li><b>No internet</b> needed; it decides on the PC</li>
+<li><b>In development</b> <a href="#limits">not yet verified on real Windows PCs</a></li>
+</ul>
+</div>
+</section>
+
+<section id="demo" class="dado">
+<div class="wrap">
+<h2>Break some files yourself</h2>
+<p class="intro"><strong class="tag">Simulation</strong> It runs only inside this browser and never reads or changes files on this device. Scores and levels are calculated with the program’s own rules.</p>
+<div id="demo-app" hidden="hidden"
+ data-levels="Nothing unusual|Caution|Warning|Danger"
+ data-folders="Work logs|Drawings|Accounts|Photos"
+ data-start="Start" data-pause="Pause" data-resume="Continue"
+ data-file="{dir} folder, file {n}, {ext}" data-ok="intact" data-bad="damaged" data-done="saved again" data-copied="copied" data-baitword="bait" data-noteword="ransom note"
+ data-title2="This may be ransomware" data-title3="This looks like ransomware" data-why="About {n} documents look damaged and more may follow. Stopping now can save the rest."
+ data-say="Level changed to {level} at file {n}. Total {total} points."
+ data-stopped="{a} files were damaged when the warning appeared and {b} when you stopped. {c} files are left."
+ data-stopped-more="{d} more broke after the warning. That is why the first step is [Stop now]."
+ data-stopped-fast="You stopped right at the warning, so nothing more was lost."
+ data-lost="Nobody pressed stop, so all {b} files were damaged. The warning appeared at file {a}."
+ data-lost-more="The program only tells you. Stopping is up to a person."
+ data-quiet="No warning appeared. Total {total} points."
+ data-quiet-backup="Only new files were made; the original documents are untouched."
+ data-quiet-resave="Many documents changed, but their contents are sound, so the score stays low.">
+<div class="controls">
+<p class="pick"><label for="scene">What happens</label>
+<select id="scene">
+<optgroup label="Ransomware-like behaviour">
+<option value="head">Damage the start of each file, keep names</option>
+<option value="rename">Damage everything and rename</option>
+<option value="copy">Make a damaged copy, delete the original</option>
+<option value="slow">Damage one file a minute</option>
+</optgroup>
+<optgroup label="Everyday work">
+<option value="backup">Copy to a backup folder</option>
+<option value="resave">Save many documents again</option>
+</optgroup>
+</select></p>
+<p class="check"><input type="checkbox" id="bait" checked="checked" /><label for="bait">Place bait files</label></p>
+<p class="run"><button type="button" class="btn" id="run">Start</button> <button type="button" class="btn btn-quiet" id="one">One at a time</button> <button type="button" class="btn btn-quiet" id="reset">Reset</button></p>
+</div>
+<div class="stage">
+<div class="screen" id="screen">
+<div class="screen-bar"><span>Documents</span><span>Demo clock <b id="clock">0:00</b></span></div>
+<div class="mini" id="mini" hidden="hidden"><button type="button" id="show" data-s="BTN_SHOW">Show again</button><button type="button" class="stop" id="stop2" data-s="BTN_STOP">Stop now</button></div>
+<div class="result" id="result" tabindex="-1" hidden="hidden"><p id="result-a"></p><p id="result-b"></p></div>
+<div id="folders" role="group" aria-label="64 files. Move with arrow keys, press Enter to touch one"></div>
+<p class="hint" id="hint">You can also press a file to touch it.</p>
+<div class="ask" id="ask" role="dialog" aria-labelledby="ask-t" hidden="hidden">
+<p id="ask-t" class="ask-title" data-s="L1_TITLE">Unusual file changes detected</p>
+<p id="ask-q" data-s="L1_ASK">Are you compressing, backing up or tidying files right now?</p>
+<p id="ask-after" data-s="L1_AFTER_NO" hidden="hidden">Please stop what you are doing for a moment. You will be warned again if it continues.</p>
+<p id="ask-btns"><button type="button" id="yes" data-s="L1_YES">Yes, this is me</button> <button type="button" id="no" data-s="L1_NO">No / not sure</button></p>
+</div>
+<div class="alarm" id="alarm" role="alertdialog" aria-labelledby="alarm-t" aria-describedby="alarm-w" hidden="hidden">
+<div class="alarm-bar"><span data-s="APP_NAME">Ransom Alarm</span><button type="button" id="hide" data-s="BTN_HIDE">Minimize</button></div>
+<p class="alarm-title" id="alarm-t">This may be ransomware</p>
+<div class="alarm-body">
+<p class="alarm-why" id="alarm-w">About 0 documents look damaged and more may follow. Stopping now can save the rest.</p>
+<p class="alarm-do" data-s="DO_NOW">Do this now, in order</p>
+<ol class="alarm-steps">
+<li><img src="../assets/step-stop.svg" width="48" height="48" alt="" /><span data-s="STEP_STOP">Press [Stop now]. If nothing happens, hold the power button for 10 seconds.</span></li>
+<li><img src="../assets/step-unplug.svg" width="48" height="48" alt="" /><span data-s="STEP_UNPLUG">Unplug the network cable, external drives and USB sticks.</span></li>
+<li><img src="../assets/step-call.svg" width="48" height="48" alt="" /><span data-s="STEP_CALL_FMT">Do not turn it back on. Call: the person who manages this computer</span></li>
+</ol>
+<div class="alarm-act"><button type="button" class="stop" id="stop" data-s="BTN_STOP">Stop now</button></div>
+</div>
+</div>
+</div>
+<div class="ledger">
+<p class="now" id="now"><span class="now-total"><b id="total">0</b> pts</span><span class="now-level" id="level">Nothing unusual</span></p>
+<div class="scale" aria-hidden="true"><i id="needle"></i><span class="s1">25</span><span class="s2">60</span><span class="s3">100</span></div>
+<p class="lost">Damaged files <b id="lost">0</b> / <span id="all">64</span></p>
+<table>
+<caption>Points by trace</caption>
+<tbody>
+<tr data-fam="0"><th scope="row">Contents broken</th><td><span class="bar"><i></i></span></td><td class="num"><b>0</b><span class="cap"> / 60</span></td></tr>
+<tr data-fam="1"><th scope="row">Bait file changed</th><td><span class="bar"><i></i></span></td><td class="num"><b>0</b><span class="cap"> / 55</span></td></tr>
+<tr data-fam="2"><th scope="row">Ransom note</th><td><span class="bar"><i></i></span></td><td class="num"><b>0</b><span class="cap"> / 50</span></td></tr>
+<tr data-fam="3"><th scope="row">Names changed</th><td><span class="bar"><i></i></span></td><td class="num"><b>0</b><span class="cap"> / 40</span></td></tr>
+<tr data-fam="4"><th scope="row">Recovery removed</th><td><span class="bar"><i></i></span></td><td class="num"><b>0</b><span class="cap"> / 40</span></td></tr>
+<tr data-fam="5" class="minor"><th scope="row">Fast, wide changes</th><td><span class="bar"><i></i></span></td><td class="num"><b>0</b><span class="cap"> / 20</span></td></tr>
+<tr data-fam="6" class="minor"><th scope="row">Unfamiliar program</th><td><span class="bar"><i></i></span></td><td class="num"><b>0</b><span class="cap"> / 15</span></td></tr>
+<tr data-fam="7" class="minor"><th scope="row">Local AI in use</th><td><span class="bar"><i></i></span></td><td class="num"><b>0</b><span class="cap"> / 5</span></td></tr>
+<tr data-fam="8" class="minor"><th scope="row">Small model</th><td><span class="bar"><i></i></span></td><td class="num"><b>0</b><span class="cap"> / 30</span></td></tr>
+</tbody>
+</table>
+<p class="fine">The first five are the main traces that decide the level. There is no model yet, so it stays at 0. A level holds for 10 minutes, and danger stays until an administrator clears it.</p>
+</div>
+</div>
+<p class="sr" id="say" role="status" aria-live="polite"></p>
+</div>
+<details class="table-box" id="demo-table" open="open">
+<summary>See at which file each alert appears</summary>
+<p>Calculated by applying the rules to the 64 demo files. This is not performance measured on a real PC.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Simulation table">
+<table>
+<thead><tr><th scope="col">What happens</th><th scope="col">Bait</th><th scope="col">Caution</th><th scope="col">Warning</th><th scope="col">Danger</th></tr></thead>
+<tbody>
+<tr data-scene="head" data-bait="1"><th scope="row">Damage the start of each file, keep names</th><td>yes</td><td data-at="3">file 3</td><td data-at="6">file 6</td><td data-at="10">file 10</td></tr>
+<tr data-scene="head" data-bait="0"><th scope="row">Damage the start of each file, keep names</th><td>no</td><td data-at="3">file 3</td><td data-at="10">file 10</td><td data-at="0">silent</td></tr>
+<tr data-scene="rename" data-bait="1"><th scope="row">Damage everything and rename</th><td>yes</td><td data-at="1">file 1</td><td data-at="3">file 3</td><td data-at="5">file 5</td></tr>
+<tr data-scene="rename" data-bait="0"><th scope="row">Damage everything and rename</th><td>no</td><td data-at="1">file 1</td><td data-at="3">file 3</td><td data-at="5">file 5</td></tr>
+<tr data-scene="copy" data-bait="1"><th scope="row">Make a damaged copy, delete the original</th><td>yes</td><td data-at="3">file 3</td><td data-at="5">file 5</td><td data-at="10">file 10</td></tr>
+<tr data-scene="copy" data-bait="0"><th scope="row">Make a damaged copy, delete the original</th><td>no</td><td data-at="3">file 3</td><td data-at="5">file 5</td><td data-at="20">file 20</td></tr>
+<tr data-scene="slow" data-bait="1"><th scope="row">Damage one file a minute</th><td>yes</td><td data-at="3">file 3</td><td data-at="6">file 6</td><td data-at="10">file 10</td></tr>
+<tr data-scene="slow" data-bait="0"><th scope="row">Damage one file a minute</th><td>no</td><td data-at="3">file 3</td><td data-at="10">file 10</td><td data-at="0">silent</td></tr>
+<tr data-scene="backup" data-bait="1"><th scope="row">Copy to a backup folder</th><td>yes</td><td data-at="0">silent</td><td data-at="0">silent</td><td data-at="0">silent</td></tr>
+<tr data-scene="backup" data-bait="0"><th scope="row">Copy to a backup folder</th><td>no</td><td data-at="0">silent</td><td data-at="0">silent</td><td data-at="0">silent</td></tr>
+<tr data-scene="resave" data-bait="1"><th scope="row">Save many documents again</th><td>yes</td><td data-at="0">silent</td><td data-at="0">silent</td><td data-at="0">silent</td></tr>
+<tr data-scene="resave" data-bait="0"><th scope="row">Save many documents again</th><td>no</td><td data-at="0">silent</td><td data-at="0">silent</td><td data-at="0">silent</td></tr>
+</tbody>
+</table>
+</div>
+</details>
+</div>
+</section>
+
+<section id="how" class="plain">
+<div class="wrap">
+<h2>It looks at what happens to your files</h2>
+<p class="intro">It does not check against a list of known malware. Each trace left when documents break earns points, and the sum decides the level.</p>
+<div class="how">
+<ul class="traces">
+<li>
+<img src="../assets/trace-1.svg" width="112" height="60" alt="" />
+<div>
+<h3>File contents break</h3>
+<p>The name says quote.xlsx, but inside there is no spreadsheet, only meaningless data.</p>
+</div>
+<p class="pts">up to <b>60</b></p>
+</li>
+<li>
+<img src="../assets/trace-2.svg" width="112" height="60" alt="" />
+<div>
+<h3>A bait file changes</h3>
+<p>Files nobody uses sit at the very start and end of a folder. If one changes, something may be sweeping the whole folder.</p>
+</div>
+<p class="pts">up to <b>55</b></p>
+</li>
+<li>
+<img src="../assets/trace-3.svg" width="112" height="60" alt="" />
+<div>
+<h3>Ransom notes appear</h3>
+<p>The same note demanding money shows up in folder after folder.</p>
+</div>
+<p class="pts">up to <b>50</b></p>
+</li>
+<li>
+<img src="../assets/trace-4.svg" width="112" height="60" alt="" />
+<div>
+<h3>Names change in a row</h3>
+<p>quote.xlsx becomes quote.xlsx.locked, and it keeps happening.</p>
+</div>
+<p class="pts">up to <b>40</b></p>
+</li>
+<li>
+<img src="../assets/trace-5.svg" width="112" height="60" alt="" />
+<div>
+<h3>Recovery is removed <span class="soon">Coming later</span></h3>
+<p>Commands run that delete or disable Windows restore features.</p>
+</div>
+<p class="pts">up to <b>40</b></p>
+</li>
+</ul>
+<div class="levels">
+<h3>More points, higher level</h3>
+<dl>
+<div class="lv1"><dt>Caution</dt><dd><b>From 25 points</b> A small window asks whether you are compressing, backing up or tidying files.</dd></div>
+<div class="lv2"><dt>Warning</dt><dd><b>From 60, with at least one main trace</b> The steps fill the whole screen.</dd></div>
+<div class="lv3"><dt>Danger</dt><dd><b>From 100, with at least two main traces</b> It stays until an administrator clears it.</dd></div>
+</dl>
+<p>Contents, bait, notes, names and recovery are the five main traces. Each counts once it reaches 25 points.</p>
+<h3>Supporting traces</h3>
+<ul class="minor-list">
+<li>Old documents in several folders change within a short time</li>
+<li>A program that just appeared writes a lot <span class="soon">Coming later</span></li>
+<li>Something calls an AI model on this PC <span class="soon">Coming later</span></li>
+<li>The view of a small model, included only if it beats the rules <span class="soon">Coming later</span></li>
+</ul>
+<p>Supporting traces alone never go above caution.</p>
+</div>
+</div>
+<div class="ai">
+<div>
+<h3>What about ransomware made with AI?</h3>
+<p>With AI, the code can be new every time, so matching the fingerprints of known programs easily misses it. To hold files hostage it still has to damage documents you use, and that leaves the same traces. Ransom Alarm watches that behaviour.</p>
+<p>It does not work out who made it. The warning is the same whether a person or an AI wrote the code.</p>
+<p>Watching behaviour does not catch every case. If only small parts in the middle of a file change while the start and end stay the same, it may notice late or miss it.</p>
+</div>
+<figure>
+<img src="../assets/fingerprint.svg" width="482" height="180" alt="Three different program fingerprints, each leaving the same four damaged documents" />
+<figcaption>The program fingerprints on the left all differ. The traces on the files are the same.</figcaption>
+</figure>
+</div>
+</div>
+</section>
+
+<section id="act" class="board">
+<div class="wrap">
+<h2>If it warns you, do this in order</h2>
+<ol class="steps">
+<li><img src="../assets/step-stop.svg" width="96" height="96" alt="" /><h3 data-s="STEP_STOP">Press [Stop now]. If nothing happens, hold the power button for 10 seconds.</h3><p>Files keep breaking after the warning. Stopping the PC is the fastest way to save the rest. Shutting down from the Start menu is slower and you may lose more meanwhile.</p></li>
+<li><img src="../assets/step-unplug.svg" width="96" height="96" alt="" /><h3 data-s="STEP_UNPLUG">Unplug the network cable, external drives and USB sticks.</h3><p>This removes the path to shared folders and backup disks.</p></li>
+<li><img src="../assets/step-call.svg" width="96" height="96" alt="" /><h3 data-s="STEP_CALL_FMT">Do not turn it back on. Call: the person who manages this computer</h3><p>Turning it on may let the damage continue. Your contact also needs to check other PCs on the same network.</p></li>
+</ol>
+<div class="act-more">
+<div>
+<h3>Do not</h3>
+<ul>
+<li><b>Pay money</b> Paying does not ensure you get your files back.</li>
+<li><b>Open files to check</b> Other files keep breaking while you look.</li>
+<li><b>Turn it back on</b> Leave it off until your contact has seen it.</li>
+</ul>
+</div>
+<div>
+<h3>If the PC runs equipment and must stay on</h3>
+<p>When set up in advance, the stop button is removed and the order becomes:</p>
+<ol>
+<li data-s="STEP_UNPLUG">Unplug the network cable, external drives and USB sticks.</li>
+<li data-s="STEP_CALL_ONLY_FMT">Call: the person who manages this computer</li>
+<li data-s="STEP_HANDS_OFF">Do not touch this computer any further.</li>
+</ol>
+</div>
+<div>
+<h3>Prepare now</h3>
+<p>Write down your contact and put the sheet next to the PC, so it is there when the screen is off.</p>
+<p><a class="btn" href="guide/print.html">Open the printable sheet</a></p>
+<p><a href="guide/index.html">Open the phone guide</a><br />Open it once and it opens again without internet.</p>
+</div>
+</div>
+</div>
+</section>
+
+<section id="ways" class="plain">
+<div class="wrap">
+<h2>Three ways to run it</h2>
+<p class="intro">All three are coming later and cannot be downloaded yet. This is what is being built.</p>
+<div class="ways">
+<div>
+<h3>Install on the PC <span class="soon">Coming later</span></h3>
+<dl>
+<dt>Good for</dt><dd>PCs in daily use. It starts by itself when the PC does.</dd>
+<dt>You need</dt><dd>Administrator rights once, during setup. You also enter a contact name and phone number then.</dd>
+<dt>Where alerts appear</dt><dd>On that PC. With network alerts on, other PCs are told too.</dd>
+</dl>
+</div>
+<div>
+<h3>Run from USB or CD <span class="soon">Coming later</span></h3>
+<dl>
+<dt>Good for</dt><dd>PCs where you cannot install, or only need a short watch. Just choose the folders.</dd>
+<dt>You need</dt><dd>Preferably a burned CD or a USB stick with a write-protect switch, so the stick does not carry an infection onward.</dd>
+<dt>Where alerts appear</dt><dd>On that PC. Watching ends when you close the program.</dd>
+</dl>
+</div>
+<div>
+<h3>Console on the local network <span class="soon">Coming later</span></h3>
+<dl>
+<dt>Good for</dt><dd>Anyone managing many PCs. One screen shows which PC raised a warning.</dd>
+<dt>You need</dt><dd>One modern PC on the same local network. No internet needed.</dd>
+<dt>Where alerts appear</dt><dd>On the console. If the program suddenly goes off on a PC, that PC is shown as out of contact.</dd>
+</dl>
+</div>
+</div>
+</div>
+</section>
+
+<section id="limits" class="dado limits">
+<div class="wrap">
+<h2>Limits and test status</h2>
+<div class="limits-in">
+<ul class="limit-list">
+<li><b>Not yet verified on real Windows PCs.</b> How lightly it runs on old PCs has not been measured either.</li>
+<li><b>Tested only with harmless simulated behaviour.</b> Real ransomware samples are not used, so we do not claim to detect any particular one.</li>
+<li><b>Losses can continue after the warning.</b> Files can keep breaking until a person stops the PC.</li>
+<li><b>An attacker with administrator rights can turn it off.</b> Noticing that from the console is coming later.</li>
+<li><b>It can warn wrongly or miss things.</b> Legitimate programs that rewrite whole files, such as document protection tools, may set it off.</li>
+<li><b>It cannot bring damaged files back.</b> You still need a backup kept disconnected.</li>
+</ul>
+<div class="status" data-src="../data/status.json">
+<table>
+<caption>Test stages</caption>
+<tbody>
+<tr><th scope="row">Harmless simulation<small>in a Windows-compatible environment</small></th><td data-status="stages.simulated">Not measured</td></tr>
+<tr><th scope="row">Virtual PC<small>running genuine Windows</small></th><td data-status="stages.virtual_pc">Not measured</td></tr>
+<tr><th scope="row">Real old PCs<small>left running for days</small></th><td data-status="stages.real_pc">Not measured</td></tr>
+<tr><th scope="row">PCs in real use<small>recording only, without warnings</small></th><td data-status="stages.field">Not measured</td></tr>
+</tbody>
+</table>
+<table>
+<caption>Measurements</caption>
+<tbody>
+<tr><th scope="row">Documents lost before the warning<small>with simulated behaviour</small></th><td data-status="metrics.files_lost_before_warning">Not measured</td></tr>
+<tr><th scope="row">Time until the warning<small>from the first damaged file</small></th><td data-status="metrics.seconds_to_warning">Not measured</td></tr>
+<tr><th scope="row">Wrong warnings<small>during everyday work</small></th><td data-status="metrics.false_warnings">Not measured</td></tr>
+<tr><th scope="row">Memory while idle<small>on an old PC</small></th><td data-status="metrics.idle_memory">Not measured</td></tr>
+</tbody>
+</table>
+<p class="updated" hidden="hidden">Updated <span></span></p>
+</div>
+</div>
+</div>
+</section>
+
+<section class="plain get">
+<div class="wrap">
+<h2>Downloads are coming later</h2>
+<p>When the first version is ready, the files and their checksums will be on the download page. <a href="download/index.html">Go to the download page</a></p>
+</div>
+</section>
+</main>
+<footer class="foot">
+<div class="wrap foot-in">
+<p><strong>Ransom Alarm</strong><br />This program is in development. Contact: coming later</p>
+<ul>
+<li><a href="../en/guide/index.html">Phone guide</a></li>
+<li><a href="../en/guide/print.html">Printable sheet</a></li>
+<li><a href="../en/download/index.html">Download</a></li>
+<li><a href="../index.html" lang="ko" hreflang="ko">한국어</a></li>
+</ul>
+<p>This site uses no cookies, ads or visitor tracking.</p>
+</div>
+</footer>
+<script src="../assets/score.js" defer="defer"></script>
+<script src="../assets/demo.js" defer="defer"></script>
+<script src="../assets/site.js" defer="defer"></script>
+</body>
+</html>

@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="referrer" content="no-referrer" />
+<title>랜섬 경보기: 인터넷 없는 구형 PC 를 위한 랜섬웨어 경고</title>
+<meta name="description" content="인터넷이 없는 오래된 Windows PC 에서 랜섬웨어로 보이는 파일 변경을 알아채고 할 일을 화면에 보여 주는 프로그램입니다." />
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="assets/site.css" />
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header class="top">
+<div class="wrap top-in">
+<a class="brand" href="index.html"><img src="assets/icon.svg" width="32" height="32" alt="" />랜섬 경보기</a>
+<nav aria-label="주 메뉴">
+<ul>
+<li><a href="#demo">시연</a></li>
+<li><a href="#how">알아채는 방법</a></li>
+<li><a href="#act">경고가 뜨면</a></li>
+<li><a href="#ways">쓰는 방법</a></li>
+<li><a href="#limits">한계와 검증</a></li>
+<li><a href="download/">내려받기</a></li>
+<li><a href="en/index.html" lang="en" hreflang="en">English</a></li>
+</ul>
+</nav>
+</div>
+</header>
+<main id="main">
+<section class="hero">
+<div class="wrap hero-in">
+<div class="hero-text">
+<h1>파일이 망가지기 시작하면 화면으로 크게 알립니다</h1>
+<p class="lead">랜섬 경보기는 인터넷이 없는 오래된 Windows PC 에서 랜섬웨어로 보이는 파일 변경을 알아채고, 바로 할 일 세 가지를 보여 주는 작은 프로그램입니다.</p>
+<p>경고만 합니다. 랜섬웨어를 대신 멈추거나 지우지는 못합니다. 화재경보기처럼, 알림을 본 사람이 움직여야 합니다.</p>
+<p class="actions"><a class="btn" href="#demo">직접 해 보기</a> <a class="btn btn-quiet" href="guide/index.html">지금 경고가 떴어요</a></p>
+</div>
+<figure class="pc">
+<div class="bezel">
+<div class="alarm lv3">
+<div class="alarm-bar"><span data-s="APP_NAME">랜섬 경보기</span><span>09:41</span></div>
+<p class="alarm-title" data-s="L3_TITLE">랜섬웨어로 보입니다</p>
+<div class="alarm-body">
+<p class="alarm-why" data-s="WHY_FMT">문서 10개가 망가진 것으로 보이고 계속 늘 수 있습니다. 지금 멈추면 남은 파일을 지킬 수 있습니다.</p>
+<p class="alarm-do" data-s="DO_NOW">지금 이 순서대로 하세요</p>
+<ol class="alarm-steps">
+<li><img src="assets/step-stop.svg" width="48" height="48" alt="" /><span data-s="STEP_STOP">[지금 멈추기]를 누르세요. 안 되면 전원 단추를 10초 동안 누르세요.</span></li>
+<li><img src="assets/step-unplug.svg" width="48" height="48" alt="" /><span data-s="STEP_UNPLUG">랜선, 외장 하드, USB 를 뽑으세요.</span></li>
+<li><img src="assets/step-call.svg" width="48" height="48" alt="" /><span data-s="STEP_CALL_FMT">다시 켜지 말고 전화하세요: 이 컴퓨터를 관리하는 분</span></li>
+</ol>
+<div class="alarm-act"><span class="stop" data-s="BTN_STOP">지금 멈추기</span><span class="hold" data-s="HOLD_POWER">화면이 그대로면 전원 단추를 10초 동안 꾹 누르세요</span></div>
+<div class="alarm-qr"><img src="assets/qr-ko.svg" width="150" height="150" alt="조치 세 줄이 글자로 든 QR 예시" /><span data-s="QR_HINT">휴대전화 카메라로 찍어 두세요. 인터넷이 없어도 글이 보입니다.</span></div>
+<p class="alarm-dont" data-s="DONT">하지 마세요: 돈 보내기 · 파일 열어 보기 · 다시 켜기</p>
+</div>
+</div>
+</div>
+<figcaption>위험 단계의 화면 예시입니다. 문구는 프로그램과 같고, 배치는 개발하면서 달라질 수 있습니다. QR 은 휴대폰으로 읽을 수 있습니다.</figcaption>
+</figure>
+<ul class="facts">
+<li><b>Windows XP SP3 ~ 11</b> 대상으로 만들고 있습니다</li>
+<li><b>인터넷 없이</b> PC 안에서만 판단합니다</li>
+<li><b>개발 중</b> <a href="#limits">실제 Windows PC 검증 전입니다</a></li>
+</ul>
+</div>
+</section>
+
+<section id="demo" class="dado">
+<div class="wrap">
+<h2>파일을 직접 망가뜨려 보세요</h2>
+<p class="intro"><strong class="tag">모의 시연</strong> 이 브라우저 안에서만 돕니다. 이 기기의 파일은 읽지도 바꾸지도 않습니다. 점수와 단계는 프로그램의 판단 규칙을 그대로 계산한 값입니다.</p>
+<div id="demo-app" hidden="hidden"
+ data-levels="이상 없음|주의|경고|위험"
+ data-folders="작업일지|도면|회계|사진"
+ data-start="시작" data-pause="잠깐 세우기" data-resume="이어서"
+ data-file="{dir} 폴더 {n}번 파일 {ext}" data-ok="멀쩡함" data-bad="망가짐" data-done="다시 저장됨" data-copied="복사됨" data-baitword="미끼" data-noteword="협박 글"
+ data-title2="랜섬웨어일 수 있습니다" data-title3="랜섬웨어로 보입니다" data-why="문서 {n}개가 망가진 것으로 보이고 계속 늘 수 있습니다. 지금 멈추면 남은 파일을 지킬 수 있습니다."
+ data-say="{n}번째 파일에서 {level} 단계가 되었습니다. 합계 {total}점."
+ data-stopped="경고가 떴을 때 {a}개, 멈췄을 때 {b}개가 망가졌습니다. {c}개가 남았습니다."
+ data-stopped-more="경고 뒤에도 {d}개가 더 망가졌습니다. 그래서 첫 번째 할 일이 [지금 멈추기]입니다."
+ data-stopped-fast="경고가 뜨자마자 멈춰서 더 잃지 않았습니다."
+ data-lost="멈추지 않아 {b}개가 모두 망가졌습니다. 경고는 {a}개째에 떴습니다."
+ data-lost-more="프로그램은 알리기만 합니다. 멈추는 것은 사람입니다."
+ data-quiet="끝까지 경고가 울리지 않았습니다. 합계 {total}점."
+ data-quiet-backup="새 파일을 만들었을 뿐 원래 문서는 그대로입니다."
+ data-quiet-resave="많은 문서가 바뀌었지만 속이 멀쩡해서 점수가 낮습니다.">
+<div class="controls">
+<p class="pick"><label for="scene">벌어질 일</label>
+<select id="scene">
+<optgroup label="랜섬웨어 같은 행위">
+<option value="head">파일 앞부분을 망가뜨린다(이름은 그대로)</option>
+<option value="rename">통째로 망가뜨리고 이름을 바꾼다</option>
+<option value="copy">망가진 복사본을 만들고 원본을 지운다</option>
+<option value="slow">1분에 하나씩 천천히 망가뜨린다</option>
+</optgroup>
+<optgroup label="평소 하는 일">
+<option value="backup">백업 폴더로 복사한다</option>
+<option value="resave">문서를 한꺼번에 다시 저장한다</option>
+</optgroup>
+</select></p>
+<p class="check"><input type="checkbox" id="bait" checked="checked" /><label for="bait">미끼 파일 두기</label></p>
+<p class="run"><button type="button" class="btn" id="run">시작</button> <button type="button" class="btn btn-quiet" id="one">한 개씩</button> <button type="button" class="btn btn-quiet" id="reset">처음으로</button></p>
+</div>
+<div class="stage">
+<div class="screen" id="screen">
+<div class="screen-bar"><span>문서 폴더</span><span>시연 시계 <b id="clock">0:00</b></span></div>
+<div class="mini" id="mini" hidden="hidden"><button type="button" id="show" data-s="BTN_SHOW">크게 보기</button><button type="button" class="stop" id="stop2" data-s="BTN_STOP">지금 멈추기</button></div>
+<div class="result" id="result" tabindex="-1" hidden="hidden"><p id="result-a"></p><p id="result-b"></p></div>
+<div id="folders" role="group" aria-label="파일 64개. 화살표로 옮기고 Enter 로 건드립니다"></div>
+<p class="hint" id="hint">파일을 눌러 하나씩 건드려도 됩니다.</p>
+<div class="ask" id="ask" role="dialog" aria-labelledby="ask-t" hidden="hidden">
+<p id="ask-t" class="ask-title" data-s="L1_TITLE">평소와 다른 파일 변경이 있습니다</p>
+<p id="ask-q" data-s="L1_ASK">지금 압축·백업·파일 정리를 하고 계신가요?</p>
+<p id="ask-after" data-s="L1_AFTER_NO" hidden="hidden">하던 일을 멈추고 잠시 지켜봐 주세요. 변경이 계속되면 다시 알립니다.</p>
+<p id="ask-btns"><button type="button" id="yes" data-s="L1_YES">예, 제가 하는 작업입니다</button> <button type="button" id="no" data-s="L1_NO">아니요 / 잘 모르겠습니다</button></p>
+</div>
+<div class="alarm" id="alarm" role="alertdialog" aria-labelledby="alarm-t" aria-describedby="alarm-w" hidden="hidden">
+<div class="alarm-bar"><span data-s="APP_NAME">랜섬 경보기</span><button type="button" id="hide" data-s="BTN_HIDE">작게 보기</button></div>
+<p class="alarm-title" id="alarm-t">랜섬웨어일 수 있습니다</p>
+<div class="alarm-body">
+<p class="alarm-why" id="alarm-w">문서 0개가 망가진 것으로 보이고 계속 늘 수 있습니다. 지금 멈추면 남은 파일을 지킬 수 있습니다.</p>
+<p class="alarm-do" data-s="DO_NOW">지금 이 순서대로 하세요</p>
+<ol class="alarm-steps">
+<li><img src="assets/step-stop.svg" width="48" height="48" alt="" /><span data-s="STEP_STOP">[지금 멈추기]를 누르세요. 안 되면 전원 단추를 10초 동안 누르세요.</span></li>
+<li><img src="assets/step-unplug.svg" width="48" height="48" alt="" /><span data-s="STEP_UNPLUG">랜선, 외장 하드, USB 를 뽑으세요.</span></li>
+<li><img src="assets/step-call.svg" width="48" height="48" alt="" /><span data-s="STEP_CALL_FMT">다시 켜지 말고 전화하세요: 이 컴퓨터를 관리하는 분</span></li>
+</ol>
+<div class="alarm-act"><button type="button" class="stop" id="stop" data-s="BTN_STOP">지금 멈추기</button></div>
+</div>
+</div>
+</div>
+<div class="ledger">
+<p class="now" id="now"><span class="now-total"><b id="total">0</b>점</span><span class="now-level" id="level">이상 없음</span></p>
+<div class="scale" aria-hidden="true"><i id="needle"></i><span class="s1">25</span><span class="s2">60</span><span class="s3">100</span></div>
+<p class="lost">망가진 파일 <b id="lost">0</b> / <span id="all">64</span></p>
+<table>
+<caption>흔적별 점수</caption>
+<tbody>
+<tr data-fam="0"><th scope="row">파일 속이 망가짐</th><td><span class="bar"><i></i></span></td><td class="num"><b>0</b><span class="cap"> / 60</span></td></tr>
+<tr data-fam="1"><th scope="row">미끼 파일이 바뀜</th><td><span class="bar"><i></i></span></td><td class="num"><b>0</b><span class="cap"> / 55</span></td></tr>
+<tr data-fam="2"><th scope="row">협박 글이 생김</th><td><span class="bar"><i></i></span></td><td class="num"><b>0</b><span class="cap"> / 50</span></td></tr>
+<tr data-fam="3"><th scope="row">이름이 줄줄이 바뀜</th><td><span class="bar"><i></i></span></td><td class="num"><b>0</b><span class="cap"> / 40</span></td></tr>
+<tr data-fam="4"><th scope="row">복구 수단을 지움</th><td><span class="bar"><i></i></span></td><td class="num"><b>0</b><span class="cap"> / 40</span></td></tr>
+<tr data-fam="5" class="minor"><th scope="row">짧은 시간에 넓게 바뀜</th><td><span class="bar"><i></i></span></td><td class="num"><b>0</b><span class="cap"> / 20</span></td></tr>
+<tr data-fam="6" class="minor"><th scope="row">낯선 프로그램이 많이 씀</th><td><span class="bar"><i></i></span></td><td class="num"><b>0</b><span class="cap"> / 15</span></td></tr>
+<tr data-fam="7" class="minor"><th scope="row">PC 안에서 AI 를 부름</th><td><span class="bar"><i></i></span></td><td class="num"><b>0</b><span class="cap"> / 5</span></td></tr>
+<tr data-fam="8" class="minor"><th scope="row">판별 모델</th><td><span class="bar"><i></i></span></td><td class="num"><b>0</b><span class="cap"> / 30</span></td></tr>
+</tbody>
+</table>
+<p class="fine">위 다섯 가지가 단계를 가르는 주요 흔적입니다. 판별 모델은 아직 없어 0점으로 둡니다. 한 번 오른 단계는 10분 동안 내려가지 않고, 위험은 관리자가 풀 때까지 그대로입니다.</p>
+</div>
+</div>
+<p class="sr" id="say" role="status" aria-live="polite"></p>
+</div>
+<details class="table-box" id="demo-table" open="open">
+<summary>몇 번째 파일에서 알림이 뜨는지 표로 보기</summary>
+<p>시연 파일 64개에 규칙을 그대로 적용한 모의 계산입니다. 실제 PC 에서 잰 성능이 아닙니다.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="모의 계산 표">
+<table>
+<thead><tr><th scope="col">벌어진 일</th><th scope="col">미끼</th><th scope="col">주의</th><th scope="col">경고</th><th scope="col">위험</th></tr></thead>
+<tbody>
+<tr data-scene="head" data-bait="1"><th scope="row">파일 앞부분을 망가뜨린다(이름은 그대로)</th><td>있음</td><td data-at="3">3번째</td><td data-at="6">6번째</td><td data-at="10">10번째</td></tr>
+<tr data-scene="head" data-bait="0"><th scope="row">파일 앞부분을 망가뜨린다(이름은 그대로)</th><td>없음</td><td data-at="3">3번째</td><td data-at="10">10번째</td><td data-at="0">울리지 않음</td></tr>
+<tr data-scene="rename" data-bait="1"><th scope="row">통째로 망가뜨리고 이름을 바꾼다</th><td>있음</td><td data-at="1">1번째</td><td data-at="3">3번째</td><td data-at="5">5번째</td></tr>
+<tr data-scene="rename" data-bait="0"><th scope="row">통째로 망가뜨리고 이름을 바꾼다</th><td>없음</td><td data-at="1">1번째</td><td data-at="3">3번째</td><td data-at="5">5번째</td></tr>
+<tr data-scene="copy" data-bait="1"><th scope="row">망가진 복사본을 만들고 원본을 지운다</th><td>있음</td><td data-at="3">3번째</td><td data-at="5">5번째</td><td data-at="10">10번째</td></tr>
+<tr data-scene="copy" data-bait="0"><th scope="row">망가진 복사본을 만들고 원본을 지운다</th><td>없음</td><td data-at="3">3번째</td><td data-at="5">5번째</td><td data-at="20">20번째</td></tr>
+<tr data-scene="slow" data-bait="1"><th scope="row">1분에 하나씩 천천히 망가뜨린다</th><td>있음</td><td data-at="3">3번째</td><td data-at="6">6번째</td><td data-at="10">10번째</td></tr>
+<tr data-scene="slow" data-bait="0"><th scope="row">1분에 하나씩 천천히 망가뜨린다</th><td>없음</td><td data-at="3">3번째</td><td data-at="10">10번째</td><td data-at="0">울리지 않음</td></tr>
+<tr data-scene="backup" data-bait="1"><th scope="row">백업 폴더로 복사한다</th><td>있음</td><td data-at="0">울리지 않음</td><td data-at="0">울리지 않음</td><td data-at="0">울리지 않음</td></tr>
+<tr data-scene="backup" data-bait="0"><th scope="row">백업 폴더로 복사한다</th><td>없음</td><td data-at="0">울리지 않음</td><td data-at="0">울리지 않음</td><td data-at="0">울리지 않음</td></tr>
+<tr data-scene="resave" data-bait="1"><th scope="row">문서를 한꺼번에 다시 저장한다</th><td>있음</td><td data-at="0">울리지 않음</td><td data-at="0">울리지 않음</td><td data-at="0">울리지 않음</td></tr>
+<tr data-scene="resave" data-bait="0"><th scope="row">문서를 한꺼번에 다시 저장한다</th><td>없음</td><td data-at="0">울리지 않음</td><td data-at="0">울리지 않음</td><td data-at="0">울리지 않음</td></tr>
+</tbody>
+</table>
+</div>
+</details>
+</div>
+</section>
+
+<section id="how" class="plain">
+<div class="wrap">
+<h2>파일에 남는 흔적을 봅니다</h2>
+<p class="intro">알려진 악성 프로그램 목록과 맞춰 보는 방식이 아닙니다. 쓰던 문서가 망가질 때 남는 흔적마다 점수를 매기고, 모두 더해 단계를 정합니다.</p>
+<div class="how">
+<ul class="traces">
+<li>
+<img src="assets/trace-1.svg" width="112" height="60" alt="" />
+<div>
+<h3>파일 속이 망가집니다</h3>
+<p>이름은 견적서.xlsx 인데 열어 보면 엑셀 문서가 아니라 뜻 없는 글자입니다.</p>
+</div>
+<p class="pts">최대 <b>60</b>점</p>
+</li>
+<li>
+<img src="assets/trace-2.svg" width="112" height="60" alt="" />
+<div>
+<h3>미끼 파일이 바뀝니다</h3>
+<p>아무도 쓰지 않는 파일을 폴더의 맨 앞과 맨 뒤에 둡니다. 이 파일이 바뀌었다면 누군가 폴더를 통째로 훑고 있을 수 있습니다.</p>
+</div>
+<p class="pts">최대 <b>55</b>점</p>
+</li>
+<li>
+<img src="assets/trace-3.svg" width="112" height="60" alt="" />
+<div>
+<h3>협박 글이 생깁니다</h3>
+<p>돈을 요구하는 글이 같은 이름으로 여러 폴더에 나타납니다.</p>
+</div>
+<p class="pts">최대 <b>50</b>점</p>
+</li>
+<li>
+<img src="assets/trace-4.svg" width="112" height="60" alt="" />
+<div>
+<h3>이름이 줄줄이 바뀝니다</h3>
+<p>견적서.xlsx 가 견적서.xlsx.locked 로 바뀌는 일이 이어집니다.</p>
+</div>
+<p class="pts">최대 <b>40</b>점</p>
+</li>
+<li>
+<img src="assets/trace-5.svg" width="112" height="60" alt="" />
+<div>
+<h3>복구 수단을 지웁니다 <span class="soon">준비 중</span></h3>
+<p>Windows 의 복원 기능을 지우거나 끄는 명령이 실행됩니다.</p>
+</div>
+<p class="pts">최대 <b>40</b>점</p>
+</li>
+</ul>
+<div class="levels">
+<h3>점수가 쌓이면 단계가 올라갑니다</h3>
+<dl>
+<div class="lv1"><dt>주의</dt><dd><b>25점부터</b> 작은 창으로 “지금 압축·백업·파일 정리를 하고 계신가요?” 하고 묻습니다.</dd></div>
+<div class="lv2"><dt>경고</dt><dd><b>60점부터, 주요 흔적 한 가지 이상</b> 화면 전체에 할 일을 띄웁니다.</dd></div>
+<div class="lv3"><dt>위험</dt><dd><b>100점부터, 주요 흔적 두 가지 이상</b> 관리자가 풀 때까지 내려가지 않습니다.</dd></div>
+</dl>
+<p>파일 속, 미끼, 협박 글, 이름, 복구 수단 다섯 가지가 주요 흔적이고, 하나가 25점 이상일 때 한 가지로 셉니다.</p>
+<h3>거드는 흔적</h3>
+<ul class="minor-list">
+<li>짧은 시간에 여러 폴더의 오래된 문서가 바뀜</li>
+<li>방금 나타난 프로그램이 파일을 많이 씀 <span class="soon">준비 중</span></li>
+<li>PC 안에서 AI 모델을 부르는 움직임 <span class="soon">준비 중</span></li>
+<li>작은 판별 모델의 의견. 규칙보다 나을 때만 넣습니다 <span class="soon">준비 중</span></li>
+</ul>
+<p>거드는 흔적만으로는 주의보다 높이 올라가지 않습니다.</p>
+</div>
+</div>
+<div class="ai">
+<div>
+<h3>AI 로 만든 랜섬웨어도 알아챌 수 있나요?</h3>
+<p>AI 를 쓰면 코드를 매번 새로 만들 수 있습니다. 그러면 이미 알려진 프로그램의 지문과 맞춰 보는 방법은 새 코드를 놓치기 쉽습니다. 그래도 파일을 인질로 잡으려면 쓰던 문서를 망가뜨려야 하고, 그 흔적은 같습니다. 랜섬 경보기는 그 행위를 봅니다.</p>
+<p>누가 만들었는지는 판별하지 않습니다. 사람이 짠 것이든 AI 가 짠 것이든 같은 경고가 뜹니다.</p>
+<p>행위를 본다고 해서 늘 알아채는 것은 아닙니다. 파일의 앞뒤는 그대로 두고 가운데만 조금씩 바꾸면 늦게 알아채거나 놓칠 수 있습니다.</p>
+</div>
+<figure>
+<img src="assets/fingerprint.svg" width="482" height="180" alt="서로 다른 프로그램 지문 세 개가 모두 똑같이 문서 네 개를 망가뜨린 그림" />
+<figcaption>왼쪽 프로그램 지문은 셋 다 다르지만, 오른쪽 파일에 남는 흔적은 같습니다.</figcaption>
+</figure>
+</div>
+</div>
+</section>
+
+<section id="act" class="board">
+<div class="wrap">
+<h2>경고가 뜨면 이 순서대로 하세요</h2>
+<ol class="steps">
+<li><img src="assets/step-stop.svg" width="96" height="96" alt="" /><h3 data-s="STEP_STOP">[지금 멈추기]를 누르세요. 안 되면 전원 단추를 10초 동안 누르세요.</h3><p>경고가 뜬 뒤에도 파일은 계속 망가집니다. PC 를 멈추는 것이 남은 파일을 지키는 가장 빠른 동작입니다. 시작 메뉴의 종료는 느려서 그동안 더 잃을 수 있습니다.</p></li>
+<li><img src="assets/step-unplug.svg" width="96" height="96" alt="" /><h3 data-s="STEP_UNPLUG">랜선, 외장 하드, USB 를 뽑으세요.</h3><p>공유 폴더와 백업 디스크로 번질 길을 없앱니다.</p></li>
+<li><img src="assets/step-call.svg" width="96" height="96" alt="" /><h3 data-s="STEP_CALL_FMT">다시 켜지 말고 전화하세요: 이 컴퓨터를 관리하는 분</h3><p>다시 켜면 멈췄던 일이 이어질 수 있습니다. 담당자는 같은 사내망의 다른 PC 도 살펴봐야 합니다.</p></li>
+</ol>
+<div class="act-more">
+<div>
+<h3>하지 마세요</h3>
+<ul>
+<li><b>돈 보내기</b> 돈을 보내도 파일을 돌려받는다는 보장이 없습니다.</li>
+<li><b>파일 열어 보기</b> 확인하는 동안에도 다른 파일이 망가집니다.</li>
+<li><b>다시 켜기</b> 담당자가 볼 때까지 꺼진 채로 둡니다.</li>
+</ul>
+</div>
+<div>
+<h3>끄면 안 되는 설비용 PC 라면</h3>
+<p>담당자가 미리 설정해 두면 멈추기 단추가 사라지고 순서가 이렇게 바뀝니다.</p>
+<ol>
+<li data-s="STEP_UNPLUG">랜선, 외장 하드, USB 를 뽑으세요.</li>
+<li data-s="STEP_CALL_ONLY_FMT">전화하세요: 이 컴퓨터를 관리하는 분</li>
+<li data-s="STEP_HANDS_OFF">이 컴퓨터를 더 만지지 마세요.</li>
+</ol>
+</div>
+<div>
+<h3>미리 준비해 두세요</h3>
+<p>연락처를 적어 PC 옆에 붙여 두면 화면이 꺼진 뒤에도 볼 수 있습니다.</p>
+<p><a class="btn" href="guide/print.html">인쇄용 한 장 열기</a></p>
+<p><a href="guide/index.html">휴대폰 안내 열기</a><br />한 번 열어 두면 인터넷이 없어도 다시 열립니다.</p>
+</div>
+</div>
+</div>
+</section>
+
+<section id="ways" class="plain">
+<div class="wrap">
+<h2>쓰는 방법 세 가지</h2>
+<p class="intro">세 가지 모두 준비 중이라 아직 내려받을 수 없습니다. 아래는 만들고 있는 모습입니다.</p>
+<div class="ways">
+<div>
+<h3>PC 에 설치 <span class="soon">준비 중</span></h3>
+<dl>
+<dt>알맞은 곳</dt><dd>매일 켜 두는 PC. 켤 때마다 저절로 시작합니다.</dd>
+<dt>필요한 것</dt><dd>설치할 때 한 번 관리자 권한. 담당자 이름과 전화번호도 이때 넣습니다.</dd>
+<dt>알림이 뜨는 곳</dt><dd>그 PC 의 화면. 사내망 알림을 켜면 다른 PC 에도 알립니다.</dd>
+</dl>
+</div>
+<div>
+<h3>USB·CD 로 바로 실행 <span class="soon">준비 중</span></h3>
+<dl>
+<dt>알맞은 곳</dt><dd>설치할 수 없는 PC, 잠깐 지켜볼 PC. 감시할 폴더만 고르면 됩니다.</dd>
+<dt>필요한 것</dt><dd>되도록 구운 CD 나 쓰기 방지 스위치가 있는 USB. 감염된 PC 에 꽂은 USB 가 옮기는 일을 줄입니다.</dd>
+<dt>알림이 뜨는 곳</dt><dd>그 PC 의 화면. 프로그램을 끄면 감시도 끝납니다.</dd>
+</dl>
+</div>
+<div>
+<h3>사내망 콘솔 <span class="soon">준비 중</span></h3>
+<dl>
+<dt>알맞은 곳</dt><dd>여러 대를 관리하는 곳. 어느 PC 에서 경고가 떴는지 한 화면에서 봅니다.</dd>
+<dt>필요한 것</dt><dd>같은 사내망에 있는 최신 PC 한 대. 인터넷은 필요 없습니다.</dd>
+<dt>알림이 뜨는 곳</dt><dd>콘솔 화면. 프로그램이 갑자기 꺼진 PC 도 연락이 끊긴 것으로 표시합니다.</dd>
+</dl>
+</div>
+</div>
+</div>
+</section>
+
+<section id="limits" class="dado limits">
+<div class="wrap">
+<h2>한계와 검증 상태</h2>
+<div class="limits-in">
+<ul class="limit-list">
+<li><b>실제 Windows PC 에서 아직 검증하지 않았습니다.</b> 구형 PC 에서 얼마나 가볍게 도는지도 재기 전입니다.</li>
+<li><b>무해한 모의 행위로만 시험합니다.</b> 진짜 랜섬웨어 표본은 쓰지 않습니다. 그래서 특정 랜섬웨어를 잡는다고 말하지 않습니다.</li>
+<li><b>경고 뒤에도 손실이 이어질 수 있습니다.</b> 사람이 PC 를 멈출 때까지 파일은 계속 망가질 수 있습니다.</li>
+<li><b>관리자 권한을 얻은 공격자는 끌 수 있습니다.</b> 꺼진 것을 콘솔에서 알아채는 기능은 준비 중입니다.</li>
+<li><b>잘못 울리거나 놓칠 수 있습니다.</b> 문서 보안 프로그램처럼 파일 속을 통째로 바꾸는 정상 프로그램에도 울릴 수 있습니다.</li>
+<li><b>망가진 파일을 되살리지 못합니다.</b> 따로 떼어 둔 백업이 꼭 필요합니다.</li>
+</ul>
+<div class="status" data-src="data/status.json">
+<table>
+<caption>시험 단계</caption>
+<tbody>
+<tr><th scope="row">무해한 모의 행위<small>Windows 호환 환경에서</small></th><td data-status="stages.simulated">측정 전</td></tr>
+<tr><th scope="row">가상 PC<small>정품 Windows 를 올린 가상 PC 에서</small></th><td data-status="stages.virtual_pc">측정 전</td></tr>
+<tr><th scope="row">실제 구형 PC<small>여러 날 켜 둔 채로</small></th><td data-status="stages.real_pc">측정 전</td></tr>
+<tr><th scope="row">실제 일하는 PC<small>경고 없이 기록만 하며</small></th><td data-status="stages.field">측정 전</td></tr>
+</tbody>
+</table>
+<table>
+<caption>잰 값</caption>
+<tbody>
+<tr><th scope="row">경고 전에 망가진 문서<small>모의 행위 기준</small></th><td data-status="metrics.files_lost_before_warning">측정 전</td></tr>
+<tr><th scope="row">경고가 뜨기까지 걸린 시간<small>첫 파일이 망가진 때부터</small></th><td data-status="metrics.seconds_to_warning">측정 전</td></tr>
+<tr><th scope="row">잘못 울린 경고<small>평소 하는 일을 하는 동안</small></th><td data-status="metrics.false_warnings">측정 전</td></tr>
+<tr><th scope="row">쉬고 있을 때 쓰는 메모리<small>구형 PC 기준</small></th><td data-status="metrics.idle_memory">측정 전</td></tr>
+</tbody>
+</table>
+<p class="updated" hidden="hidden">갱신 <span></span></p>
+</div>
+</div>
+</div>
+</section>
+
+<section class="plain get">
+<div class="wrap">
+<h2>내려받기는 준비 중입니다</h2>
+<p>첫 판이 나오면 내려받기 화면에 파일과 확인값을 올립니다. <a href="download/index.html">내려받기 화면 보기</a></p>
+</div>
+</section>
+</main>
+<footer class="foot">
+<div class="wrap foot-in">
+<p><strong>랜섬 경보기</strong><br />개발 중인 프로그램입니다. 문의처: 준비 중</p>
+<ul>
+<li><a href="guide/index.html">휴대폰 안내</a></li>
+<li><a href="guide/print.html">인쇄용 한 장</a></li>
+<li><a href="download/index.html">내려받기</a></li>
+<li><a href="en/index.html" lang="en" hreflang="en">English</a></li>
+</ul>
+<p>이 사이트는 쿠키, 광고, 방문 기록 수집을 쓰지 않습니다.</p>
+</div>
+</footer>
+<script src="assets/score.js" defer="defer"></script>
+<script src="assets/demo.js" defer="defer"></script>
+<script src="assets/site.js" defer="defer"></script>
+</body>
+</html>
