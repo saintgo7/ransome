@@ -1,0 +1,33 @@
+[package]
+name = "rg-console"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+axum = "0.8"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "time", "sync", "signal", "fs"] }
+tokio-stream = { version = "0.1", features = ["sync"] }
+rusqlite = { version = "0.37", features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+hmac = "0.12"
+subtle = "2"
+ed25519-dalek = "2"
+getrandom = "0.3"
+crc32fast = "1"
+include_dir = "0.7"
+rqrr = "0.10"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "bmp"] }
+zip = { version = "4", default-features = false, features = ["deflate"] }
+
+[dev-dependencies]
+tempfile = "3"
+tower = { version = "0.5", features = ["util"] }
+http-body-util = "0.1"
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true
