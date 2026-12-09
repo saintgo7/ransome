@@ -79,14 +79,19 @@ void rg_path_info(const char *p, rg_pathinfo *o) {
   o->inner_ext_id = dot2 ? rg_ext_lookup(p + dot2 + 1, dot - dot2 - 1) : 0;
 }
 
+uint16_t rg_event_class_ext(const rg_event *e) {
+  if (e->kind == RG_EV_RENAME) return e->ext2_id;
+  return e->ext_id != 0 ? e->ext_id : e->ext2_id;
+}
+
 void rg_event_set_path(rg_event *e, const char *path, const char *old_path, int double_ext) {
   rg_pathinfo a, b;
   uint16_t cls;
   rg_path_info(path, &a);
   e->dir_hash = a.dir_hash; e->name_hash = a.name_hash; e->stem_hash = a.stem_hash; e->ext_hash = a.ext_hash;
   e->ext_id = a.ext_id; e->ext2_id = a.inner_ext_id;
-  cls = double_ext ? a.inner_ext_id : a.ext_id;
-  if (e->kind == RG_EV_RENAME && old_path != NULL) { rg_path_info(old_path, &b); e->ext2_id = b.ext_id; cls = b.ext_id; }
+  if (e->kind == RG_EV_RENAME && old_path != NULL) { rg_path_info(old_path, &b); e->ext2_id = b.ext_id; }
+  cls = rg_event_class_ext(e);
   e->flags = (uint16_t)(e->flags & ~(uint32_t)(RG_F_DOC | RG_F_LOWENT | RG_F_DOUBLE_EXT));
   if (double_ext) e->flags = (uint16_t)(e->flags | RG_F_DOUBLE_EXT);
   if (rg_ext_is_doc(cls)) e->flags = (uint16_t)(e->flags | RG_F_DOC);

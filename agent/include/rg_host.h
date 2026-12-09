@@ -26,6 +26,9 @@ typedef struct {
   int log_stdout;     /* --log-stdout */
   int dry_stop;       /* --dry-stop: 멈추기 단추가 실제로 끄지 않고 기록만 한다 */
   int lan_enable, lan_port;
+  int preexist_sec;   /* 헌 파일로 보는 나이(초), 기본 600 */
+  unsigned char known_magic[16][16];  /* 문서보안 제품이 씌우는 머리 */
+  int known_magic_len[16], nknown_magic;
   int portable;       /* 1 이면 자기 폴더에 아무것도 쓰지 않는다 */
 } rg_cfg;
 
