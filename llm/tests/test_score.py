@@ -42,6 +42,7 @@ def test_all_strong_families() -> None:
         note_max_60=70,
         note_dirs_600=3,
         dblext_60=20,
+        preexist_60=5,
         inhibit_600=1,
     )
     score = score_features(f)
@@ -52,8 +53,9 @@ def test_all_strong_families() -> None:
 
 
 def test_f4_takes_max() -> None:
-    assert family_scores(_feat(dblext_60=5))[3] == 25
-    assert family_scores(_feat(newext_top_60=20))[3] == 40
+    assert family_scores(_feat(dblext_60=5, preexist_60=5))[3] == 25
+    assert family_scores(_feat(newext_top_60=20, preexist_60=5))[3] == 40
+    assert family_scores(_feat(dblext_60=20, newext_top_60=20, preexist_60=4))[3] == 0
     assert family_scores(_feat(ren_doc2unk_60=5))[3] == 30
     assert family_scores(_feat(cdpair_60=5))[3] == 30
 

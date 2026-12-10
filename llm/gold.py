@@ -43,45 +43,70 @@ FAMILY_KO = (
 )
 
 FEATURE_SENTENCE = {
-    "mod_doc_10": "짧은 순간에 문서 {value}개가 수정됐습니다.",
-    "mod_doc_60": "일 분 사이에 문서 {value}개가 수정됐습니다.",
-    "create_60": "일 분 사이에 파일 {value}개가 새로 생겼습니다.",
-    "delete_60": "일 분 사이에 파일 {value}개가 삭제됐습니다.",
-    "rename_60": "일 분 사이에 파일 {value}개의 이름이 바뀌었습니다.",
+    "mod_doc_10": "몇 초 사이에 문서 {value}개가 수정됐습니다.",
+    "mod_doc_60": "짧은 시간에 문서 {value}개가 수정됐습니다.",
+    "create_60": "짧은 시간에 파일 {value}개가 새로 생겼습니다.",
+    "delete_60": "짧은 시간에 파일 {value}개가 삭제됐습니다.",
+    "rename_60": "짧은 시간에 파일 {value}개의 이름이 바뀌었습니다.",
     "dirs_60": "변경이 {value}개 폴더에 퍼졌습니다.",
     "exts_60": "변경된 확장자가 {value}가지입니다.",
-    "overflow_60": "사건 넘침이 {value}번 있었습니다.",
-    "mm_10": "짧은 순간에 문서 {value}개가 형식을 잃었습니다.",
-    "mm_60": "일 분 사이에 문서 {value}개가 형식을 잃었습니다.",
-    "mm_600": "십 분 사이에 문서 {value}개가 형식을 잃었습니다.",
+    "overflow_60": "변경이 너무 많아 일부를 놓친 일이 {value}번 있었습니다.",
+    "mm_10": "몇 초 사이에 문서 {value}개가 형식을 잃었습니다.",
+    "mm_60": "짧은 시간에 문서 {value}개가 형식을 잃었습니다.",
+    "mm_600": "최근에 문서 {value}개가 형식을 잃었습니다.",
     "mm_d24": "하루 사이에 문서 {value}개가 형식을 잃었습니다.",
-    "hient_low_60": "낮은 엔트로피 파일 {value}개가 암호화된 것처럼 바뀌었습니다.",
+    "hient_low_60": "글자로 된 파일 {value}개가 읽을 수 없는 내용으로 바뀌었습니다.",
     "sampled_60": "표본으로 확인한 파일이 {value}개입니다.",
-    "mm_permille_60": "표본 가운데 매직 불일치 비율이 {value}입니다.",
+    "mm_permille_60": "살펴본 파일 가운데 형식이 깨진 비율은 천분율로 {value}입니다.",
     "preexist_60": "원래 있던 파일 {value}개가 바뀌었습니다.",
-    "preexist_permille_60": "기존 파일 비율이 {value}입니다.",
-    "ent_head_avg_60": "파일 머리 엔트로피 평균이 {value}입니다.",
-    "tail_bad_60": "파일 꼬리가 망가진 경우가 {value}건입니다.",
+    "preexist_permille_60": "바뀐 문서 가운데 전부터 있던 문서의 비율은 천분율로 {value}입니다.",
+    "ent_head_avg_60": "파일 첫 부분의 무질서도 평균은 {value}입니다.",
+    "tail_bad_60": "끝부분이 망가진 문서가 {value}개입니다.",
     "dblext_60": "이중 확장자 파일이 {value}개 생겼습니다.",
     "newext_top_60": "알 수 없는 확장자 하나에 파일 {value}개가 몰렸습니다.",
     "ren_doc2unk_60": "문서 {value}개의 확장자가 알 수 없는 이름으로 바뀌었습니다.",
-    "cdpair_60": "새 파일과 삭제가 짝을 이룬 사건이 {value}건입니다.",
+    "cdpair_60": "새 사본이 생기고 원본이 지워진 문서가 {value}개입니다.",
     "canary_hit_600": "미끼 파일 {value}개가 변경됐습니다.",
     "canary_del_600": "미끼 파일 {value}개가 삭제됐습니다.",
     "note_max_60": "협박문으로 보이는 글의 점수가 {value}점입니다.",
     "note_dirs_600": "협박문이 {value}개 폴더에서 발견됐습니다.",
     "inhibit_600": "복구를 방해하는 명령이 {value}번 실행됐습니다.",
-    "proc_new_60": "새 프로세스가 {value}개 시작됐습니다.",
-    "script_host_60": "스크립트 호스트가 {value}번 실행됐습니다.",
+    "proc_new_60": "새 프로그램이 {value}개 시작됐습니다.",
+    "script_host_60": "스크립트를 돌리는 프로그램이 {value}번 실행됐습니다.",
     "llm_ind_600": "로컬 모델 서버 흔적이 {value}건 있습니다.",
     "susp_wr_kbps": "의심 프로그램이 초당 {value}KB를 썼습니다.",
     "susp_age_s": "의심 프로그램은 시작한 지 {value}초 지났습니다.",
-    "susp_loc": "실행 파일 위치 번호는 {value}입니다.",
-    "mod_kb_60": "일 분 동안 문서 {value}KB가 바뀌었습니다.",
+    "susp_loc": "의심 프로그램의 위치 번호는 {value}입니다.",
+    "mod_kb_60": "짧은 시간에 문서 {value}KB가 바뀌었습니다.",
     "ack_age_s": "사용자가 작업을 확인한 지 {value}초 지났습니다.",
     "src_caps": "수집 기능 값은 {value}입니다.",
     "elevated": "관리자 권한 값은 {value}입니다.",
     "tamper_600": "자체 변조 흔적이 {value}건 있습니다.",
+}
+
+# 값이 0 일 때의 문장. 근거 검사가 숫자를 찾으므로 0 은 남긴다
+ZERO_SENTENCE = {
+    "mod_doc_10": "방금 수정된 문서는 0개입니다.",
+    "mod_doc_60": "짧은 시간에 수정된 문서는 0개입니다.",
+    "create_60": "새로 생긴 파일은 0개입니다.",
+    "delete_60": "삭제된 파일은 0개입니다.",
+    "rename_60": "이름이 바뀐 파일은 0개입니다.",
+    "mm_10": "방금 형식을 잃은 문서는 0개입니다.",
+    "mm_60": "형식을 잃은 문서는 0개입니다.",
+    "mm_600": "최근에 형식을 잃은 문서는 0개입니다.",
+    "mm_d24": "하루 사이에 형식을 잃은 문서는 0개입니다.",
+    "hient_low_60": "읽을 수 없는 내용으로 바뀐 글자 파일은 0개입니다.",
+    "tail_bad_60": "끝부분이 망가진 문서는 0개입니다.",
+    "dblext_60": "이중 확장자가 붙은 파일은 0개입니다.",
+    "newext_top_60": "알 수 없는 확장자가 붙은 파일은 0개입니다.",
+    "ren_doc2unk_60": "알 수 없는 확장자로 바뀐 문서는 0개입니다.",
+    "cdpair_60": "사본이 생기고 원본이 지워진 문서는 0개입니다.",
+    "canary_hit_600": "바뀐 미끼 파일은 0개입니다.",
+    "canary_del_600": "삭제된 미끼 파일은 0개입니다.",
+    "note_max_60": "협박문으로 보이는 글의 점수는 0점입니다.",
+    "note_dirs_600": "안내문이 퍼진 폴더는 0개입니다.",
+    "inhibit_600": "복구를 방해하는 명령은 0번 실행됐습니다.",
+    "llm_ind_600": "로컬 모델 서버 흔적은 0건입니다.",
 }
 
 RANSOM_SUMMARY: tuple[str, ...] = (
@@ -101,7 +126,7 @@ RANSOM_SUMMARY: tuple[str, ...] = (
     "{prog}{i} {folder}의 {base} 등 {ext} 파일 {count}개를 바꿨습니다.",
     "{folder}의 {base} 등 {ext} 파일 {count}개가 {prog}에 의해 바뀐 것으로 보입니다.",
     "{prog}{i} {folder}에서 {base} 등 {ext} 파일 {count}개를 대상으로 삼았습니다.",
-    "{folder}의 {base} 등 {ext} 파일 {count}개가 {prog}의 변경됐습니다.",
+    "{folder}의 {base} 등 {ext} 파일 {count}개가 {prog}의 작업 뒤에 달라졌습니다.",
     "{prog}{eun} {folder}의 {base} 등 {ext} 파일 {count}개를 바꿨습니다.",
     "{folder}에서 {base} 등 {ext} 파일 {count}개를 바꾼 주체는 {prog}입니다.",
     "{prog}{i} {folder}의 {base} 등 {ext} 파일 {count}개를 바꿨습니다.",
@@ -138,6 +163,13 @@ BENIGN_SUMMARY: tuple[str, ...] = (
     "{prog}{eun} {folder}의 {base} 등 {ext} 파일 {count}개를 정상적으로 처리했습니다.",
 )
 
+NO_PROGRAM_SUMMARY: tuple[str, ...] = (
+    "{folder}의 {base} 등 {ext} 파일 {count}개가 바뀌었지만 어느 프로그램이 했는지는 기록에 없습니다.",
+    "{folder}에서 {base} 등 {ext} 파일 {count}개가 달라졌습니다. 바꾼 프로그램은 알 수 없습니다.",
+    "어느 프로그램인지 알 수 없지만 {folder}의 {base} 등 {ext} 파일 {count}개가 바뀌었습니다.",
+    "{folder}의 {base} 등 {ext} 파일 {count}개에 변경이 있었고, 바꾼 프로그램은 확인되지 않았습니다.",
+)
+
 UNCLEAR_SUMMARY: tuple[str, ...] = (
     "{prog}{i} {folder}에서 {base} 등 {ext} 파일 {count}개를 바꿨습니다.",
     "{prog}{i} {folder}의 {base} 등 {ext} 파일 {count}개를 건드린 흔적이 있습니다.",
@@ -159,9 +191,9 @@ UNCLEAR_SUMMARY: tuple[str, ...] = (
     "{prog}{eun} {folder}의 {base} 등 {ext} 파일 {count}개를 바꿨을 수 있습니다.",
     "{folder}에서 {base} 등 {ext} 파일 {count}개를 바꾼 주체가 {prog}일 수 있습니다.",
     "{prog}{i} {folder}의 {base} 등 {ext} 파일 {count}개를 건드렸을 수 있습니다.",
-    "{folder}의 {base} 등 {ext} 파일 {count}개가 {prog}와 관련 있어 보입니다.",
+    "{folder}의 {base} 등 {ext} 파일 {count}개가 {prog}{gwa} 관련 있어 보입니다.",
     "{prog}{i} {folder}에서 {base} 등 {ext} 파일 {count}개를 처리한 듯합니다.",
-    "{folder}의 {base} 등 {ext} 파일 {count}개가 {prog}와 관련됐을 수 있습니다.",
+    "{folder}의 {base} 등 {ext} 파일 {count}개가 {prog}{gwa} 관련됐을 수 있습니다.",
     "{prog}{eun} {folder}의 {base} 등 {ext} 파일 {count}개를 바꿨을 가능성이 있습니다.",
 )
 
@@ -251,6 +283,8 @@ def _sentence_base(rgi: dict[str, object], field: str) -> str:
     kind, value = resolved
     if field.startswith("feat."):
         name = field[5:]
+        if value == 0 and name in ZERO_SENTENCE:
+            return ZERO_SENTENCE[name]
         template = FEATURE_SENTENCE.get(name)
         if template is None:
             return ""
@@ -258,10 +292,10 @@ def _sentence_base(rgi: dict[str, object], field: str) -> str:
     if field.startswith("fam.F") and field[5:].isdigit():
         n = int(field[5:])
         if 1 <= n <= len(FAMILY_KO):
-            return f"{FAMILY_KO[n - 1]} 가족 점수는 {value}점입니다."
+            return f"{FAMILY_KO[n - 1]} 증거 점수는 {value}점입니다."
         return ""
     if field == "total":
-        return f"전체 가족 점수 합은 {value}점입니다."
+        return f"증거 점수의 합은 {value}점입니다."
     if field == "level":
         return f"경보 단계는 {value}단계입니다."
     if field == "caps":
@@ -297,7 +331,7 @@ def _sentence_base(rgi: dict[str, object], field: str) -> str:
                 label = "쓰기 속도"
             elif field.endswith(".loc"):
                 label = "위치 번호"
-            return f"의심 프로그램의 {label}는 {value}입니다."
+            return f"의심 프로그램의 {label}{josa(label, '은')} {value}입니다."
         if field.startswith("timeline["):
             if field.endswith(".level"):
                 return ""
@@ -331,7 +365,7 @@ def sentence_for_field(rgi: dict[str, object], field: str, why: str = "") -> str
     if not base:
         return ""
     if why:
-        return base.rstrip(".") + ", " + why.strip().rstrip(".") + "."
+        return base + " " + why.strip().rstrip(".") + "."
     return base
 
 
@@ -384,8 +418,10 @@ def _summary(
         templates = BENIGN_SUMMARY
     else:
         templates = UNCLEAR_SUMMARY
-    template = templates[index % len(templates)] if index is not None else rng.choice(templates)
     suspects = rgi.get("suspects")
+    if not suspects and count_field != "feat.note_dirs_600":
+        templates = NO_PROGRAM_SUMMARY
+    template = templates[index % len(templates)] if index is not None else rng.choice(templates)
     prog = "해당 프로그램"
     if isinstance(suspects, list) and suspects and isinstance(suspects[0], dict):
         image = str(suspects[0].get("image", ""))
@@ -454,6 +490,8 @@ def build_gold(
         if field in seen:
             continue
         why = deciding_why[index] if index < len(deciding) and index < len(deciding_why) else ""
+        if any(why and why.rstrip(".") in item["text"] for item in evidence):
+            why = ""  # 같은 까닭을 되풀이하지 않는다
         text = sentence_for_field(rgi, field, why)
         if not text:
             continue
