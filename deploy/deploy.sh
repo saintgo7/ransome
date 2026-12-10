@@ -16,5 +16,5 @@ rsync -a --inplace deploy/compose.yml deploy/nginx.conf deploy/console_proxy.con
 rsync -a --delete "$S/site/" "$H:$D/web/releases/$V/"
 OLD=$(ssh "$H" "readlink $D/web/current || true")
 ssh "$H" "cd $D && chmod -R a+rX web && ln -sfn releases/$V web/current.new && mv -T web/current.new web/current && sudo -n docker compose up -d --quiet-pull && sudo -n docker compose exec -T web nginx -s reload" 2>&1 | tail -5
-for _ in $(seq 30); do [ "$(curl -s -m 10 "$U/version.txt" || true)" = "$V" ] && { echo "올림: $U 판 $V"; ssh "$H" "cd $D/web/releases && ls -1t | tail -n +6 | xargs -r rm -rf --"; exit 0; }; sleep 2; done
+for _ in $(seq 30); do [ "$(curl -s -m 10 "$U/version.txt" || true)" = "$V" ] && { echo "올림: $U 판 $V"; curl -s --compressed -H 'Accept: text/html' -A 'Mozilla/5.0 Chrome/130' "$U/" | cmp -s - site/index.html || { echo "공개된 첫 화면이 원본과 다름(앞단이 무언가를 끼워 넣음)"; exit 1; }; ssh "$H" "cd $D/web/releases && ls -1t | tail -n +6 | xargs -r rm -rf --"; exit 0; }; sleep 2; done
 echo "새 판이 보이지 않음 → 이전 판($OLD)으로 되돌림"; [ -n "$OLD" ] && ssh "$H" "cd $D && ln -sfn $OLD web/current.new && mv -T web/current.new web/current"; exit 1
