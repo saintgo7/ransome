@@ -14,7 +14,7 @@ from tokenizers import Tokenizer
 from tokenizers.decoders import ByteLevel as ByteLevelDecoder
 from tokenizers.models import BPE
 from tokenizers.pre_tokenizers import ByteLevel
-from transformers import AutoModelForCausalLM, AutoTokenizer, PreTrainedTokenizerFast
+from transformers import AutoModelForCausalLM, AutoTokenizer, PreTrainedTokenizerFast as FastTokenizer
 
 from .guard import GpuGuard
 from .prompt import build_messages, render_chat
@@ -24,7 +24,7 @@ TINY = "tiny-random"
 SPECIAL_TOKENS = ("<|pad|>", "<|im_end|>", "<|im_start|>")
 
 
-def build_tiny_tokenizer() -> PreTrainedTokenizerFast:
+def build_tiny_tokenizer() -> FastTokenizer:
     vocab = {ch: i for i, ch in enumerate(ByteLevel.alphabet())}
     for token in SPECIAL_TOKENS:
         if token not in vocab:
@@ -32,7 +32,7 @@ def build_tiny_tokenizer() -> PreTrainedTokenizerFast:
     backend = Tokenizer(BPE(vocab=vocab, merges=[], unk_token=None))
     backend.pre_tokenizer = ByteLevel(add_prefix_space=False)
     backend.decoder = ByteLevelDecoder()
-    tokenizer = PreTrainedTokenizerFast(
+    tokenizer = FastTokenizer(
         tokenizer_object=backend,
         pad_token="<|pad|>",
         eos_token="<|im_end|>",
@@ -68,7 +68,7 @@ def build_tiny_model(seed: int = 0) -> torch.nn.Module:
     return Qwen3_5ForCausalLM(config)
 
 
-def _token_ids(tokenizer: PreTrainedTokenizerFast) -> tuple[int, int]:
+def _token_ids(tokenizer: FastTokenizer) -> tuple[int, int]:
     pad_id = tokenizer.pad_token_id
     eos_id = tokenizer.eos_token_id
     if not isinstance(pad_id, int) or not isinstance(eos_id, int):
@@ -81,7 +81,7 @@ def load_for_inference(
     adapter: str | None,
     cpu: bool,
     gpu: int = 1,
-) -> tuple[Any, PreTrainedTokenizerFast]:
+) -> tuple[Any, FastTokenizer]:
     use_cuda = torch.cuda.is_available() and not cpu
     dtype = torch.bfloat16 if use_cuda else torch.float32
     if model_path == TINY:
