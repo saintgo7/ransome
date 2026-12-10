@@ -837,7 +837,7 @@ def score_families(feat: Sequence[int], have_model: int,
 
 
 def raw_level(feat: Sequence[int], fam: Sequence[int]) -> int:
-    total = sum(fam)
+    total = sum(fam) - fam[7]  # F8 은 꼬리표
     strong = sum(1 for i in range(5) if fam[i] >= 25)
     if total >= 100 and strong >= 2:
         return 3
@@ -889,7 +889,7 @@ class Score:
     def step(self, now_ms: int, feat: Sequence[int], have_model: int,
              model_q16: int) -> Verdict:
         fam = score_families(feat, have_model, model_q16)
-        total = sum(fam)
+        total = sum(fam) - fam[7]
         strong = sum(1 for i in range(5) if fam[i] >= 25)
         raw = raw_level(feat, fam)
 

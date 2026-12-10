@@ -81,7 +81,7 @@ def model_family(have_model: bool, model_q16: int, ack_age_s: int) -> int:
 
 
 def raw_level(fam: Sequence[int], feat: Sequence[int] | None = None) -> int:
-    total = sum(fam)
+    total = sum(fam) - fam[7]  # F8 은 꼬리표
     strong = sum(1 for x in fam[:5] if x >= 25)
     if total >= 100 and strong >= 2:
         return 3
@@ -100,7 +100,7 @@ def score_features(
     """가족·합계·강한 가족 수·날것 단계."""
     fam = family_scores(feat)
     fam[8] = model_family(have_model, model_q16, feat[35])
-    total = sum(fam)
+    total = sum(fam) - fam[7]  # F8 은 꼬리표
     strong = sum(1 for x in fam[:5] if x >= 25)
     return Score(fam, total, strong, raw_level(fam, feat))
 

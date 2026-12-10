@@ -78,7 +78,7 @@ def analyze(rgi: dict[str, object]) -> dict[str, object]:
     feat_raw = rgi.get("feat")
     feat = list(feat_raw) if isinstance(feat_raw, list) and len(feat_raw) == 40 else [0] * 40
     fam = family_scores(feat)
-    total = sum(fam)
+    total = sum(fam) - fam[7]  # F8 은 꼬리표
     strong = strong_count(fam)
     level_raw = rgi.get("level")
     level = level_raw if isinstance(level_raw, int) else 0
