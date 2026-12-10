@@ -1055,8 +1055,9 @@ def _is_mix(current, original, post):
         return False
     if current == original or current == post:
         return True
+    # 정전으로 끊긴 쓰기는 0 으로 남은 자리도 있다
     for cur_byte, orig_byte, post_byte in zip(current, original, post):
-        if cur_byte != orig_byte and cur_byte != post_byte:
+        if cur_byte not in (orig_byte, post_byte, 0):
             return False
     return True
 
