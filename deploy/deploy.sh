@@ -9,7 +9,8 @@ bash gates/S-01.sh > /dev/null || { echo "사이트 검사 실패"; exit 1; }
 S=$(mktemp -d); trap 'rm -rf "$S"' EXIT
 cp -r site "$S/site"; printf '%s\n' "$V" > "$S/site/version.txt"
 [ -d "${RANSOME_RELEASE:-}" ] && cp "$RANSOME_RELEASE"/* "$S/site/download/"
-rsync -a deploy/compose.yml deploy/nginx.conf deploy/console_proxy.conf "$H:$D/"
+# 컨테이너에 파일로 물린 설정이라 같은 파일에 덮어쓴다(바꿔치기하면 컨테이너는 옛 파일을 본다)
+rsync -a --inplace deploy/compose.yml deploy/nginx.conf deploy/console_proxy.conf "$H:$D/"
 # RANSOME_CONSOLE=<리눅스용 rg-console>: 콘솔 시연판도 바꾼다
 [ -f "${RANSOME_CONSOLE:-}" ] && ssh "$H" "mkdir -p $D/console" && rsync -a --chmod=F755 "$RANSOME_CONSOLE" "$H:$D/console/rg-console" && ssh "$H" "cd $D && sudo -n docker compose up -d --quiet-pull --force-recreate console" 2>&1 | tail -2
 rsync -a --delete "$S/site/" "$H:$D/web/releases/$V/"
