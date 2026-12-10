@@ -77,7 +77,7 @@ for p, root in pages.items():
     for e in root.iter():
         for a in ('href', 'src', 'data-src', 'for', 'aria-labelledby', 'aria-describedby'):
             v = e.get(a)
-            if v is None or v in ('tel:118',): continue
+            if v is None or v in ('tel:118', '/console/'): continue  # 콘솔 시연판은 다른 컨테이너가 낸다
             links += 1
             if a in ('for', 'aria-labelledby', 'aria-describedby'): v = '#' + v
             path, _, frag = v.partition('#')
@@ -144,7 +144,8 @@ fam(1, { mm_60: 99, mm_600: 99, mm_d24: 99, hient_low_60: 99, tail_bad_60: 99 },
 [[0, 0], [1, 45], [2, 55]].forEach(([x, w]) => fam(2, { canary_hit_600: x }, w));
 fam(2, { canary_del_600: 1 }, 10); fam(2, { canary_hit_600: 1, canary_del_600: 3 }, 55); fam(2, { canary_hit_600: 2, canary_del_600: 1 }, 55);
 fam(3, { note_max_60: 69 }, 0); fam(3, { note_max_60: 70 }, 30); fam(3, { note_dirs_600: 2 }, 0); fam(3, { note_dirs_600: 3 }, 25); fam(3, { note_max_60: 70, note_dirs_600: 3 }, 50);
-['dblext_60', 'newext_top_60'].forEach(k => [[4, 0], [5, 25], [19, 25], [20, 40]].forEach(([x, w]) => fam(4, { [k]: x }, w)));
+['dblext_60', 'newext_top_60'].forEach(k => [[4, 0], [5, 25], [19, 25], [20, 40]].forEach(([x, w]) => fam(4, { [k]: x, preexist_60: 5 }, w)));
+fam(4, { newext_top_60: 99, preexist_60: 4 }, 0);
 ['ren_doc2unk_60', 'cdpair_60'].forEach(k => [[4, 0], [5, 30], [99, 30]].forEach(([x, w]) => fam(4, { [k]: x }, w)));
 fam(5, { inhibit_600: 1 }, 40);
 const wide = { mod_doc_60: 30, dirs_60: 3, preexist_permille_60: 500 };
