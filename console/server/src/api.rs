@@ -121,6 +121,22 @@ impl IntoResponse for ApiError {
 
 type ApiResult<T> = Result<T, ApiError>;
 
+/// 큰 묶음과 사진을 푸는 일은 따로 돌리고 한꺼번에 둘까지만 한다. 나머지 요청이 멈추지 않게 하기 위함이다.
+static HEAVY: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(2);
+
+async fn heavy<T: Send + 'static>(
+    demo: bool,
+    work: impl FnOnce() -> T + Send + 'static,
+) -> ApiResult<T> {
+    let _turn = HEAVY
+        .acquire()
+        .await
+        .map_err(|_| ApiError::internal(demo))?;
+    tokio::task::spawn_blocking(work)
+        .await
+        .map_err(|_| ApiError::internal(demo))
+}
+
 fn store(state: &AppState) -> ApiResult<&Arc<Store>> {
     state
         .store
@@ -692,7 +708,10 @@ async fn bundle_verify(State(state): State<AppState>, req: Request) -> ApiResult
             .installed_version()
             .map_err(|_| ApiError::internal(false))?
     };
-    let result: VerifyResult = bundle::verify_with_default_keys(&body, installed);
+    let result: VerifyResult = heavy(state.demo, move || {
+        bundle::verify_with_default_keys(&body, installed)
+    })
+    .await?;
     if !state.demo && result.ok && result.version > installed {
         store(&state)?
             .set_installed_version(result.version)
@@ -705,7 +724,7 @@ async fn bundle_verify(State(state): State<AppState>, req: Request) -> ApiResult
 async fn qr_decode(State(state): State<AppState>, req: Request) -> ApiResult<Response> {
     require_auth(&state, req.headers())?;
     let body = read_body(req, qr::MAX_IMAGE_BYTES, state.demo).await?;
-    match qr::decode_image(&body) {
+    match heavy(state.demo, move || qr::decode_image(&body)).await? {
         Ok(result) => {
             let value = serde_json::to_value(QrResult {
                 text: result.text,

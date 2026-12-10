@@ -42,7 +42,8 @@ impl AgentRow {
 
     pub fn os_name(&self) -> &'static str {
         match self.os_code {
-            51 => "Windows XP",
+            51 | 52 => "Windows XP",
+            60 => "Windows Vista",
             61 => "Windows 7",
             62 => "Windows 8",
             63 => "Windows 8.1",
@@ -184,11 +185,11 @@ impl Store {
                fam_mask INTEGER NOT NULL,
                summary TEXT NOT NULL,
                report_json TEXT,
-               report_incident_id TEXT UNIQUE,
+               report_incident_id TEXT,
                analysis_json TEXT
              );
              CREATE INDEX IF NOT EXISTS idx_incidents_agent ON incidents(agent_id, id);
-             CREATE INDEX IF NOT EXISTS idx_incidents_report ON incidents(report_incident_id);
+             CREATE UNIQUE INDEX IF NOT EXISTS idx_incidents_report ON incidents(agent_id, report_incident_id);
              CREATE TABLE IF NOT EXISTS timeline(
                id INTEGER PRIMARY KEY AUTOINCREMENT,
                incident_id INTEGER NOT NULL,
@@ -445,7 +446,7 @@ impl Store {
     ) -> Result<IncidentRow, String> {
         let existing = {
             let mut stmt = conn
-                .prepare("SELECT id FROM incidents WHERE agent_id = ?1 AND state != 'closed' AND report_incident_id IS NULL AND opened >= ?2 ORDER BY id DESC LIMIT 1")
+                .prepare("SELECT id FROM incidents WHERE agent_id = ?1 AND state != 'closed' AND updated >= ?2 ORDER BY id DESC LIMIT 1")
                 .map_err(|e| e.to_string())?;
             let mut rows = stmt
                 .query(params![agent_id, now.saturating_sub(REPORT_ATTACH_MS)])
@@ -501,10 +502,10 @@ impl Store {
         );
         let existing_by_report = {
             let mut stmt = conn
-                .prepare("SELECT id, report_json FROM incidents WHERE report_incident_id = ?1")
+                .prepare("SELECT id, report_json FROM incidents WHERE report_incident_id = ?1 AND agent_id = ?2")
                 .map_err(|e| e.to_string())?;
             let mut rows = stmt
-                .query(params![report.incident_id])
+                .query(params![report.incident_id, report.agent_id])
                 .map_err(|e| e.to_string())?;
             match rows.next().map_err(|e| e.to_string())? {
                 Some(row) => Some((
@@ -527,7 +528,7 @@ impl Store {
             None => {
                 let open = {
                     let mut stmt = conn
-                        .prepare("SELECT id FROM incidents WHERE agent_id = ?1 AND report_incident_id IS NULL AND opened >= ?2 ORDER BY id DESC LIMIT 1")
+                        .prepare("SELECT id FROM incidents WHERE agent_id = ?1 AND report_incident_id IS NULL AND updated >= ?2 ORDER BY id DESC LIMIT 1")
                         .map_err(|e| e.to_string())?;
                     let mut rows = stmt
                         .query(params![
@@ -886,6 +887,17 @@ mod tests {
         assert_eq!(list.first().map(|i| i.id), Some(id));
         let detail = store.incident(id).expect("get").expect("incident");
         assert!(detail.report_json.is_some());
+
+        // 기록이 먼저 붙은 뒤에 온 경보도 같은 사건이다
+        store.apply_msg(&msg(2, 2, 3), 3_000).expect("alert again");
+        assert_eq!(store.incidents(100, None).expect("list").len(), 1);
+
+        // 다른 PC 가 같은 사건 번호를 보내도 남의 사건을 덮지 않는다
+        let mut other = report();
+        other.agent_id = "0000000000000002".into();
+        let raw = serde_json::to_string(&other).expect("raw");
+        store.attach_report(&other, &raw, 4_000).expect("attach");
+        assert_eq!(store.incidents(100, None).expect("list").len(), 2);
     }
 
     #[test]

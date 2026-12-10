@@ -146,7 +146,10 @@ async fn udp_loop(
     loop {
         let (n, _peer) = match socket.recv_from(&mut buf).await {
             Ok(v) => v,
-            Err(_) => continue,
+            Err(_) => {
+                tokio::time::sleep(Duration::from_millis(20)).await;
+                continue;
+            }
         };
         if n != msg::PACKET_LEN {
             continue;
@@ -282,7 +285,11 @@ async fn run(args: Args) -> Result<(), String> {
     loop {
         let (stream, peer) = match listener.accept().await {
             Ok(v) => v,
-            Err(_) => continue,
+            Err(_) => {
+                // 열 수 있는 연결 수를 다 쓴 때. 쉬지 않으면 CPU 를 다 쓴다.
+                tokio::time::sleep(Duration::from_millis(100)).await;
+                continue;
+            }
         };
         let app = app.clone();
         tokio::spawn(async move {

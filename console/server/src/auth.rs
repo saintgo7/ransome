@@ -266,6 +266,7 @@ pub struct Auth {
     admin: AdminAuth,
     sessions: Mutex<HashMap<String, i64>>,
     limiter: LoginLimiter,
+    one_at_a_time: Mutex<()>,
 }
 
 impl Auth {
@@ -274,10 +275,16 @@ impl Auth {
             admin,
             sessions: Mutex::new(HashMap::new()),
             limiter: LoginLimiter::default(),
+            one_at_a_time: Mutex::new(()),
         }
     }
 
     pub fn login(&self, password: &str, ip: IpAddr, now: i64) -> Result<String, LoginError> {
+        // 암호 확인은 한 번에 하나. 한꺼번에 던져 횟수 제한을 넘거나 CPU 를 다 쓰는 것을 막는다.
+        let _gate = self
+            .one_at_a_time
+            .lock()
+            .map_err(|_| LoginError::Internal)?;
         if !self.limiter.check(ip, now) {
             return Err(LoginError::RateLimited);
         }

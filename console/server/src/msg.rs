@@ -81,9 +81,6 @@ pub fn parse(packet: &[u8], key: &[u8; 32]) -> Result<Msg, MsgError> {
         return Err(MsgError::Range);
     }
     let os_code = *packet.get(40).ok_or(MsgError::Range)?;
-    if !matches!(os_code, 0 | 51 | 61 | 62 | 63 | 100) {
-        return Err(MsgError::Range);
-    }
     let fam_mask = u16::from_le_bytes(take::<2>(packet, 32)?);
     if fam_mask & !0x01ff != 0 {
         return Err(MsgError::Range);
