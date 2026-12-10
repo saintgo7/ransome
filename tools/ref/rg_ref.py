@@ -205,6 +205,15 @@ def unpack_event(data: bytes) -> Event:
     return Event.unpack(data)
 
 
+def valid_event(ev: Event) -> bool:
+    """core/event 의 rg_event_check 와 같은 규칙. 어긋난 사건은 세지 않는다."""
+    both = F_MAGIC_BAD | F_MAGIC_OK
+    return (KIND_CREATE <= ev.kind <= KIND_TICK and 1 <= ev.src <= 8
+            and not ev.flags & 0xE000 and ev.flags & both != both
+            and all(v <= 2048 or v == 0xFFFF for v in (ev.ent_head, ev.ent_max))
+            and ev.rsv == 0)
+
+
 def read_rgl(path: str | Path) -> list[Event]:
     raw = Path(path).read_bytes()
     if len(raw) < RGL_HEADER_SIZE:
@@ -290,7 +299,9 @@ class NewSlot:
     key: tuple[int, int]
     conds: tuple[bool, bool, bool]
     t_abs: int
+    copied: bool  # 특징 22 의 대상(모르는 확장자 또는 DOUBLE_EXT)
     paired: bool = False
+    cd_paired: bool = False
 
 
 @dataclass
@@ -299,22 +310,7 @@ class DelSlot:
     name_hash: int
     t_abs: int
     paired: bool = False
-
-
-@dataclass
-class CdNew:
-    dir_hash: int
-    stem_hash: int
-    t_abs: int
-    paired: bool = False
-
-
-@dataclass
-class CdDel:
-    dir_hash: int
-    name_hash: int
-    t_abs: int
-    paired: bool = False
+    cd_paired: bool = False
 
 
 class BadState:
@@ -327,20 +323,12 @@ class BadState:
             [None] * 64 for _ in range(3)
         ]
         self.dedup_head = [0, 0, 0]
+        self.cd_marks: list[int] = []
 
     @staticmethod
     def _newest(head: int) -> Iterator[int]:
         for step in range(1, 65):
             yield (head - step) % 64
-
-
-class CdState:
-    def __init__(self) -> None:
-        self.new_slots: list[Optional[CdNew]] = [None] * 64
-        self.del_slots: list[Optional[CdDel]] = [None] * 64
-        self.new_head = 0
-        self.del_head = 0
-        self.marks: list[int] = []
 
 
 @dataclass
@@ -429,7 +417,6 @@ class Ref:
         self.events: list[Stamped] = []
         self.marks: list[Mark] = []
         self.bad = BadState()
-        self.cd = CdState()
         self.notes = NoteDirs()
         self.last_ack: Optional[int] = None
         self.last_reset = False
@@ -443,7 +430,6 @@ class Ref:
         self.events.clear()
         self.marks.clear()
         self.bad = BadState()
-        self.cd = CdState()
         self.notes = NoteDirs()
         self.last_ack = None
 
@@ -460,6 +446,8 @@ class Ref:
             ev = record
         else:
             ev = unpack_event(bytes(record))
+        if not valid_event(ev):
+            return
         t_abs, _, reset = self.clock.advance(ev.t_ms)
         self.last_reset = reset
         if reset:
@@ -494,12 +482,6 @@ class Ref:
         if ev.kind == KIND_DELETE and d:
             self._bad_add_delete(ev, t_abs)
 
-        if ev.kind == KIND_CREATE or (ev.kind == KIND_RENAME and not pre):
-            if ev.ext_id == 0 or (flags & F_DOUBLE_EXT):
-                self._cd_add_new(ev, t_abs)
-        if ev.kind == KIND_DELETE and d:
-            self._cd_add_delete(ev, t_abs)
-
     def _bad_conds(self, ev: Event) -> tuple[bool, bool, bool]:
         return (bool(ev.flags & F_MAGIC_BAD), _cond_hient(ev),
                 bool(ev.flags & F_TAIL_BAD))
@@ -525,7 +507,8 @@ class Ref:
 
     def _bad_add_new(self, ev: Event, t_abs: int) -> None:
         slot = NewSlot(ev.dir_hash, ev.name_hash, ev.stem_hash,
-                       _file_key(ev), self._bad_conds(ev), t_abs)
+                       _file_key(ev), self._bad_conds(ev), t_abs,
+                       ev.ext_id == 0 or bool(ev.flags & F_DOUBLE_EXT))
         idx = self.bad.new_head
         self.bad.new_slots[idx] = slot
         self.bad.new_head = (idx + 1) % 64
@@ -543,6 +526,14 @@ class Ref:
             slot.paired = True
             self._bad_count_conds(slot.conds, slot.key, t_abs)
             break
+        for pos in BadState._newest(self.bad.del_head):
+            other = self.bad.del_slots[pos]
+            if (slot.copied and other is not None and not other.cd_paired
+                    and (other.dir_hash, other.name_hash) == (ev.dir_hash, ev.stem_hash)
+                    and abs(other.t_abs - t_abs) <= 60000):
+                other.cd_paired = slot.cd_paired = True
+                self.bad.cd_marks.append(t_abs // 1000)
+                break
 
     def _bad_add_delete(self, ev: Event, t_abs: int) -> None:
         slot = DelSlot(ev.dir_hash, ev.name_hash, t_abs)
@@ -563,6 +554,14 @@ class Ref:
             slot.paired = True
             self._bad_count_conds(other.conds, other.key, t_abs)
             break
+        for pos in BadState._newest(self.bad.new_head):
+            made = self.bad.new_slots[pos]
+            if (made is not None and made.copied and not made.cd_paired
+                    and (made.dir_hash, made.stem_hash) == (ev.dir_hash, ev.name_hash)
+                    and abs(made.t_abs - t_abs) <= 60000):
+                made.cd_paired = slot.cd_paired = True
+                self.bad.cd_marks.append(t_abs // 1000)
+                break
 
     def _bad_update_modify(self, ev: Event) -> None:
         conds = self._bad_conds(ev)
@@ -573,42 +572,6 @@ class Ref:
             if other.dir_hash == ev.dir_hash and other.name_hash == ev.name_hash:
                 other.conds = conds
                 return
-
-    def _cd_add_new(self, ev: Event, t_abs: int) -> None:
-        slot = CdNew(ev.dir_hash, ev.stem_hash, t_abs)
-        idx = self.cd.new_head
-        self.cd.new_slots[idx] = slot
-        self.cd.new_head = (idx + 1) % 64
-        for pos in BadState._newest(self.cd.del_head):
-            other = self.cd.del_slots[pos]
-            if other is None or other.paired:
-                continue
-            if other.dir_hash != ev.dir_hash or other.name_hash != ev.stem_hash:
-                continue
-            if abs(other.t_abs - t_abs) > 60000:
-                continue
-            other.paired = True
-            slot.paired = True
-            self.cd.marks.append(t_abs // 1000)
-            return
-
-    def _cd_add_delete(self, ev: Event, t_abs: int) -> None:
-        slot = CdDel(ev.dir_hash, ev.name_hash, t_abs)
-        idx = self.cd.del_head
-        self.cd.del_slots[idx] = slot
-        self.cd.del_head = (idx + 1) % 64
-        for pos in BadState._newest(self.cd.new_head):
-            other = self.cd.new_slots[pos]
-            if other is None or other.paired:
-                continue
-            if other.dir_hash != ev.dir_hash or other.stem_hash != ev.name_hash:
-                continue
-            if abs(other.t_abs - t_abs) > 60000:
-                continue
-            other.paired = True
-            slot.paired = True
-            self.cd.marks.append(t_abs // 1000)
-            return
 
     def vector(self, now_ms: int) -> list[int]:
         _, _, reset = self.clock.advance(now_ms)
@@ -735,7 +698,7 @@ class Ref:
                 if _in_window(mark.b1, cur1, 60):
                     tail_60 += 1
 
-        cdpair_60 = sum(1 for bucket in self.cd.marks
+        cdpair_60 = sum(1 for bucket in self.bad.cd_marks
                         if _in_window(bucket, cur1, 60))
 
         out = [0] * RG_NFEAT
@@ -933,7 +896,9 @@ class Score:
         if self.last_now is None:
             self.clock_ms = 0
         else:
-            self.clock_ms += (now - self.last_now) & 0xFFFFFFFF
+            step = (now - self.last_now) & 0xFFFFFFFF
+            if step < 0x80000000:  # 뒤로 간 시각은 흐르지 않은 것으로 본다
+                self.clock_ms += step
         self.last_now = now
         if raw == 3:
             self.latch3 = True

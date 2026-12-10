@@ -394,13 +394,13 @@ def test_ent_head_avg() -> None:
     ref.push(E(KIND_CREATE, t=BASE, flags=F_SAMPLED, ent_head=100))
     ref.push(E(KIND_MODIFY, t=BASE, flags=F_SAMPLED, ent_head=201))
     ref.push(E(KIND_CREATE, t=BASE, flags=F_SAMPLED | F_EXCLUDED,
-               ent_head=4000))
+               ent_head=2000))
     assert ref.vector(BASE)[17] == 150
     ref = Ref()
     assert ref.vector(BASE)[17] == 0
     ref = Ref()
     ref.push(E(KIND_CREATE, t=BASE, flags=F_SAMPLED, ent_head=3000))
-    assert ref.vector(BASE)[17] == 2048
+    assert ref.vector(BASE)[17] == 0  # 2048 을 넘는 값은 잘못된 사건이라 버린다
 
 
 def test_tail_bad() -> None:
