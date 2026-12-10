@@ -5,6 +5,7 @@
 #include "rg_strings.h"
 #include "rg_sha256.h"
 #include <shellapi.h>
+#include <shlobj.h>
 #include <sddl.h>
 #include <tlhelp32.h>
 #include <psapi.h>
@@ -133,7 +134,6 @@ static DWORD WINAPI service_ctrl(DWORD ctrl, DWORD type, void *data, void *ctx)
 
 static void WINAPI service_main(DWORD argc, wchar_t **argv)
 {
-  DWORD wait, elapsed = 0;
   int first = 1;
   (void)argc;
   (void)argv;
@@ -150,20 +150,9 @@ static void WINAPI service_main(DWORD argc, wchar_t **argv)
   rg_u_priv(L"SeIncreaseQuotaPrivilege", 1);
   set_status(SERVICE_RUNNING, NO_ERROR, 0);
   /* 첫 확인은 1초 뒤. 여기서 한 번 비어 있으면 다음 확인(5초 뒤)에 띄운다. */
-  for (;;) {
-    wait = WaitForSingleObject(g_stop_event, 100);
-    if (wait == WAIT_OBJECT_0) break;
-    if (wait == WAIT_FAILED) { Sleep(100); continue; }
-    elapsed += 100;
-    if (first) {
-      if (elapsed < 1000) continue;
-      first = 0;
-      elapsed = 0;
-      watchdog_tick();
-    } else if (elapsed >= 5000) {
-      elapsed = 0;
-      watchdog_tick();
-    }
+  while (WaitForSingleObject(g_stop_event, first ? 1000 : 5000) == WAIT_TIMEOUT) {
+    first = 0;
+    watchdog_tick();
   }
   set_status(SERVICE_STOPPED, NO_ERROR, 0);
   CloseHandle(g_stop_event);
@@ -648,6 +637,59 @@ static int clean_old_files(const wchar_t *dir)
   return left;
 }
 
+/* 고정 디스크 맨 위와 사용자마다의 내 문서에 남은 미끼를 지운다. 내용이 우리 것과 한 바이트라도 다르면 두고 간다. */
+static void remove_decoys_in(const wchar_t *dir)
+{
+  static const wchar_t *const pat[2] = { L"!000_예산*.xlsx", L"힣_보관*.docx" };
+  WIN32_FIND_DATAW fd;
+  wchar_t p[MAX_PATH];
+  int i;
+  for (i = 0; i < 2; i++) {
+    HANDLE f;
+    if (!rg_u_join(p, MAX_PATH, dir, pat[i])) continue;
+    f = FindFirstFileW(p, &fd);
+    if (f == INVALID_HANDLE_VALUE) continue;
+    do {
+      if (fd.dwFileAttributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT)) continue;
+      if (rg_u_join(p, MAX_PATH, dir, fd.cFileName) && rg_u_is_decoy(p)) DeleteFileW(p);
+    } while (FindNextFileW(f, &fd));
+    FindClose(f);
+  }
+}
+
+static void remove_decoys(void)
+{
+  static const wchar_t *const docs[3] = { L"Documents", L"My Documents", L"내 문서" };
+  wchar_t root[4] = L"C:\\", users[MAX_PATH], pat[MAX_PATH], one[MAX_PATH], dir[MAX_PATH];
+  WIN32_FIND_DATAW fd;
+  wchar_t *p, *last = NULL;
+  HANDLE f;
+  int i;
+  for (root[0] = L'C'; root[0] <= L'Z'; root[0]++)
+    if (GetDriveTypeW(root) == DRIVE_FIXED) remove_decoys_in(root);
+  /* 내 사용자 폴더의 한 칸 위가 모든 사용자 폴더가 있는 곳이다 */
+  if (SHGetFolderPathW(NULL, CSIDL_PROFILE, NULL, SHGFP_TYPE_CURRENT, users) != S_OK) return;
+  for (p = users; *p; p++) if (*p == L'\\') last = p;
+  if (!last) return;
+  *last = 0;
+  if (!rg_u_join(pat, MAX_PATH, users, L"*")) return;
+  f = FindFirstFileW(pat, &fd);
+  if (f == INVALID_HANDLE_VALUE) return;
+  do {
+    if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) || fd.cFileName[0] == L'.' ||
+        (fd.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT)) continue;
+    if (!rg_u_join(one, MAX_PATH, users, fd.cFileName)) continue;
+    for (i = 0; i < 3; i++) {
+      DWORD a;
+      if (!rg_u_join(dir, MAX_PATH, one, docs[i])) continue;
+      a = GetFileAttributesW(dir);
+      if (a == INVALID_FILE_ATTRIBUTES || (a & FILE_ATTRIBUTE_REPARSE_POINT)) continue;
+      remove_decoys_in(dir);
+    }
+  } while (FindNextFileW(f, &fd));
+  FindClose(f);
+}
+
 static int do_uninstall(const wchar_t *pin, int have_pin, int quiet)
 {
   wchar_t dir[MAX_PATH], exe[MAX_PATH], ini[MAX_PATH];
@@ -680,6 +722,7 @@ static int do_uninstall(const wchar_t *pin, int have_pin, int quiet)
   delete_run_value();
   if (exe[0]) {
     stop_agents(exe);
+    remove_decoys();
     remove_exe(exe);
     SetFileAttributesW(ini, FILE_ATTRIBUTE_NORMAL);
     DeleteFileW(ini);

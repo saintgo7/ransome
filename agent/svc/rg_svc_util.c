@@ -100,12 +100,13 @@ int rg_u_incidents_dir(wchar_t *out, int cap)
   return rg_u_join(out, cap, out, L"incidents");
 }
 
-/* 이미 있으면 재해석 지점·파일을 물리치고 주인과 DACL 을 바로잡는다.
-   SetFileSecurityW 는 wine 에서 아무 일도 안 할 수 있으므로 그 오류는 넘긴다. */
+/* 이미 있으면 재해석 지점·파일을 물리치고 주인과 DACL 을 바로잡는다. */
 static int secure_dir(const wchar_t *path, const wchar_t *sddl)
 {
   DWORD attr = GetFileAttributesW(path);
   PSECURITY_DESCRIPTOR sd = NULL;
+  BOOL ok;
+  DWORD err;
   if (attr != INVALID_FILE_ATTRIBUTES) {
     int own, rst;
     if ((attr & FILE_ATTRIBUTE_REPARSE_POINT) || !(attr & FILE_ATTRIBUTE_DIRECTORY)) return 0;
@@ -113,15 +114,16 @@ static int secure_dir(const wchar_t *path, const wchar_t *sddl)
                                                               &sd, NULL)) return 1;
     own = rg_u_priv(SE_TAKE_OWNERSHIP_NAME, 1);
     rst = rg_u_priv(SE_RESTORE_NAME, 1);
-    SetFileSecurityW(path, OWNER_SECURITY_INFORMATION | DACL_SECURITY_INFORMATION, sd);
+    ok = SetFileSecurityW(path, OWNER_SECURITY_INFORMATION | DACL_SECURITY_INFORMATION, sd);
+    err = GetLastError();
     if (own == 0) rg_u_priv(SE_TAKE_OWNERSHIP_NAME, 0);
     if (rst == 0) rg_u_priv(SE_RESTORE_NAME, 0);
     LocalFree(sd);
-    return 1;
+    /* 남이 먼저 만든 폴더를 우리 것으로 못 만들면 쓰지 않는다 */
+    SetLastError(err);
+    return ok ? 1 : 0;
   } else {
     SECURITY_ATTRIBUTES sa;
-    BOOL ok;
-    DWORD err;
     if (!ConvertStringSecurityDescriptorToSecurityDescriptorW(sddl, SDDL_REVISION_1,
                                                               &sd, NULL)) return 0;
     sa.nLength = sizeof(sa);
@@ -254,6 +256,22 @@ int rg_u_is_admin(void)
   SC_HANDLE sc = OpenSCManagerW(NULL, NULL, SC_MANAGER_CREATE_SERVICE);
   if (!sc) return 0;
   CloseServiceHandle(sc);
+  return 1;
+}
+
+int rg_u_is_decoy(const wchar_t *path)
+{
+  static unsigned char b[6145];
+  DWORD n = 0, i;
+  HANDLE f = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                         NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+  if (f == INVALID_HANDLE_VALUE) return 0;
+  if (!ReadFile(f, b, sizeof(b), &n, NULL)) n = 0;
+  CloseHandle(f);
+  if (n != 6144 || b[0] != 0x50 || b[1] != 0x4B || b[2] != 3 || b[3] != 4) return 0;
+  for (i = 4; i < 6122; i++) if (b[i] != (i * 31 + 7) % 251) return 0;
+  if (b[6122] != 0x50 || b[6123] != 0x4B || b[6124] != 5 || b[6125] != 6) return 0;
+  for (i = 6126; i < 6144; i++) if (b[i]) return 0;
   return 1;
 }
 

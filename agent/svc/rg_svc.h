@@ -23,6 +23,7 @@ int rg_u_ensure_install_dir(void);
 int rg_u_ensure_incidents(void);
 int rg_u_read_pin_hash(const wchar_t *ini, unsigned char out[32]);
 int rg_u_is_admin(void);
+int rg_u_is_decoy(const wchar_t *path); /* C6 의 미끼와 내용이 똑같으면 1 */
 int rg_u_vista_plus(void);
 uint64_t rg_u_unix_ms(void);
 void rg_u_hex8(wchar_t *out, uint32_t v);
