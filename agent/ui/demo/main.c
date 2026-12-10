@@ -103,7 +103,7 @@ int rg_main(int argc, wchar_t **argv) {
     if (is(argv[i], L"--check")) return check();
     if (i + 1 >= argc) return code;
     if (is(argv[i], L"--level")) level = number(argv[++i]);
-    else if (is(argv[i], L"--rise")) rise = number(argv[++i]); /* 3초 뒤 이 단계로 */
+    else if (is(argv[i], L"--rise")) rise = number(argv[++i]); /* 5초 뒤 이 단계로 */
     else if (is(argv[i], L"--fall")) fall = number(argv[++i]); /* 이 시간(ms) 뒤 0 단계. 호스트처럼 사건도 지운다 */
     else if (is(argv[i], L"--fixture")) fix = argv[++i];
     else if (is(argv[i], L"--lang")) en = is(argv[++i], L"en");
@@ -119,7 +119,7 @@ int rg_main(int argc, wchar_t **argv) {
     DWORD now = GetTickCount();
     if (now - last >= RG_EVAL_MS) {
       last = now;
-      v.level = H.inc.level = rise && now - t0 >= 3000 ? rise : level;
+      v.level = H.inc.level = rise && now - t0 >= 5000 ? rise : level;
       if (fall && now - t0 >= (DWORD)fall) { memset(&H.inc, 0, sizeof H.inc); v.level = 0; }
       rg_mod_ui.on_verdict(&H, &v, feat);
       rg_mod_ui.tick(&H, now);

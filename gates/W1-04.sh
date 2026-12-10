@@ -56,7 +56,7 @@ xw_run 8000 --level 2 --fall 1500 || fail "close"; sleep 2; eval "$WAKE"; n=$(wi
 [ "$n" -ge 1 ] && [ "$m" -ge 1 ] && [ "$k" -eq 0 ] || fail "조용해진 뒤 작은 띠를 거쳐 닫히지 않음($n $m $k)"
 echo "persist ok"
 # 작게 줄여 놓아도 단계가 오르면 다시 화면 전체로 뜬다
-xw_run 6000 --level 2 --rise 3 || fail "rise"; sleep 1.2; eval "$WAKE"; xdotool key Escape; sleep 0.5; xw_shot "$XW/strip.png"; sleep 2.5; xw_shot "$XW/s.png"; xw_wait
+xw_run 9000 --level 2 --rise 3 || fail "rise"; sleep 1.2; eval "$WAKE"; xdotool key Escape; sleep 0.5; xw_shot "$XW/strip.png"; sleep 4; xw_shot "$XW/s.png"; xw_wait
 [ -z "$(zbarimg --raw -q "$XW/strip.png")" ] && [ "$(zbarimg --raw -q "$XW/s.png")" = "$(cat $D/expect/normal-L3-ko.txt)" ] || fail "작은 띠에서 다시 커지지 않음"
 xw_run 800 --level 3 --fixture record || fail "record"; [ -z "$(xdotool search --name '랜섬 경보기' 2>/dev/null)" ] || fail "기록만 하는 설정인데 창이 뜸"; xw_wait
 grep -qx "RG UI 3" "$XW/log" || fail "기록만 할 때 RG UI 줄이 없음"
