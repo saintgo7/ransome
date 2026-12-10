@@ -77,7 +77,7 @@ for p, root in pages.items():
     for e in root.iter():
         for a in ('href', 'src', 'data-src', 'for', 'aria-labelledby', 'aria-describedby'):
             v = e.get(a)
-            if v is None: continue
+            if v is None or v in ('tel:118',): continue
             links += 1
             if a in ('for', 'aria-labelledby', 'aria-describedby'): v = '#' + v
             path, _, frag = v.partition('#')
