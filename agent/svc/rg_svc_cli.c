@@ -48,24 +48,6 @@ static void set_status(DWORD state, DWORD err, DWORD hint)
   if (g_ssh) SetServiceStatus(g_ssh, &g_ss);
 }
 
-static int enable_priv(const wchar_t *name)
-{
-  HANDLE tok = NULL;
-  TOKEN_PRIVILEGES tp;
-  LUID luid;
-  int ok = 0;
-  if (!OpenProcessToken(GetCurrentProcess(), TOKEN_ADJUST_PRIVILEGES | TOKEN_QUERY, &tok))
-    return 0;
-  if (LookupPrivilegeValueW(NULL, name, &luid)) {
-    tp.PrivilegeCount = 1;
-    tp.Privileges[0].Luid = luid;
-    tp.Privileges[0].Attributes = SE_PRIVILEGE_ENABLED;
-    ok = AdjustTokenPrivileges(tok, FALSE, &tp, sizeof(tp), NULL, NULL) ? 1 : 0;
-  }
-  CloseHandle(tok);
-  return ok;
-}
-
 static int launch_as_console_user(const wchar_t *exe, const wchar_t *args)
 {
   DWORD session = WTSGetActiveConsoleSessionId();
@@ -88,7 +70,7 @@ static int launch_as_console_user(const wchar_t *exe, const wchar_t *args)
   cmd[n + 1] = L'"';
   cmd[n + 2] = L' ';
   cpw(cmd + n + 3, args);
-  for (n = 0; n < (int)sizeof(si); n++) ((unsigned char *)&si)[n] = 0;
+  rg_u_zero(&si, sizeof(si));
   si.cb = sizeof(si);
   si.lpDesktop = L"winsta0\\default";
   if (!CreateProcessAsUserW(dup, exe, cmd, NULL, NULL, FALSE,
@@ -151,7 +133,8 @@ static DWORD WINAPI service_ctrl(DWORD ctrl, DWORD type, void *data, void *ctx)
 
 static void WINAPI service_main(DWORD argc, wchar_t **argv)
 {
-  DWORD wait;
+  DWORD wait, elapsed = 0;
+  int first = 1;
   (void)argc;
   (void)argv;
   g_ssh = RegisterServiceCtrlHandlerExW(RG_SVC_NAME, service_ctrl, NULL);
@@ -162,15 +145,25 @@ static void WINAPI service_main(DWORD argc, wchar_t **argv)
   set_status(SERVICE_START_PENDING, NO_ERROR, 3000);
   g_stop_event = CreateEventW(NULL, TRUE, FALSE, NULL);
   if (!g_stop_event) { set_status(SERVICE_STOPPED, GetLastError(), 0); return; }
-  enable_priv(L"SeTcbPrivilege");
-  enable_priv(L"SeAssignPrimaryTokenPrivilege");
-  enable_priv(L"SeIncreaseQuotaPrivilege");
+  rg_u_priv(L"SeTcbPrivilege", 1);
+  rg_u_priv(L"SeAssignPrimaryTokenPrivilege", 1);
+  rg_u_priv(L"SeIncreaseQuotaPrivilege", 1);
   set_status(SERVICE_RUNNING, NO_ERROR, 0);
+  /* 첫 확인은 1초 뒤. 여기서 한 번 비어 있으면 다음 확인(5초 뒤)에 띄운다. */
   for (;;) {
-    wait = WaitForSingleObject(g_stop_event, 5000);
+    wait = WaitForSingleObject(g_stop_event, 100);
     if (wait == WAIT_OBJECT_0) break;
-    if (wait != WAIT_TIMEOUT) break;
-    watchdog_tick();
+    if (wait == WAIT_FAILED) { Sleep(100); continue; }
+    elapsed += 100;
+    if (first) {
+      if (elapsed < 1000) continue;
+      first = 0;
+      elapsed = 0;
+      watchdog_tick();
+    } else if (elapsed >= 5000) {
+      elapsed = 0;
+      watchdog_tick();
+    }
   }
   set_status(SERVICE_STOPPED, NO_ERROR, 0);
   CloseHandle(g_stop_event);
@@ -239,10 +232,15 @@ static int delete_service(void)
 
 static void stop_agents(const wchar_t *exe)
 {
-  HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+  HANDLE snap;
   PROCESSENTRY32W pe;
   DWORD self = GetCurrentProcessId();
-  if (snap == INVALID_HANDLE_VALUE) return;
+  int dbg = rg_u_priv(SE_DEBUG_NAME, 1);
+  snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+  if (snap == INVALID_HANDLE_VALUE) {
+    if (dbg == 0) rg_u_priv(SE_DEBUG_NAME, 0);
+    return;
+  }
   pe.dwSize = sizeof(pe);
   if (Process32FirstW(snap, &pe)) {
     do {
@@ -250,8 +248,8 @@ static void stop_agents(const wchar_t *exe)
       wchar_t path[MAX_PATH];
       DWORD n;
       if (pe.th32ProcessID == 0 || pe.th32ProcessID == self) continue;
-      p = OpenProcess(PROCESS_QUERY_INFORMATION | PROCESS_TERMINATE | SYNCHRONIZE,
-                      FALSE, pe.th32ProcessID);
+      p = OpenProcess(PROCESS_QUERY_INFORMATION | PROCESS_VM_READ |
+                      PROCESS_TERMINATE | SYNCHRONIZE, FALSE, pe.th32ProcessID);
       if (!p) continue;
       n = GetModuleFileNameExW(p, NULL, path, MAX_PATH);
       if (n > 0 && n < MAX_PATH && lstrcmpiW(path, exe) == 0) {
@@ -262,6 +260,7 @@ static void stop_agents(const wchar_t *exe)
     } while (Process32NextW(snap, &pe));
   }
   CloseHandle(snap);
+  if (dbg == 0) rg_u_priv(SE_DEBUG_NAME, 0);
 }
 
 static int set_run_value(const wchar_t *exe)
@@ -300,7 +299,9 @@ static int config_service(SC_HANDLE svc, const wchar_t *cmd)
 {
   SERVICE_FAILURE_ACTIONSW fa;
   SC_ACTION acts[3];
-  (void)cmd;
+  if (!ChangeServiceConfigW(svc, SERVICE_WIN32_OWN_PROCESS, SERVICE_AUTO_START,
+                            SERVICE_ERROR_NORMAL, cmd, NULL, NULL, NULL,
+                            NULL, NULL, NULL)) return 0;
   acts[0].Type = SC_ACTION_RESTART; acts[0].Delay = 5000;
   acts[1].Type = SC_ACTION_RESTART; acts[1].Delay = 5000;
   acts[2].Type = SC_ACTION_RESTART; acts[2].Delay = 5000;
@@ -310,6 +311,19 @@ static int config_service(SC_HANDLE svc, const wchar_t *cmd)
   fa.cActions = 3;
   fa.lpsaActions = acts;
   return ChangeServiceConfig2W(svc, SERVICE_CONFIG_FAILURE_ACTIONS, &fa) ? 1 : 0;
+}
+
+static int service_exists(void)
+{
+  SC_HANDLE sc, svc;
+  DWORD err;
+  sc = OpenSCManagerW(NULL, NULL, SC_MANAGER_CONNECT);
+  if (!sc) return -1;
+  svc = OpenServiceW(sc, RG_SVC_NAME, SERVICE_QUERY_STATUS);
+  if (svc) { CloseServiceHandle(svc); CloseServiceHandle(sc); return 1; }
+  err = GetLastError();
+  CloseServiceHandle(sc);
+  return err == ERROR_SERVICE_DOES_NOT_EXIST ? 0 : -1;
 }
 
 static int install_service(const wchar_t *exe, int *created)
@@ -395,29 +409,38 @@ static int run_value_exists(void)
   LONG r;
   DWORD type = 0, cb = 0;
   r = RegOpenKeyExW(HKEY_LOCAL_MACHINE, RG_SVC_RUN_KEY, 0, KEY_QUERY_VALUE, &key);
-  if (r != ERROR_SUCCESS) return 0;
+  if (r == ERROR_FILE_NOT_FOUND) return 0;
+  if (r != ERROR_SUCCESS) return -1;
   r = RegQueryValueExW(key, RG_SVC_RUN_VALUE, NULL, &type, NULL, &cb);
   RegCloseKey(key);
-  return r == ERROR_SUCCESS;
+  if (r == ERROR_SUCCESS) return 1;
+  if (r == ERROR_FILE_NOT_FOUND) return 0;
+  return -1;
+}
+
+static int old_exe_path(wchar_t *out, const wchar_t *exe, DWORD pid)
+{
+  int n = lstrlenW(exe);
+  if (n + 24 >= MAX_PATH) return 0;
+  cpw(out, exe);
+  wsprintfW(out + n, L".%lu.old", (unsigned long)pid);
+  return 1;
 }
 
 static void rollback(int created_dir, int created_exe, int created_ini, int created_run,
-                     int created_svc, int created_inc, const wchar_t *dir,
-                     const wchar_t *exe, const wchar_t *ini, const wchar_t *incdir)
+                     int created_svc, int created_inc, int created_inc_parent,
+                     int service_existed, const wchar_t *dir, const wchar_t *exe,
+                     const wchar_t *ini, const wchar_t *incdir,
+                     const wchar_t *incparent)
 {
   if (created_svc) { stop_service(); delete_service(); }
   if (created_run) delete_run_value();
   if (created_ini) DeleteFileW(ini);
   if (created_exe) DeleteFileW(exe);
-  if (created_inc) {
-    wchar_t parent[MAX_PATH];
-    wchar_t *p, *last = NULL;
-    RemoveDirectoryW(incdir);
-    cpw(parent, incdir);
-    for (p = parent; *p; p++) if (*p == L'\\') last = p;
-    if (last) { *last = 0; RemoveDirectoryW(parent); }
-  }
+  if (created_inc) RemoveDirectoryW(incdir);
+  if (created_inc_parent) RemoveDirectoryW(incparent);
   if (created_dir) RemoveDirectoryW(dir);
+  if (service_existed) start_service();
 }
 
 static int do_install(const wchar_t *ini_arg, int quiet)
@@ -425,9 +448,10 @@ static int do_install(const wchar_t *ini_arg, int quiet)
   wchar_t dir[MAX_PATH], exe[MAX_PATH], ini[MAX_PATH], tmp[MAX_PATH];
   wchar_t src[MAX_PATH];
   wchar_t incdir[MAX_PATH];
+  wchar_t incparent[MAX_PATH];
   int created_dir = 0, created_exe = 0, created_ini = 0, created_run = 0, created_svc = 0;
-  int created_inc = 0, had_run = 0;
-  int step = 0, have_old_exe, have_old_ini;
+  int created_inc = 0, created_inc_parent = 0, had_run = 0, service_existed = 0;
+  int step = 0, have_old_exe, have_old_ini, have_old_dir;
   DWORD err = 0;
   DWORD pid = GetCurrentProcessId();
   if (!rg_u_install_dir(dir, MAX_PATH)) { step = RG_STEP_DIR; err = ERROR_PATH_NOT_FOUND; goto fail; }
@@ -437,13 +461,21 @@ static int do_install(const wchar_t *ini_arg, int quiet)
   }
   have_old_exe = GetFileAttributesW(exe) != INVALID_FILE_ATTRIBUTES;
   have_old_ini = GetFileAttributesW(ini) != INVALID_FILE_ATTRIBUTES;
-  if (GetFileAttributesW(dir) == INVALID_FILE_ATTRIBUTES) {
-    if (!rg_u_ensure_install_dir()) { step = RG_STEP_DIR; err = GetLastError(); goto fail; }
-    created_dir = 1;
+  have_old_dir = GetFileAttributesW(dir) != INVALID_FILE_ATTRIBUTES;
+  if (!rg_u_ensure_install_dir()) { step = RG_STEP_DIR; err = GetLastError(); goto fail; }
+  if (!have_old_dir) created_dir = 1;
+  service_existed = service_exists() != 0;
+  incdir[0] = incparent[0] = 0;
+  if (rg_u_incidents_dir(incdir, MAX_PATH)) {
+    wchar_t *p, *last = NULL;
+    if (GetFileAttributesW(incdir) == INVALID_FILE_ATTRIBUTES) created_inc = 1;
+    cpw(incparent, incdir);
+    for (p = incparent; *p; p++) if (*p == L'\\') last = p;
+    if (last) {
+      *last = 0;
+      if (GetFileAttributesW(incparent) == INVALID_FILE_ATTRIBUTES) created_inc_parent = 1;
+    }
   }
-  incdir[0] = 0;
-  if (rg_u_incidents_dir(incdir, MAX_PATH) &&
-      GetFileAttributesW(incdir) == INVALID_FILE_ATTRIBUTES) created_inc = 1;
   stop_service();
   stop_agents(exe);
   if (GetModuleFileNameW(NULL, src, MAX_PATH) == 0) { step = RG_STEP_COPY; err = GetLastError(); goto fail; }
@@ -466,12 +498,32 @@ static int do_install(const wchar_t *ini_arg, int quiet)
     cpw(tmp + lstrlenW(tmp), L".tmp");
     DeleteFileW(tmp);
     if (!CopyFileW(src, tmp, FALSE)) { step = RG_STEP_COPY; err = GetLastError(); goto fail; }
+    SetFileAttributesW(tmp, FILE_ATTRIBUTE_NORMAL);
     if (have_old_exe) SetFileAttributesW(exe, FILE_ATTRIBUTE_NORMAL);
     if (!MoveFileExW(tmp, exe, MOVEFILE_REPLACE_EXISTING | MOVEFILE_COPY_ALLOWED |
                                MOVEFILE_WRITE_THROUGH)) {
-      step = RG_STEP_COPY; err = GetLastError(); DeleteFileW(tmp); goto fail;
+      wchar_t old[MAX_PATH];
+      if (!old_exe_path(old, exe, pid)) {
+        step = RG_STEP_COPY; err = ERROR_BUFFER_OVERFLOW; DeleteFileW(tmp); goto fail;
+      }
+      DeleteFileW(old);
+      if (!MoveFileExW(exe, old, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
+        step = RG_STEP_COPY; err = GetLastError(); DeleteFileW(tmp); goto fail;
+      }
+      if (!MoveFileExW(tmp, exe, MOVEFILE_REPLACE_EXISTING | MOVEFILE_COPY_ALLOWED |
+                                 MOVEFILE_WRITE_THROUGH)) {
+        MoveFileExW(old, exe, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH);
+        step = RG_STEP_COPY; err = GetLastError(); DeleteFileW(tmp); goto fail;
+      }
+      MoveFileExW(old, NULL, MOVEFILE_DELAY_UNTIL_REBOOT);
     }
     if (!have_old_exe) created_exe = 1;
+  }
+  {
+    wchar_t zone[MAX_PATH + 24];
+    cpw(zone, exe);
+    cpw(zone + lstrlenW(zone), L":Zone.Identifier");
+    DeleteFileW(zone);
   }
   if (ini_arg) {
     if (lstrcmpiW(ini_arg, ini) != 0) {
@@ -479,6 +531,7 @@ static int do_install(const wchar_t *ini_arg, int quiet)
       if (!CopyFileW(ini_arg, ini, FALSE)) {
         step = RG_STEP_INI; err = GetLastError(); goto fail;
       }
+      SetFileAttributesW(ini, FILE_ATTRIBUTE_NORMAL);
     }
     if (!have_old_ini) created_ini = 1;
   } else if (!have_old_ini) {
@@ -494,6 +547,7 @@ static int do_install(const wchar_t *ini_arg, int quiet)
         if (!CopyFileW(src_ini, ini, FALSE)) {
           step = RG_STEP_INI; err = GetLastError(); goto fail;
         }
+        SetFileAttributesW(ini, FILE_ATTRIBUTE_NORMAL);
       } else if (!write_default_ini(ini)) {
         step = RG_STEP_INI; err = GetLastError(); goto fail;
       }
@@ -508,7 +562,6 @@ static int do_install(const wchar_t *ini_arg, int quiet)
   created_run = !had_run;
   if (!install_service(exe, &created_svc)) { step = RG_STEP_SERVICE; err = GetLastError(); goto fail; }
   if (!start_service()) { step = RG_STEP_START; err = GetLastError(); goto fail; }
-  launch_as_console_user(exe, L"--resident");
   {
     char p[MAX_PATH * 3];
     char line[MAX_PATH * 3 + 32];
@@ -525,7 +578,7 @@ static int do_install(const wchar_t *ini_arg, int quiet)
   return 0;
 fail:
   rollback(created_dir, created_exe, created_ini, created_run, created_svc, created_inc,
-           dir, exe, ini, incdir);
+           created_inc_parent, service_existed, dir, exe, ini, incdir, incparent);
   {
     char line[96];
     wchar_t wmsg[160];
@@ -564,8 +617,7 @@ static int remove_exe(const wchar_t *exe)
   pid = GetCurrentProcessId();
   n = lstrlenW(exe);
   if (n + 32 >= MAX_PATH) return 0;
-  cpw(old, exe);
-  wsprintfW(old + n, L".%lu.old", (unsigned long)pid);
+  if (!old_exe_path(old, exe, pid)) return 0;
   DeleteFileW(old);
   if (MoveFileExW(exe, old, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
     MoveFileExW(old, NULL, MOVEFILE_DELAY_UNTIL_REBOOT);
@@ -573,6 +625,27 @@ static int remove_exe(const wchar_t *exe)
   }
   if (MoveFileExW(exe, NULL, MOVEFILE_DELAY_UNTIL_REBOOT)) return 1;
   return 0;
+}
+
+static int clean_old_files(const wchar_t *dir)
+{
+  WIN32_FIND_DATAW fd;
+  HANDLE f;
+  wchar_t pat[MAX_PATH];
+  int left = 0;
+  if (!rg_u_join(pat, MAX_PATH, dir, L"rgagent.exe.*.old")) return 0;
+  f = FindFirstFileW(pat, &fd);
+  if (f == INVALID_HANDLE_VALUE) return 0;
+  do {
+    wchar_t p[MAX_PATH];
+    if (!rg_u_join(p, MAX_PATH, dir, fd.cFileName)) continue;
+    if (!DeleteFileW(p)) {
+      MoveFileExW(p, NULL, MOVEFILE_DELAY_UNTIL_REBOOT);
+      left = 1;
+    }
+  } while (FindNextFileW(f, &fd));
+  FindClose(f);
+  return left;
 }
 
 static int do_uninstall(const wchar_t *pin, int have_pin, int quiet)
@@ -625,7 +698,26 @@ static int do_uninstall(const wchar_t *pin, int have_pin, int quiet)
         FindClose(f);
       }
     }
+    if (clean_old_files(dir)) MoveFileExW(dir, NULL, MOVEFILE_DELAY_UNTIL_REBOOT);
     RemoveDirectoryW(dir);
+  }
+  {
+    int step = 0;
+    DWORD err = 0;
+    if (service_exists() != 0) { step = 1; err = ERROR_SERVICE_EXISTS; }
+    else if (run_value_exists() != 0) { step = 2; err = ERROR_FILE_EXISTS; }
+    else if (exe[0] && GetFileAttributesW(exe) != INVALID_FILE_ATTRIBUTES) {
+      step = 3; err = ERROR_ACCESS_DENIED;
+    }
+    if (step) {
+      char line[96];
+      wchar_t wmsg[160];
+      wsprintfA(line, "RG ERROR uninstall %d %u", step, (unsigned)err);
+      rg_u_line(line);
+      wsprintfW(wmsg, rg_str(RGS_INST_FAIL, 0), step, (int)err);
+      msg_box(wmsg, quiet);
+      return 1;
+    }
   }
   rg_u_line("RG UNINSTALL ok");
   msg_box(rg_str(RGS_UNINST_OK, 0), quiet);
@@ -670,7 +762,7 @@ static int elevate(int argc, wchar_t **argv, int quiet)
     for (k = 0; one[k] && n + 1 < 2048; k++) params[n++] = one[k];
     params[n] = 0;
   }
-  for (i = 0; i < (int)sizeof(se); i++) ((unsigned char *)&se)[i] = 0;
+  rg_u_zero(&se, sizeof(se));
   se.cbSize = sizeof(se);
   se.fMask = SEE_MASK_NOCLOSEPROCESS;
   se.lpVerb = L"runas";

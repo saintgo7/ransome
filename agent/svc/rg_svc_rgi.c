@@ -58,6 +58,11 @@ typedef struct {
   int retries;
   uint32_t next_try;
   int pending;
+  char resp[80];
+  int resp_len;
+  uint32_t http_begin;
+  HANDLE worker;
+  int file_pending;
   char *body;
   int body_len;
   char *file_body;
@@ -152,6 +157,15 @@ static void jb_json_w(jb *b, const wchar_t *w)
   jb_c(b, '"');
 }
 
+static int word_char(wchar_t c)
+{
+  if (c >= 0x80) return 1;
+  if (c >= L'0' && c <= L'9') return 1;
+  if (c >= L'A' && c <= L'Z') return 1;
+  if (c >= L'a' && c <= L'z') return 1;
+  return 0;
+}
+
 static int prefix_ci(const wchar_t *s, const wchar_t *lit)
 {
   while (*lit) {
@@ -194,8 +208,8 @@ static void anonymize(const wchar_t *in, wchar_t *out, int cap)
         continue;
       }
     }
-    if (ulen > 0 && prefix_ci(tmp + i, S.user) &&
-        !(i > 0 && tmp[i - 1] == L'%') && tmp[i + ulen] != L'%') {
+    if (ulen >= 2 && prefix_ci(tmp + i, S.user) &&
+        (i == 0 || !word_char(tmp[i - 1])) && !word_char(tmp[i + ulen])) {
       out[o++] = L'%'; out[o++] = L'U'; out[o++] = L'%';
       i += ulen;
     } else out[o++] = tmp[i++];
@@ -209,6 +223,7 @@ static uint8_t get_os_code(void)
   v.dwOSVersionInfoSize = sizeof(v);
   if (!GetVersionExW(&v)) return 0;
   if (v.dwMajorVersion == 5u && v.dwMinorVersion >= 1u) return 51;
+  if (v.dwMajorVersion == 6u && v.dwMinorVersion == 0u) return 60;
   if (v.dwMajorVersion == 6u && v.dwMinorVersion == 1u) return 61;
   if (v.dwMajorVersion == 6u && v.dwMinorVersion == 2u) return 62;
   if (v.dwMajorVersion == 6u && v.dwMinorVersion == 3u) return 63;
@@ -282,6 +297,7 @@ static int parse_console(const char *s)
   for (i = 1; colon[i] >= '0' && colon[i] <= '9'; i++) port = port * 10 + (colon[i] - '0');
   if (i == 1 || port <= 0 || port > 65535) return 0;
   ip = (uint32_t)inet_addr(tmp);
+  if (ip == INADDR_NONE) return 0;
   S.ip = ip;
   S.port = htons((uint16_t)port);
   return 1;
@@ -344,6 +360,7 @@ static int build_body(rg_host *h, char *buf, int cap, int *len)
     jb_u64(&b, S.sus[i].wr_kbps);
     jb_s(&b, ",\"loc\":");
     jb_i64(&b, S.sus[i].loc);
+    jb_c(&b, '}');
   }
   jb_s(&b, "],\"cmds\":[");
   {
@@ -405,33 +422,57 @@ static void prune_incidents(const wchar_t *dir)
   }
 }
 
-static int write_report(void)
-{
+typedef struct {
   wchar_t dir[MAX_PATH];
+  uint32_t id;
+  char *data;
+  int len;
+} write_job;
+
+static int dir_safe(const wchar_t *dir)
+{
+  DWORD a = GetFileAttributesW(dir);
+  if (a == INVALID_FILE_ATTRIBUTES) return 0;
+  if (a & FILE_ATTRIBUTE_REPARSE_POINT) return 0;
+  if (!(a & FILE_ATTRIBUTE_DIRECTORY)) return 0;
+  return 1;
+}
+
+static int dir_safe_tree(const wchar_t *dir)
+{
+  wchar_t parent[MAX_PATH];
+  wchar_t *p, *last = NULL;
+  int i;
+  if (!dir_safe(dir)) return 0;
+  for (i = 0; i < MAX_PATH - 1 && dir[i]; i++) parent[i] = dir[i];
+  parent[i] = 0;
+  for (p = parent; *p; p++) if (*p == L'\\') last = p;
+  if (!last) return 0;
+  *last = 0;
+  return dir_safe(parent);
+}
+
+static int write_report_file(const wchar_t *dir, uint32_t id, const char *data, int len)
+{
   wchar_t path[MAX_PATH];
   wchar_t tmp[MAX_PATH];
-  wchar_t id[16];
+  wchar_t idw[16];
+  wchar_t tick[16];
   HANDLE f;
   DWORD written = 0;
   int ok = 0;
-  if (S.portable) return 0;
-  if (!rg_u_incidents_dir(dir, MAX_PATH)) return 0;
-  if (GetFileAttributesW(dir) == INVALID_FILE_ATTRIBUTES && !rg_u_ensure_incidents()) return 0;
-  rg_u_hex8(id, S.incident_id);
-  if (!rg_u_join(path, MAX_PATH, dir, id)) return 0;
+  if (!dir_safe_tree(dir)) return 0;
+  rg_u_hex8(idw, id);
+  if (!rg_u_join(path, MAX_PATH, dir, idw)) return 0;
   catw(path, L".json", MAX_PATH);
   if (!rg_u_join(tmp, MAX_PATH, dir, L"rgi")) return 0;
-  catw(tmp, id, MAX_PATH);
-  {
-    wchar_t tick[16];
-    rg_u_hex8(tick, (uint32_t)GetTickCount());
-    catw(tmp, tick, MAX_PATH);
-  }
+  catw(tmp, idw, MAX_PATH);
+  rg_u_hex8(tick, (uint32_t)GetTickCount());
+  catw(tmp, tick, MAX_PATH);
   catw(tmp, L".tmp", MAX_PATH);
   f = CreateFileW(tmp, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
   if (f == INVALID_HANDLE_VALUE) return 0;
-  ok = WriteFile(f, S.file_body, (DWORD)S.file_len, &written, NULL) &&
-       written == (DWORD)S.file_len;
+  ok = WriteFile(f, data, (DWORD)len, &written, NULL) && written == (DWORD)len;
   if (ok) FlushFileBuffers(f);
   CloseHandle(f);
   if (!ok) { DeleteFileW(tmp); return 0; }
@@ -441,6 +482,55 @@ static int write_report(void)
   }
   prune_incidents(dir);
   return 1;
+}
+
+static DWORD WINAPI write_worker(LPVOID arg)
+{
+  write_job *j = (write_job *)arg;
+  int attempt;
+  for (attempt = 0; attempt < 4; attempt++) {
+    if (attempt) Sleep(2000);
+    if (write_report_file(j->dir, j->id, j->data, j->len)) break;
+  }
+  VirtualFree(j->data, 0, MEM_RELEASE);
+  VirtualFree(j, 0, MEM_RELEASE);
+  return 0;
+}
+
+static void start_write_worker(rg_host *h)
+{
+  write_job *j;
+  wchar_t dir[MAX_PATH];
+  int i;
+  if (S.worker || !S.file_pending) return;
+  if (S.portable) { S.file_pending = 0; return; }
+  if (!rg_u_incidents_dir(dir, MAX_PATH) || !dir_safe_tree(dir)) { S.file_pending = 0; return; }
+  if (!build_body(h, S.file_body, RG_RGI_BODY_CAP, &S.file_len) || S.file_len <= 0) {
+    S.file_pending = 0;
+    return;
+  }
+  j = (write_job *)VirtualAlloc(NULL, sizeof(write_job), MEM_RESERVE | MEM_COMMIT,
+                                PAGE_READWRITE);
+  if (!j) { S.file_pending = 0; return; }
+  j->data = (char *)VirtualAlloc(NULL, (SIZE_T)S.file_len, MEM_RESERVE | MEM_COMMIT,
+                                 PAGE_READWRITE);
+  if (!j->data) {
+    VirtualFree(j, 0, MEM_RELEASE);
+    S.file_pending = 0;
+    return;
+  }
+  for (i = 0; i < MAX_PATH; i++) j->dir[i] = dir[i];
+  j->id = S.incident_id;
+  j->len = S.file_len;
+  for (i = 0; i < S.file_len; i++) j->data[i] = S.file_body[i];
+  S.worker = CreateThread(NULL, 0, write_worker, j, 0, NULL);
+  if (!S.worker) {
+    VirtualFree(j->data, 0, MEM_RELEASE);
+    VirtualFree(j, 0, MEM_RELEASE);
+    S.file_pending = 0;
+    return;
+  }
+  S.file_pending = 0;
 }
 
 static void build_head(void)
@@ -466,10 +556,10 @@ static void http_close(void)
   S.http_state = 0;
 }
 
-static void http_fail(uint32_t now)
+static void http_fail(uint32_t now, int retry)
 {
   http_close();
-  if (S.retries < 3) {
+  if (retry && S.retries < 3) {
     S.retries++;
     S.next_try = now + (1000u << (S.retries - 1));
     S.pending = 1;
@@ -486,6 +576,21 @@ static void http_done(uint32_t now)
   S.last_post_ms = now;
 }
 
+static int status_code(const char *s, int n)
+{
+  int i = 5, code;
+  if (n < 12) return -1;
+  if (s[0] != 'H' || s[1] != 'T' || s[2] != 'T' || s[3] != 'P' || s[4] != '/') return -1;
+  while (i < n && s[i] != ' ') i++;
+  if (i + 4 > n || s[i] != ' ') return -1;
+  i++;
+  if (i + 3 > n) return -1;
+  if (s[i] < '0' || s[i] > '9' || s[i + 1] < '0' || s[i + 1] > '9' ||
+      s[i + 2] < '0' || s[i + 2] > '9') return -1;
+  code = (s[i] - '0') * 100 + (s[i + 1] - '0') * 10 + (s[i + 2] - '0');
+  return code;
+}
+
 static void start_http(rg_host *h, uint32_t now)
 {
   struct sockaddr_in to;
@@ -495,22 +600,25 @@ static void start_http(rg_host *h, uint32_t now)
   if ((int32_t)(now - S.next_try) < 0) return;
   if (!build_body(h, S.body, RG_RGI_BODY_CAP, &S.body_len)) { S.pending = 0; return; }
   build_head();
+  if (S.head_len == 0) { S.pending = 0; return; }
   S.sock = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
-  if (S.sock == INVALID_SOCKET) { http_fail(now); return; }
-  if (ioctlsocket(S.sock, FIONBIO, &nb) == SOCKET_ERROR) { http_fail(now); return; }
+  if (S.sock == INVALID_SOCKET) { http_fail(now, 1); return; }
+  if (ioctlsocket(S.sock, FIONBIO, &nb) == SOCKET_ERROR) { http_fail(now, 1); return; }
   to.sin_family = AF_INET;
   to.sin_port = S.port;
   to.sin_addr.s_addr = S.ip;
-  for (r = 0; r < (int)sizeof(to.sin_zero); r++) to.sin_zero[r] = 0;
+  rg_u_zero(to.sin_zero, sizeof(to.sin_zero));
   r = connect(S.sock, (struct sockaddr *)&to, sizeof(to));
   S.http_start = now;
+  S.http_begin = now;
+  S.resp_len = 0;
   S.head_off = 0;
   S.body_off = 0;
   if (r == 0) S.http_state = 2;
   else {
     int e = WSAGetLastError();
     if (e == WSAEWOULDBLOCK || e == WSAEINPROGRESS || e == WSAEALREADY) S.http_state = 1;
-    else { http_fail(now); return; }
+    else { http_fail(now, 1); return; }
   }
   S.pending = 0;
 }
@@ -521,6 +629,7 @@ static void http_poll(rg_host *h, uint32_t now)
     if (S.pending) start_http(h, now);
     return;
   }
+  if ((int32_t)(now - S.http_begin) >= 10000) { http_fail(now, 1); return; }
   if (S.http_state == 1) {
     fd_set w, e;
     struct timeval tv;
@@ -529,36 +638,49 @@ static void http_poll(rg_host *h, uint32_t now)
     FD_SET(S.sock, &w); FD_SET(S.sock, &e);
     tv.tv_sec = 0; tv.tv_usec = 0;
     r = select(0, NULL, &w, &e, &tv);
-    if (r == SOCKET_ERROR) { http_fail(now); return; }
-    if (r > 0 && e.fd_count > 0) { http_fail(now); return; }
+    if (r == SOCKET_ERROR) { http_fail(now, 1); return; }
+    if (r > 0 && e.fd_count > 0) { http_fail(now, 1); return; }
     if (r > 0 && w.fd_count > 0) S.http_state = 2;
-    else if ((int32_t)(now - S.http_start) >= 3000) { http_fail(now); return; }
+    else if ((int32_t)(now - S.http_start) >= 3000) { http_fail(now, 1); return; }
   }
   if (S.http_state == 2) {
     while (S.head_off < S.head_len) {
       int r = send(S.sock, S.head + S.head_off, S.head_len - S.head_off, 0);
       if (r > 0) S.head_off += r;
       else if (r == SOCKET_ERROR && WSAGetLastError() == WSAEWOULDBLOCK) break;
-      else { http_fail(now); return; }
+      else { http_fail(now, 1); return; }
     }
     while (S.head_off >= S.head_len && S.body_off < S.body_len) {
       int r = send(S.sock, S.body + S.body_off, S.body_len - S.body_off, 0);
       if (r > 0) S.body_off += r;
       else if (r == SOCKET_ERROR && WSAGetLastError() == WSAEWOULDBLOCK) break;
-      else { http_fail(now); return; }
+      else { http_fail(now, 1); return; }
     }
     if (S.head_off >= S.head_len && S.body_off >= S.body_len) {
       S.http_state = 3;
       S.http_start = now;
+      S.resp_len = 0;
     }
   }
   if (S.http_state == 3) {
-    char tmp[512];
+    char tmp[256];
     int r = recv(S.sock, tmp, sizeof(tmp), 0);
-    if (r > 0) { /* 응답은 버린다 */ }
-    else if (r == 0) { http_done(now); return; }
-    else if (WSAGetLastError() != WSAEWOULDBLOCK) { http_done(now); return; }
-    if ((int32_t)(now - S.http_start) >= 2000) { http_done(now); return; }
+    if (r > 0) {
+      int i, end = -1;
+      for (i = 0; i < r && S.resp_len < (int)sizeof(S.resp) - 1; i++)
+        S.resp[S.resp_len++] = tmp[i];
+      S.resp[S.resp_len] = 0;
+      for (i = 0; i < S.resp_len; i++) if (S.resp[i] == '\n') { end = i; break; }
+      if (end >= 0) {
+        int code = status_code(S.resp, end);
+        if (code >= 200 && code <= 299) { http_done(now); return; }
+        if (code >= 400 && code <= 499) { http_fail(now, 0); return; }
+        http_fail(now, 1);
+        return;
+      }
+      if (S.resp_len >= (int)sizeof(S.resp) - 1) { http_fail(now, 1); return; }
+    } else if (r == 0) { http_fail(now, 1); return; }
+    else if (WSAGetLastError() != WSAEWOULDBLOCK) { http_fail(now, 1); return; }
   }
 }
 
@@ -568,7 +690,7 @@ static int init(rg_host *h)
   DWORD n;
   DWORD un = 128;
   int i;
-  for (i = 0; i < (int)sizeof(S); i++) ((unsigned char *)&S)[i] = 0;
+  rg_u_zero(&S, sizeof(S));
   S.sock = INVALID_SOCKET;
   S.body = (char *)VirtualAlloc(NULL, RG_RGI_BODY_CAP, MEM_RESERVE | MEM_COMMIT,
                                 PAGE_READWRITE);
@@ -668,19 +790,16 @@ static void on_verdict(rg_host *h, const rg_verdict *v, const int32_t feat[RG_NF
 static void tick(rg_host *h, uint32_t now)
 {
   if (!S.inited) return;
+  if (S.worker) {
+    DWORD w = WaitForSingleObject(S.worker, 0);
+    if (w == WAIT_OBJECT_0 || w == WAIT_FAILED) { CloseHandle(S.worker); S.worker = NULL; }
+  }
   if (S.incident_id && S.recording) {
-    if (S.want_file) {
-      if (!S.portable && build_body(h, S.file_body, RG_RGI_BODY_CAP, &S.file_len)) {
-        write_report();
-        S.last_file_ms = now;
-      }
-      S.want_file = 0;
-    } else if (!S.portable && S.last_level >= 2 &&
-               (int32_t)(now - S.last_file_ms) >= 30000) {
-      if (build_body(h, S.file_body, RG_RGI_BODY_CAP, &S.file_len)) {
-        write_report();
-        S.last_file_ms = now;
-      }
+    if (S.want_file) { S.file_pending = 1; S.want_file = 0; }
+    if (!S.portable && S.last_level >= 2 &&
+        (int32_t)(now - S.last_file_ms) >= 30000) {
+      S.file_pending = 1;
+      S.last_file_ms = now;
     }
     if (S.have_console) {
       if (S.want_post) { S.pending = 1; S.want_post = 0; S.dirty = 0; }
@@ -692,15 +811,21 @@ static void tick(rg_host *h, uint32_t now)
     }
     if (S.last_level < 2) S.recording = 0;
   }
+  if (S.file_pending && !S.worker) start_write_worker(h);
   if (S.have_console) http_poll(h, now);
 }
 
 static void rgi_shutdown(rg_host *h)
 {
   if (!S.inited) return;
-  if (S.incident_id && S.recording && !S.portable) {
-    if (build_body(h, S.file_body, RG_RGI_BODY_CAP, &S.file_len)) write_report();
+  if (S.incident_id && S.recording && !S.portable) S.file_pending = 1;
+  if (S.file_pending && !S.worker) start_write_worker(h);
+  if (S.worker) {
+    WaitForSingleObject(S.worker, 2000);
+    CloseHandle(S.worker);
+    S.worker = NULL;
   }
+  S.file_pending = 0;
   http_close();
   if (S.wsa_ok) { WSACleanup(); S.wsa_ok = 0; }
   if (S.body) { VirtualFree(S.body, 0, MEM_RELEASE); S.body = NULL; }

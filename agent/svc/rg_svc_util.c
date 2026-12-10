@@ -4,9 +4,9 @@
 #include <sddl.h>
 
 static const wchar_t k_sddl_admin[] =
-    L"D:P(A;OICI;FA;;;BA)(A;OICI;FA;;;SY)(A;OICI;GRGX;;;BU)(A;OICI;GRGX;;;WD)";
+    L"O:BAD:P(A;OICI;FA;;;BA)(A;OICI;FA;;;SY)(A;OICI;GRGX;;;BU)(A;OICI;GRGX;;;WD)";
 static const wchar_t k_sddl_incidents[] =
-    L"D:P(A;OICI;FA;;;BA)(A;OICI;FA;;;SY)(A;OICI;GRGWGX;;;BU)(A;OICI;GRGWGX;;;WD)"
+    L"O:BAD:P(A;OICI;FA;;;BA)(A;OICI;FA;;;SY)(A;OICI;GRGWGX;;;BU)(A;OICI;GRGWGX;;;WD)"
     L"(A;OICIIO;FA;;;CO)";
 
 static size_t slen8(const char *s) { size_t n = 0; while (s[n]) n++; return n; }
@@ -35,6 +35,37 @@ void rg_u_line(const char *s)
   HANDLE o = GetStdHandle(STD_OUTPUT_HANDLE);
   WriteFile(o, s, (DWORD)slen8(s), &n, NULL);
   WriteFile(o, "\n", 1, &n, NULL);
+}
+
+void rg_u_zero(void *p, size_t n)
+{
+  unsigned char *q = (unsigned char *)p;
+  while (n--) *q++ = 0;
+}
+
+/* 1 이었으면 1, 0 이었으면 0, 실패 -1. 되돌릴 때는 enable=0 으로 부른다. */
+int rg_u_priv(const wchar_t *name, int enable)
+{
+  HANDLE tok = NULL;
+  TOKEN_PRIVILEGES tp;
+  TOKEN_PRIVILEGES prev;
+  DWORD cb = sizeof(prev);
+  LUID luid;
+  DWORD err;
+  int was = -1;
+  if (!OpenProcessToken(GetCurrentProcess(), TOKEN_ADJUST_PRIVILEGES | TOKEN_QUERY, &tok))
+    return -1;
+  if (!LookupPrivilegeValueW(NULL, name, &luid)) { CloseHandle(tok); return -1; }
+  tp.PrivilegeCount = 1;
+  tp.Privileges[0].Luid = luid;
+  tp.Privileges[0].Attributes = enable ? SE_PRIVILEGE_ENABLED : 0;
+  if (AdjustTokenPrivileges(tok, FALSE, &tp, sizeof(prev), &prev, &cb)) {
+    err = GetLastError();
+    if (err == ERROR_SUCCESS)
+      was = (prev.PrivilegeCount && (prev.Privileges[0].Attributes & SE_PRIVILEGE_ENABLED)) ? 1 : 0;
+  }
+  CloseHandle(tok);
+  return was;
 }
 
 int rg_u_join(wchar_t *out, int cap, const wchar_t *a, const wchar_t *b)
@@ -69,29 +100,47 @@ int rg_u_incidents_dir(wchar_t *out, int cap)
   return rg_u_join(out, cap, out, L"incidents");
 }
 
-static int make_dir_sddl(const wchar_t *path, const wchar_t *sddl)
+/* 이미 있으면 재해석 지점·파일을 물리치고 주인과 DACL 을 바로잡는다.
+   SetFileSecurityW 는 wine 에서 아무 일도 안 할 수 있으므로 그 오류는 넘긴다. */
+static int secure_dir(const wchar_t *path, const wchar_t *sddl)
 {
+  DWORD attr = GetFileAttributesW(path);
   PSECURITY_DESCRIPTOR sd = NULL;
-  SECURITY_ATTRIBUTES sa;
-  BOOL ok;
-  DWORD err;
-  if (!ConvertStringSecurityDescriptorToSecurityDescriptorW(sddl, SDDL_REVISION_1,
-                                                            &sd, NULL)) return 0;
-  sa.nLength = sizeof(sa);
-  sa.lpSecurityDescriptor = sd;
-  sa.bInheritHandle = FALSE;
-  ok = CreateDirectoryW(path, &sa);
-  err = GetLastError();
-  LocalFree(sd);
-  if (ok || err == ERROR_ALREADY_EXISTS) return 1;
-  return 0;
+  if (attr != INVALID_FILE_ATTRIBUTES) {
+    int own, rst;
+    if ((attr & FILE_ATTRIBUTE_REPARSE_POINT) || !(attr & FILE_ATTRIBUTE_DIRECTORY)) return 0;
+    if (!ConvertStringSecurityDescriptorToSecurityDescriptorW(sddl, SDDL_REVISION_1,
+                                                              &sd, NULL)) return 1;
+    own = rg_u_priv(SE_TAKE_OWNERSHIP_NAME, 1);
+    rst = rg_u_priv(SE_RESTORE_NAME, 1);
+    SetFileSecurityW(path, OWNER_SECURITY_INFORMATION | DACL_SECURITY_INFORMATION, sd);
+    if (own == 0) rg_u_priv(SE_TAKE_OWNERSHIP_NAME, 0);
+    if (rst == 0) rg_u_priv(SE_RESTORE_NAME, 0);
+    LocalFree(sd);
+    return 1;
+  } else {
+    SECURITY_ATTRIBUTES sa;
+    BOOL ok;
+    DWORD err;
+    if (!ConvertStringSecurityDescriptorToSecurityDescriptorW(sddl, SDDL_REVISION_1,
+                                                              &sd, NULL)) return 0;
+    sa.nLength = sizeof(sa);
+    sa.lpSecurityDescriptor = sd;
+    sa.bInheritHandle = FALSE;
+    ok = CreateDirectoryW(path, &sa);
+    err = GetLastError();
+    LocalFree(sd);
+    if (ok) return 1;
+    if (err == ERROR_ALREADY_EXISTS) return secure_dir(path, sddl);
+    return 0;
+  }
 }
 
 int rg_u_ensure_install_dir(void)
 {
   wchar_t dir[MAX_PATH];
   if (!rg_u_install_dir(dir, MAX_PATH)) return 0;
-  return make_dir_sddl(dir, k_sddl_admin);
+  return secure_dir(dir, k_sddl_admin);
 }
 
 int rg_u_ensure_incidents(void)
@@ -101,9 +150,9 @@ int rg_u_ensure_incidents(void)
   DWORD n = GetEnvironmentVariableW(L"ALLUSERSPROFILE", base, MAX_PATH);
   if (n == 0 || n >= MAX_PATH) return 0;
   if (!rg_u_join(dir, MAX_PATH, base, RG_SVC_DIR_NAME)) return 0;
-  if (!make_dir_sddl(dir, k_sddl_admin)) return 0;
+  if (!secure_dir(dir, k_sddl_admin)) return 0;
   if (!rg_u_join(dir, MAX_PATH, dir, L"incidents")) return 0;
-  return make_dir_sddl(dir, k_sddl_incidents);
+  return secure_dir(dir, k_sddl_incidents);
 }
 
 static int hexval(unsigned char c)

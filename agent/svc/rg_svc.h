@@ -14,6 +14,8 @@
 int rg_u_w2u(const wchar_t *w, char *out, int cap);
 int rg_u_u2w(const char *s, wchar_t *out, int cap);
 void rg_u_line(const char *s);
+void rg_u_zero(void *p, size_t n);
+int rg_u_priv(const wchar_t *name, int enable);
 int rg_u_join(wchar_t *out, int cap, const wchar_t *a, const wchar_t *b);
 int rg_u_install_dir(wchar_t *out, int cap);
 int rg_u_incidents_dir(wchar_t *out, int cap);
