@@ -316,10 +316,13 @@ class DelSlot:
     cd_paired: bool = False
 
 
+PAIR_N = 512  # 새 파일과 DELETE 의 짝을 찾는 고리(C2)
+
+
 class BadState:
     def __init__(self) -> None:
-        self.new_slots: list[Optional[NewSlot]] = [None] * 64
-        self.del_slots: list[Optional[DelSlot]] = [None] * 64
+        self.new_slots: list[Optional[NewSlot]] = [None] * PAIR_N
+        self.del_slots: list[Optional[DelSlot]] = [None] * PAIR_N
         self.new_head = 0
         self.del_head = 0
         self.dedup: list[list[Optional[tuple[int, int]]]] = [
@@ -330,8 +333,8 @@ class BadState:
 
     @staticmethod
     def _newest(head: int) -> Iterator[int]:
-        for step in range(1, 65):
-            yield (head - step) % 64
+        for step in range(1, PAIR_N + 1):
+            yield (head - step) % PAIR_N
 
 
 @dataclass
@@ -514,7 +517,7 @@ class Ref:
                        ev.ext_id == 0 or bool(ev.flags & F_DOUBLE_EXT))
         idx = self.bad.new_head
         self.bad.new_slots[idx] = slot
-        self.bad.new_head = (idx + 1) % 64
+        self.bad.new_head = (idx + 1) % PAIR_N
         for pos in BadState._newest(self.bad.del_head):
             other = self.bad.del_slots[pos]
             if other is None or other.paired:
@@ -542,7 +545,7 @@ class Ref:
         slot = DelSlot(ev.dir_hash, ev.name_hash, t_abs)
         idx = self.bad.del_head
         self.bad.del_slots[idx] = slot
-        self.bad.del_head = (idx + 1) % 64
+        self.bad.del_head = (idx + 1) % PAIR_N
         for pos in BadState._newest(self.bad.new_head):
             other = self.bad.new_slots[pos]
             if other is None or other.paired:

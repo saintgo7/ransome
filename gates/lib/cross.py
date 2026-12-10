@@ -4,6 +4,7 @@
 """
 import ctypes as C
 import pathlib
+import random
 import subprocess
 import sys
 import tempfile
@@ -11,6 +12,7 @@ import tempfile
 REPO = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "tools/ref"))
 import rg_ref  # noqa: E402  # pyright: ignore[reportMissingImports]
+from gen_random import make_event  # noqa: E402  # pyright: ignore[reportMissingImports]
 
 DET, EVT = REPO / "core/detect", REPO / "core/event"
 
@@ -55,6 +57,16 @@ def compare(lib: C.CDLL, recs: list[bytes]) -> str | None:
     return None
 
 
+def fast(seed: int, files: int, rate: int, wait: int) -> list[bytes]:
+    """복사 후 삭제를 아주 빠르게: DELETE 는 바로, CREATE 는 wait ms 뒤. 짝을 찾는 고리가 여러 번 돈다"""
+    rng, evs = random.Random(seed), []
+    for i in range(files):
+        t, path = 1000 + i * 1000 // rate, f"C:\\d{rng.randrange(3)}\\r{i}.docx"
+        evs.append(make_event(rng, t, path, rg_ref.KIND_DELETE, 0))
+        evs.append(make_event(rng, t + wait + rng.randrange(40), path + ".locked", rg_ref.KIND_CREATE, 0, high_ent=True))
+    return [e.pack() for e in sorted(evs, key=lambda e: e.t_ms)]
+
+
 def main() -> int:
     count, first = int(sys.argv[1]), int(sys.argv[2]) if len(sys.argv) > 2 else 0
     with tempfile.TemporaryDirectory() as tmp:
@@ -67,7 +79,13 @@ def main() -> int:
             if why:
                 bad += 1
                 print(f"seed {seed}: {why}")
-    print(f"대조 {count}개 기록, 어긋남 {bad}")
+        speeds = ((400, 280, 400), (900, 700, 500), (1500, 1500, 900))
+        for n, (files, rate, wait) in enumerate(speeds):
+            why = compare(lib, fast(first + n, files, rate, wait))
+            if why:
+                bad += 1
+                print(f"빠른 공격 초당 {rate}개: {why}")
+    print(f"대조 {count + len(speeds)}개 기록, 어긋남 {bad}")
     return 1 if bad else 0
 
 
