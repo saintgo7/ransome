@@ -263,6 +263,11 @@ section { position: relative; }
   .status td { padding: 0 0 10px; border-top: 0; }
   .status th { padding-bottom: 2px; }
 }
+/* 잰 값은 문장이라 어느 폭에서나 이름 아래에 쌓는다 */
+.status table + table tr, .status table + table th, .status table + table td { display: block; width: auto; }
+.status table + table th { padding-bottom: 2px; }
+.status table + table td { padding: 0 0 10px; border-top: 0; }
+.status table + table td.has { font-weight: 400; }
 .updated { margin-top: 10px; font-size: 14px; color: var(--soft); }
 .get { padding-top: 64px; padding-bottom: 72px; }
 .get p { margin-top: 12px; }

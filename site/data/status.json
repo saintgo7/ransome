@@ -19,8 +19,8 @@
       "en": "Typically 0.6 s, longest seen 1.4 s (at 20 files a second). Slow attacks take longer to notice: typically 2.2 s, longest seen 9.7 s at 2 a second"
     },
     "false_warnings": {
-      "ko": "흉내 낸 일상 작업 17종 51번 가운데 경고 0번, 작은 창으로 물은 것 0번 (문서 보안 프로그램은 설정에 미리 적어 두고). 미끼 파일까지 옮기거나 이름을 바꾸거나 지우는 작업 6종 18번에서는 경고 0번, 질문 12번",
-      "en": "0 warnings and 0 small questions in 51 runs of 17 simulated everyday tasks (document-protection software entered in the settings first). When the task also moved, renamed or deleted the bait files: 0 warnings and 12 small questions in 18 runs of 6 tasks"
+      "ko": "흉내 낸 일상 작업 17종 51번 가운데 경고 0번, 작은 창으로 물은 것 0번 (문서 보안 프로그램은 설정에 미리 적어 두고). 미끼 파일까지 옮기거나 이름을 바꾸거나 지우는 6종 18번에서는 경고 없이 12번 물었습니다. 그 질문에 답하지 않고 일상 작업을 이어서 하면 51번 가운데 9번 경고했습니다(파일을 한꺼번에 고쳐 쓰는 3종)",
+      "en": "0 warnings and 0 small questions in 51 runs of 17 simulated everyday tasks (document-protection software entered in the settings first). Moving, renaming or deleting the bait files too: no warning, 12 small questions in 18 runs of 6 tasks. Leaving that question unanswered and carrying on with everyday tasks: 9 warnings in 51 runs (the 3 tasks that rewrite many files at once)"
     },
     "idle_memory": null
   }

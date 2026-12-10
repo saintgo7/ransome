@@ -3,6 +3,7 @@
 
 sweep.py <에이전트.exe> <결과.json> [--seeds 1,2,3]
 sim/benign.py 의 일상 작업은 자기가 만든 파일만 다루므로 미끼를 건드리지 않는다. 그 빈 곳을 채운다.
+미끼 점수는 10분 동안 남는다. 그래서 미끼를 옮긴 뒤 질문에 답하지 않고 일상 작업을 이어서 하는 경우(then_*)도 잰다.
 실제 PC 처럼 맨 위 폴더에만 미끼를 둔다: 아래 폴더는 에이전트가 뜨는 동안 읽기 전용으로 두어 미끼를 건너뛰게 한다.
 """
 import argparse
@@ -18,6 +19,7 @@ import time
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "gates" / "lib"))
+import campaign  # noqa: E402
 import e2e  # noqa: E402  # pyright: ignore[reportMissingImports]
 from wine_agent import Agent  # noqa: E402  # pyright: ignore[reportMissingImports]
 
@@ -63,7 +65,7 @@ ACTS = {
 }
 
 
-def one(exe: str, name: str, seed: int) -> "dict[str, object]":
+def one(exe: str, name: str, seed: int, task: str = "") -> "dict[str, object]":
     base = pathlib.Path(tempfile.mkdtemp(prefix="rgsweep"))
     top = base / "a" / "b" / "내 문서"
     top.parent.mkdir(parents=True)
@@ -71,12 +73,15 @@ def one(exe: str, name: str, seed: int) -> "dict[str, object]":
     r = e2e.sim("ransim", "init", top, "--files", 240, "--dirs", 8, "--seed", seed, env=env)
     if r.returncode:
         sys.exit("init 실패: " + r.stderr)
+    before = {"unzip": "zip_make", "bulk_delete": "copy_tree"}.get(task)
+    if before and e2e.sim("benign", top, "--task", before, env=env).returncode:
+        sys.exit(f"{before} 실패")
     subs = [p for p in sorted(top.rglob("*")) if p.is_dir()]
     for k, p in enumerate(q for q in files(top, True) if q.parent != top):  # 맨 위에도 문서가 있게 넷 가운데 하나를 올린다
-        if k % 4 == 0 and not (top / p.name).exists():
+        if not task and k % 4 == 0 and not (top / p.name).exists():
             p.rename(top / p.name)
     ini = base / "rg.ini"
-    ini.write_text("[ransome]\npreexist_sec=1\ncontact_name=전산 담당\ncontact_phone=031-000-0000\n", encoding="utf-8")
+    ini.write_text("[ransome]\npreexist_sec=1\ncontact_name=전산 담당\ncontact_phone=031-000-0000\n" + e2e.INI.get(task, ""), encoding="utf-8")
     time.sleep(1.5)
     for d in subs:
         d.chmod(0o555)
@@ -88,7 +93,15 @@ def one(exe: str, name: str, seed: int) -> "dict[str, object]":
     if not ready or sorted(bait) != sorted(BAIT):
         sys.exit(f"준비되지 않았거나 미끼 자리가 다름: {bait}")
     time.sleep(2 + seed / 4)
-    n = ACTS[name][1](top)
+    if task:
+        (top / "옛 자료").mkdir()
+        n = sum(bool((top / b).rename(top / "옛 자료" / b)) for b in BAIT)
+        time.sleep(3)
+        r = e2e.sim("benign", top, "--task", task, env=env)
+        if r.returncode:
+            sys.exit(f"{task} 실패: " + r.stderr)
+    else:
+        n = ACTS[name][1](top)
     time.sleep(6)
     lv = e2e.levels(ag)
     if ag.p.stdin:
@@ -107,15 +120,16 @@ def main() -> int:
     a.add_argument("--only", default="")
     o = a.parse_args()
     rows = []
-    for name in (o.only.split(",") if o.only else ACTS):
+    what = {n: w for n, (w, _) in ACTS.items()} | {f"then_{t}": f"미끼 둘을 옮기고 질문에 답하지 않은 채 이어서 {t}" for t in campaign.names("benign")}
+    for name in (o.only.split(",") if o.only else what):
         for seed in map(int, o.seeds.split(",")):
-            rows.append(one(os.path.abspath(o.exe), name, seed))
+            rows.append(one(os.path.abspath(o.exe), name, seed, name[5:] if name.startswith("then_") else ""))
             print(json.dumps(rows[-1], ensure_ascii=False), flush=True)
-    by = {n: [r["max_level"] for r in rows if r["name"] == n] for n in ACTS}
+    by = {n: [r["max_level"] for r in rows if r["name"] == n] for n in what}
     pathlib.Path(o.out).write_text(json.dumps({
         "date": time.strftime("%Y-%m-%d"), "agent_sha256": hashlib.sha256(pathlib.Path(o.exe).read_bytes()).hexdigest(),
         "rule": "문서 240개, 폴더 8개. 미끼는 맨 위 폴더에만 둘. 사람이 1초에 100개쯤 바꾸는 흉내. 0 조용함, 1 작은 창 질문, 2 경고, 3 위험",
-        "summary": [{"name": n, "what": ACTS[n][0], "max_level": v} for n, v in by.items() if v], "runs": rows}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        "summary": [{"name": n, "what": what[n], "max_level": v} for n, v in by.items() if v], "runs": rows}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     return 0
 
 

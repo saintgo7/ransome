@@ -18,8 +18,13 @@ def main() -> int:
     if not all(r["bait"] for r in daily["runs"] if r["kind"] == "benign"):
         sys.exit("일상 작업은 꾸러미의 기본값대로 미끼를 켜고 잰 결과여야 함")
     s, b = d["summary"], daily["summary"]
-    level = [r["max_level"] for r in sweep["runs"]]
-    kinds, swept, asked, warned = len({r["name"] for r in sweep["runs"]}), len(level), level.count(1), sum(x >= 2 for x in level)
+    then = [r for r in sweep["runs"] if r["name"].startswith("then_")]
+    alone = [r for r in sweep["runs"] if r not in then]
+    loud = [r for r in then if r["max_level"] >= 2]
+    kind = lambda rows: len({r["name"] for r in rows})  # noqa: E731
+    if kind(then) != b["benign_kinds"] or not loud or any(r["max_level"] >= 2 for r in alone):
+        sys.exit("미끼까지 쓸어 간 결과가 달라짐. 문장을 다시 정한다")
+    asked = sum(r["max_level"] == 1 for r in alone)
     slow = s["by_rate"]["2"]["ms_to_warning"]
     at = s["by_rate"]["20"]
     loss, ms = at["files_before_warning"], at["ms_to_warning"]
@@ -46,8 +51,8 @@ def main() -> int:
                 "en": f"Typically {ms['median'] / 1000:.1f} s, longest seen {ms['max'] / 1000:.1f} s (at 20 files a second). Slow attacks take longer to notice: typically {slow['median'] / 1000:.1f} s, longest seen {slow['max'] / 1000:.1f} s at 2 a second",
             },
             "false_warnings": {
-                "ko": f"흉내 낸 일상 작업 {b['benign_kinds']}종 {b['benign_runs']}번 가운데 경고 {b['benign_warned']}번, 작은 창으로 물은 것 {b['benign_asked']}번 (문서 보안 프로그램은 설정에 미리 적어 두고). 미끼 파일까지 옮기거나 이름을 바꾸거나 지우는 작업 {kinds}종 {swept}번에서는 경고 {warned}번, 질문 {asked}번",
-                "en": f"{b['benign_warned']} warnings and {b['benign_asked']} small questions in {b['benign_runs']} runs of {b['benign_kinds']} simulated everyday tasks (document-protection software entered in the settings first). When the task also moved, renamed or deleted the bait files: {warned} warnings and {asked} small questions in {swept} runs of {kinds} tasks",
+                "ko": f"흉내 낸 일상 작업 {b['benign_kinds']}종 {b['benign_runs']}번 가운데 경고 {b['benign_warned']}번, 작은 창으로 물은 것 {b['benign_asked']}번 (문서 보안 프로그램은 설정에 미리 적어 두고). 미끼 파일까지 옮기거나 이름을 바꾸거나 지우는 {kind(alone)}종 {len(alone)}번에서는 경고 없이 {asked}번 물었습니다. 그 질문에 답하지 않고 일상 작업을 이어서 하면 {len(then)}번 가운데 {len(loud)}번 경고했습니다(파일을 한꺼번에 고쳐 쓰는 {kind(loud)}종)",
+                "en": f"{b['benign_warned']} warnings and {b['benign_asked']} small questions in {b['benign_runs']} runs of {b['benign_kinds']} simulated everyday tasks (document-protection software entered in the settings first). Moving, renaming or deleting the bait files too: no warning, {asked} small questions in {len(alone)} runs of {kind(alone)} tasks. Leaving that question unanswered and carrying on with everyday tasks: {len(loud)} warnings in {len(then)} runs (the {kind(loud)} tasks that rewrite many files at once)",
             },
             "idle_memory": None,
         },
