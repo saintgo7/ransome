@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """공식 측정 결과(tools/campaign.py)를 사이트의 검증 상태표로 옮긴다. 숫자를 손으로 적지 않는다.
 
-status.py <측정 결과.json>
+status.py <campaign.py 결과.json> <fast.py 결과.json>
 """
 import json
 import pathlib
@@ -12,11 +12,16 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 def main() -> int:
     d = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
+    fast = json.loads(pathlib.Path(sys.argv[2]).read_text(encoding="utf-8"))
+    if fast["agent_sha256"] != d["agent_sha256"] or any(x["warned"] != x["runs"] for x in fast["summary"]):
+        sys.exit("두 결과의 에이전트가 다르거나, 빠른 공격을 놓친 적이 있음. 문장을 다시 정한다")
     s = d["summary"]
     at = s["by_rate"]["20"]
     loss, ms = at["files_before_warning"], at["ms_to_warning"]
     missed = s["attack_runs"] - s["warned"]
-    worst = max(int(str(r["loss_l2"])) for r in d["runs"] if r.get("loss_l2") is not None)
+    top = s["by_rate"]["100"]["files_before_warning"]["max"]
+    rate = max(x["rate"] for x in fast["summary"])
+    worst = max(x["max"] for x in fast["summary"] if x["rate"] == rate)
     out = {
         "updated": d["date"],
         "stages": {
@@ -28,8 +33,8 @@ def main() -> int:
         },
         "metrics": {
             "files_lost_before_warning": {
-                "ko": f"보통 {loss['median']:g}개, 많으면 {loss['max']:g}개 (1초에 20개씩 망가뜨릴 때). 모든 속도에서 가장 많을 때 {worst}개",
-                "en": f"Typically {loss['median']:g}, at most {loss['max']:g} (at 20 files a second). Worst at any speed: {worst}",
+                "ko": f"보통 {loss['median']:g}개, 많으면 {loss['max']:g}개 (1초에 20개씩 망가뜨릴 때). 빠를수록 더 잃습니다: 1초에 100개면 최대 {top:g}개, {rate:,.0f}개면 최대 {worst:,}개",
+                "en": f"Typically {loss['median']:g}, at most {loss['max']:g} (at 20 files a second). Faster attacks cost more: up to {top:g} at 100 a second, up to {worst:,} at {rate:,.0f} a second",
             },
             "seconds_to_warning": {
                 "ko": f"보통 {ms['median'] / 1000:.1f}초, 길면 {ms['max'] / 1000:.1f}초 (1초에 20개씩 망가뜨릴 때)",

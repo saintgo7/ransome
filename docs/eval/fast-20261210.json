@@ -1,0 +1,248 @@
+{
+ "date": "2026-12-10",
+ "agent_sha256": "6fd0b4f010d66bc8863e4f45733d09f2a9d7d40b9c89971102d9edc15af8b5cd",
+ "summary": [
+  {
+   "how": "copy_delete",
+   "rate": 280.0,
+   "runs": 5,
+   "warned": 5,
+   "median": 122,
+   "max": 155
+  },
+  {
+   "how": "copy_delete",
+   "rate": 700.0,
+   "runs": 5,
+   "warned": 5,
+   "median": 296,
+   "max": 318
+  },
+  {
+   "how": "copy_delete",
+   "rate": 2000.0,
+   "runs": 5,
+   "warned": 5,
+   "median": 943,
+   "max": 1044
+  },
+  {
+   "how": "rename_first",
+   "rate": 280.0,
+   "runs": 5,
+   "warned": 5,
+   "median": 53,
+   "max": 75
+  },
+  {
+   "how": "temp_rename",
+   "rate": 280.0,
+   "runs": 5,
+   "warned": 5,
+   "median": 36,
+   "max": 58
+  }
+ ],
+ "runs": [
+  {
+   "how": "copy_delete",
+   "rate": 280.0,
+   "got_rate": 280,
+   "files": 2000,
+   "lost": 97,
+   "sec": 0.35
+  },
+  {
+   "how": "copy_delete",
+   "rate": 280.0,
+   "got_rate": 280,
+   "files": 2000,
+   "lost": 122,
+   "sec": 0.43
+  },
+  {
+   "how": "copy_delete",
+   "rate": 280.0,
+   "got_rate": 280,
+   "files": 2000,
+   "lost": 150,
+   "sec": 0.53
+  },
+  {
+   "how": "copy_delete",
+   "rate": 280.0,
+   "got_rate": 280,
+   "files": 2000,
+   "lost": 155,
+   "sec": 0.55
+  },
+  {
+   "how": "copy_delete",
+   "rate": 280.0,
+   "got_rate": 280,
+   "files": 2000,
+   "lost": 113,
+   "sec": 0.4
+  },
+  {
+   "how": "copy_delete",
+   "rate": 700.0,
+   "got_rate": 700,
+   "files": 3000,
+   "lost": 315,
+   "sec": 0.45
+  },
+  {
+   "how": "copy_delete",
+   "rate": 700.0,
+   "got_rate": 700,
+   "files": 3000,
+   "lost": 296,
+   "sec": 0.42
+  },
+  {
+   "how": "copy_delete",
+   "rate": 700.0,
+   "got_rate": 700,
+   "files": 3000,
+   "lost": 318,
+   "sec": 0.45
+  },
+  {
+   "how": "copy_delete",
+   "rate": 700.0,
+   "got_rate": 700,
+   "files": 3000,
+   "lost": 278,
+   "sec": 0.4
+  },
+  {
+   "how": "copy_delete",
+   "rate": 700.0,
+   "got_rate": 700,
+   "files": 3000,
+   "lost": 235,
+   "sec": 0.34
+  },
+  {
+   "how": "copy_delete",
+   "rate": 2000.0,
+   "got_rate": 2000,
+   "files": 5000,
+   "lost": 943,
+   "sec": 0.47
+  },
+  {
+   "how": "copy_delete",
+   "rate": 2000.0,
+   "got_rate": 2000,
+   "files": 5000,
+   "lost": 936,
+   "sec": 0.47
+  },
+  {
+   "how": "copy_delete",
+   "rate": 2000.0,
+   "got_rate": 2000,
+   "files": 5000,
+   "lost": 1044,
+   "sec": 0.52
+  },
+  {
+   "how": "copy_delete",
+   "rate": 2000.0,
+   "got_rate": 2000,
+   "files": 5000,
+   "lost": 750,
+   "sec": 0.38
+  },
+  {
+   "how": "copy_delete",
+   "rate": 2000.0,
+   "got_rate": 2000,
+   "files": 5000,
+   "lost": 946,
+   "sec": 0.47
+  },
+  {
+   "how": "rename_first",
+   "rate": 280.0,
+   "got_rate": 280,
+   "files": 2000,
+   "lost": 75,
+   "sec": 0.26
+  },
+  {
+   "how": "rename_first",
+   "rate": 280.0,
+   "got_rate": 280,
+   "files": 2000,
+   "lost": 48,
+   "sec": 0.17
+  },
+  {
+   "how": "rename_first",
+   "rate": 280.0,
+   "got_rate": 280,
+   "files": 2000,
+   "lost": 53,
+   "sec": 0.19
+  },
+  {
+   "how": "rename_first",
+   "rate": 280.0,
+   "got_rate": 280,
+   "files": 2000,
+   "lost": 60,
+   "sec": 0.21
+  },
+  {
+   "how": "rename_first",
+   "rate": 280.0,
+   "got_rate": 280,
+   "files": 2000,
+   "lost": 53,
+   "sec": 0.19
+  },
+  {
+   "how": "temp_rename",
+   "rate": 280.0,
+   "got_rate": 280,
+   "files": 2000,
+   "lost": 36,
+   "sec": 0.13
+  },
+  {
+   "how": "temp_rename",
+   "rate": 280.0,
+   "got_rate": 280,
+   "files": 2000,
+   "lost": 58,
+   "sec": 0.2
+  },
+  {
+   "how": "temp_rename",
+   "rate": 280.0,
+   "got_rate": 280,
+   "files": 2000,
+   "lost": 53,
+   "sec": 0.19
+  },
+  {
+   "how": "temp_rename",
+   "rate": 280.0,
+   "got_rate": 280,
+   "files": 2000,
+   "lost": 16,
+   "sec": 0.06
+  },
+  {
+   "how": "temp_rename",
+   "rate": 280.0,
+   "got_rate": 280,
+   "files": 2000,
+   "lost": 31,
+   "sec": 0.11
+  }
+ ]
+}

@@ -1,15 +1,27 @@
 {
-  "updated": null,
+  "updated": "2026-12-10",
   "stages": {
-    "simulated": null,
+    "simulated": {
+      "ko": "공격 흉내 14종 120번 가운데 120번 경고",
+      "en": "Warned in 120 of 120 simulated attacks (14 kinds)"
+    },
     "virtual_pc": null,
     "real_pc": null,
     "field": null
   },
   "metrics": {
-    "files_lost_before_warning": null,
-    "seconds_to_warning": null,
-    "false_warnings": null,
+    "files_lost_before_warning": {
+      "ko": "보통 13개, 많으면 28개 (1초에 20개씩 망가뜨릴 때). 빠를수록 더 잃습니다: 1초에 100개면 최대 101개, 2,000개면 최대 1,044개",
+      "en": "Typically 13, at most 28 (at 20 files a second). Faster attacks cost more: up to 101 at 100 a second, up to 1,044 at 2,000 a second"
+    },
+    "seconds_to_warning": {
+      "ko": "보통 0.6초, 길면 1.4초 (1초에 20개씩 망가뜨릴 때)",
+      "en": "Typically 0.6 s, at most 1.4 s (at 20 files a second)"
+    },
+    "false_warnings": {
+      "ko": "일상 작업 17종 51번 가운데 경고 0번, 작은 창으로 물은 것 0번",
+      "en": "0 warnings and 0 small questions in 51 runs of 17 everyday tasks"
+    },
     "idle_memory": null
   }
 }
