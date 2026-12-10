@@ -11,7 +11,7 @@ cp -r site "$S/site"; printf '%s\n' "$V" > "$S/site/version.txt"
 [ -d "${RANSOME_RELEASE:-}" ] && cp "$RANSOME_RELEASE"/* "$S/site/download/"
 rsync -a deploy/compose.yml deploy/nginx.conf deploy/console_proxy.conf "$H:$D/"
 # RANSOME_CONSOLE=<리눅스용 rg-console>: 콘솔 시연판도 바꾼다
-[ -f "${RANSOME_CONSOLE:-}" ] && rsync -a --chmod=F755 "$RANSOME_CONSOLE" "$H:$D/console/rg-console" && ssh "$H" "cd $D && sudo -n docker compose up -d --quiet-pull --force-recreate console" 2>&1 | tail -2
+[ -f "${RANSOME_CONSOLE:-}" ] && ssh "$H" "mkdir -p $D/console" && rsync -a --chmod=F755 "$RANSOME_CONSOLE" "$H:$D/console/rg-console" && ssh "$H" "cd $D && sudo -n docker compose up -d --quiet-pull --force-recreate console" 2>&1 | tail -2
 rsync -a --delete "$S/site/" "$H:$D/web/releases/$V/"
 OLD=$(ssh "$H" "readlink $D/web/current || true")
 ssh "$H" "cd $D && chmod -R a+rX web && ln -sfn releases/$V web/current.new && mv -T web/current.new web/current && sudo -n docker compose up -d --quiet-pull && sudo -n docker compose exec -T web nginx -s reload" 2>&1 | tail -5
