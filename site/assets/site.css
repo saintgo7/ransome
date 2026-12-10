@@ -226,6 +226,10 @@ section { position: relative; }
 .steps { list-style: none; margin-top: 34px; }
 .steps li { margin-bottom: 30px; }
 .steps h3 { margin: 14px 0 8px; font-size: 22px; line-height: 1.4; }
+.real { display: grid; gap: 28px; align-items: end; margin: 34px 0 0; }
+.real figure { margin: 0; }
+.real img { display: block; width: 100%; height: auto; border: 1px solid var(--plastic-edge); }
+.real figcaption { margin-top: 10px; font-size: 16px; line-height: 1.6; }
 .act-more { margin-top: 30px; padding-top: 34px; border-top: 2px solid var(--stripe); }
 .act-more > div { margin-bottom: 32px; }
 .act-more h3 { margin-bottom: 8px; }
@@ -336,6 +340,7 @@ pre { margin: 14px 0; padding: 14px 16px; border: 2px solid var(--ink); border-r
   #folders, .bezel .alarm-body { display: grid; grid-template-columns: 1fr 1fr; }
 }
 @media (min-width: 900px) {
+  .real { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
   .top-in { display: flex; justify-content: space-between; align-items: center; }
   .top ul { display: flex; gap: 26px; }
   .hero-in { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6.6fr); column-gap: 56px; grid-template-rows: auto 1fr; }

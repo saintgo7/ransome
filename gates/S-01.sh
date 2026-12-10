@@ -26,6 +26,7 @@ pages, ids = {}, {}
 for p in files:
     kind = p.rsplit('.', 1)[-1]
     if os.path.dirname(p) == f'{SITE}/download' and kind != 'html': continue  # 배포 파일
+    if kind == 'png': continue  # 프로그램의 실제 화면
     if kind not in ('html', 'js', 'css', 'json', 'svg', 'txt'):
         bad.append(f'{p}: 모르는 종류의 파일'); continue
     s = read(p)
