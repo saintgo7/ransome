@@ -10,7 +10,6 @@ static uint32_t canary_hash;
 static int canary_ready;
 static wchar_t can_path[RG_FULL_MAXW] RG_BSS;
 static wchar_t can_nt[RG_FULL_MAXW] RG_BSS;
-static wchar_t can_man[RG_FULL_MAXW] RG_BSS;
 static char can_u8[32768] RG_BSS;
 static char can_old_u8[32768] RG_BSS;
 static uint8_t can_buf[CANARY_SIZE] RG_BSS;
@@ -67,34 +66,10 @@ static int canary_read(rg_host *h, int idx, uint32_t *hash, uint32_t *size) {
   return canary_read_path(can_path, hash, size);
 }
 
-static int canary_managed(rg_host *h, int root) {
-  rg_w_copy(can_man, RG_FULL_MAXW, h->roots[root].path);
-  for (;;) {
-    DWORD a;
-    wchar_t *p;
-    if (!rg_w_join(can_path, RG_FULL_MAXW, can_man, L".rg-sandbox")) return 0;
-    rg_nt_path(can_nt, RG_FULL_MAXW, can_path);
-    a = GetFileAttributesW(can_nt);
-    if (a != INVALID_FILE_ATTRIBUTES && !(a & FILE_ATTRIBUTE_DIRECTORY)) return 1;
-    if (can_man[0] && can_man[1] == L':' && can_man[2] == L'\\' && can_man[3] == 0) break;
-    p = can_man + rg_w_len(can_man);
-    while (p > can_man && p[-1] != L'\\' && p[-1] != L'/') p--;
-    if (p <= can_man) break;
-    if (p - can_man == 3 && can_man[1] == L':') *p = 0;
-    else {
-      if (p - can_man <= 2) break;
-      p[-1] = 0;
-    }
-  }
-  return 0;
-}
-
 void canary_place_root(rg_host *h, int root) {
   int slot;
-  int managed;
   if (!h->cfg.canary || root < 0 || root >= h->nroots || !h->roots[root].active) return;
   canary_make();
-  managed = canary_managed(h, root);
   for (slot = 0; slot < 2; slot++) {
     int attempt;
     int idx = -1;
@@ -141,7 +116,6 @@ void canary_place_root(rg_host *h, int root) {
         }
         if (er != 0) continue; /* 다른 내용이 있는 파일은 덮어쓰지 않는다 */
       }
-      if (managed) continue; /* 관리 목록이 있는 폴더에는 미끼를 새로 놓지 않는다 */
       rg_nt_path(can_nt, RG_FULL_MAXW, can_path);
       f = CreateFileW(can_nt, GENERIC_WRITE, 0, NULL, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, NULL);
       if (f != INVALID_HANDLE_VALUE) {
