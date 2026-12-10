@@ -16,6 +16,7 @@ case ",$WITH," in *,lan,*|*,svc,*) INC="$INC -Icore/net"; SRC="$SRC $(ls core/ne
 i=0; OBJ=""
 for s in $SRC; do i=$((i+1)); o=$B/$i.o; X=""; case $s in */crt0.c) X="-fno-builtin -fno-tree-loop-distribute-patterns";; third_party/*) X="-w";; esac; $CC $CF $X $INC -c "$s" -o "$o" & OBJ="$OBJ $o"; [ $((i%8)) -eq 0 ] && wait; done; wait
 for o in $OBJ; do [ -f "$o" ] || { echo "컴파일 실패"; exit 1; }; done
+i686-w64-mingw32-windres -I agent/glue agent/glue/rgagent.rc "$B/res.o"; OBJ="$OBJ $B/res.o"
 $CC -nostartfiles -nodefaultlibs -Wl,--gc-sections -Wl,-e,_rg_entry@0 -Wl,--subsystem,windows:5.1 -Wl,--major-os-version,5 -Wl,--minor-os-version,1 -Wl,--no-insert-timestamp -Wl,--stack,1048576 -s $OBJ -o "$OUT" \
   -lkernel32 -luser32 -lgdi32 -ladvapi32 -lshell32 -lws2_32 -liphlpapi -lpsapi -lpowrprof -lcomctl32 -lwtsapi32 -luserenv -lgcc
 echo "built $OUT $(stat -c %s "$OUT") bytes"

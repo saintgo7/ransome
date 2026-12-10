@@ -7,6 +7,8 @@
 #include "rg_strings.h"
 
 #define CHK_MAX_PATH 32767
+#define CHK_LIST 5
+#define CHK_LIST_CH 56
 #define CHK_MAX_DEPTH 16384
 #define CHK_MAX_FILES 200000u
 #define CHK_MAX_MS (10u * 60u * 1000u)
@@ -35,6 +37,7 @@ typedef struct {
   unsigned char lnk[CHK_LNK_CAP];
   char line[256];
   wchar_t msg[1024];
+  wchar_t list[CHK_LIST * (CHK_LIST_CH + 4) + 8]; /* 창에 보일 수상한 파일 이름 */
 } chk_mem;
 
 static chk_mem *g_mem;
@@ -43,6 +46,8 @@ static WIN32_FIND_DATAW g_fd;
 static DWORD g_files, g_docs, g_bad, g_susp;
 static DWORD g_t0;
 static int g_limited;
+static DWORD g_hits;  /* 수상한 파일 수. 한 파일에 까닭이 여럿이어도 한 번 */
+static int g_hit;
 
 #define g_stack (g_mem->stack)
 #define g_cur (g_mem->cur)
@@ -58,6 +63,7 @@ static int g_limited;
 #define g_lnk (g_mem->lnk)
 #define g_line (g_mem->line)
 #define g_msg (g_mem->msg)
+#define g_list (g_mem->list)
 
 static const char *const k_doc_ext[] = {
   "zip", "docx", "xlsx", "pptx", "hwpx", "doc", "xls", "ppt", "hwp",
@@ -238,8 +244,28 @@ static void out_path(const wchar_t *path)
   out_raw(s);
 }
 
+/* 창에는 앞의 몇 개만, 길면 뒤쪽만 보인다 */
+static void remember(const wchar_t *path)
+{
+  wchar_t *o = g_list + lstrlenW(g_list);
+  int n, i;
+  if (g_hit) return;
+  g_hit = 1;
+  if (++g_hits > CHK_LIST) {
+    if (g_hits == CHK_LIST + 1) lstrcpyW(o, L"\n\x2026");
+    return;
+  }
+  if (path[0] == L'\\' && path[1] == L'\\' && path[2] == L'?' && path[3] == L'\\') path += 4;
+  n = lstrlenW(path);
+  *o++ = L'\n';
+  if (n > CHK_LIST_CH) { *o++ = 0x2026; path += n - CHK_LIST_CH; n = CHK_LIST_CH; }
+  for (i = 0; i < n; i++) o[i] = path[i] < 0x20 || path[i] == 0x202E ? L'?' : path[i];
+  o[n] = 0;
+}
+
 static void finding(const char *kind, const wchar_t *path)
 {
+  remember(path);
   out_raw("RG CHECK ");
   out_raw(kind);
   out_raw(" ");
@@ -561,6 +587,7 @@ static void process_entry(void)
   DWORD attr = g_fd.dwFileAttributes;
   const wchar_t *name = g_fd.cFileName;
 
+  g_hit = 0;
   if (name[0] == L'.' &&
       (name[1] == 0 || (name[1] == L'.' && name[2] == 0))) return;
   if (attr & FILE_ATTRIBUTE_REPARSE_POINT) return;
@@ -664,13 +691,18 @@ static int open_root(const wchar_t *root)
 
 static void show_result(void)
 {
+  int en = PRIMARYLANGID(GetUserDefaultLangID()) != LANG_KOREAN;
   if (g_bad >= 3 && (int)g_bad * 100 >= (int)g_docs * 20)
-    wsprintfW(g_msg, rg_str(RGS_CHK_DAMAGED, 0), (int)g_docs, (int)g_bad);
-  else if (g_susp)
-    wsprintfW(g_msg, rg_str(RGS_CHK_FOUND, 0), (int)g_files, (int)g_susp);
+    wsprintfW(g_msg, rg_str(RGS_CHK_DAMAGED, en), (int)g_docs, (int)g_bad);
+  else if (g_hits)
+    wsprintfW(g_msg, rg_str(RGS_CHK_FOUND, en), (int)g_files, (int)g_hits);
   else
-    wsprintfW(g_msg, rg_str(RGS_CHK_CLEAN, 0), (int)g_files);
-  MessageBoxW(NULL, g_msg, rg_str(RGS_APP_NAME, 0), MB_OK | MB_ICONWARNING);
+    wsprintfW(g_msg, rg_str(RGS_CHK_CLEAN, en), (int)g_files);
+  if (g_hits) {
+    lstrcatW(g_msg, L"\n");
+    lstrcatW(g_msg, g_list);
+  }
+  MessageBoxW(NULL, g_msg, rg_str(RGS_APP_NAME, en), MB_OK | (g_hits ? MB_ICONWARNING : MB_ICONINFORMATION));
 }
 
 int rg_check_cli(int argc, wchar_t **argv, int *exit_code)
