@@ -37,6 +37,13 @@ void rg_host_ack(rg_host *h) { (void)h; out("ACK"); }
 void rg_host_clear(rg_host *h) { (void)h; out("CLEAR"); }
 void rg_host_quit(rg_host *h, int code) { h->quit = 1; h->code = code; }
 
+/* 의심 프로그램 둘과 명령줄 하나. 이미 모듈이 넣은 것이 있으면 그대로 둔다 */
+static void mock_story(rg_host *h) {
+  static const rg_suspect two[2] = {{4242, 35, 910, 3, L"홍길동 \"도구\".exe"}, {777, 86400, 12, 2, L"7z.exe"}};
+  if (!h->inc.nsus) { h->inc.sus[0] = two[0]; h->inc.sus[1] = two[1]; h->inc.nsus = 2; }
+  if (!h->ncmd) lstrcpynW(h->cmd[h->ncmd++], L"\"C:\\Users\\홍길동\\a b.exe\" /q 홍길동전.txt", 260);
+}
+
 int rg_main(int argc, wchar_t **argv) {
   int i; uint32_t t0 = GetTickCount(), run = 5000, last = 0; const wchar_t *lv = L"";
   rg_cfg *c = &H.cfg; c->lan_port = 47821; c->log_stdout = 1;
@@ -60,7 +67,7 @@ int rg_main(int argc, wchar_t **argv) {
     while (PeekMessageW(&m, NULL, 0, 0, PM_REMOVE)) { TranslateMessage(&m); DispatchMessageW(&m); }
     if (GetTickCount() - last < RG_EVAL_MS) continue;
     last = GetTickCount();
-    if (*lv && lv[0] >= '0') { const wchar_t *p = lv; int at = num(&p); if (last - t0 >= (uint32_t)at) { p++; H.inc.level = num(&p); if (!H.inc.id) { H.inc.id = 0x1A2B3C4Du; GetLocalTime(&H.inc.began); } H.inc.files_est = 37; H.inc.fam[0] = 50; H.inc.fam[3] = 30; H.feat[9] = 12; H.feat[36] = 33; lv = *p == ',' ? p + 1 : L""; { char b[40]; wsprintfA(b, "SETLEVEL %d", H.inc.level); out(b); } } }
+    if (*lv && lv[0] >= '0') { const wchar_t *p = lv; int at = num(&p); if (last - t0 >= (uint32_t)at) { p++; H.inc.level = num(&p); if (!H.inc.id) { H.inc.id = 0x1A2B3C4Du; GetLocalTime(&H.inc.began); } H.inc.files_est = 37; H.inc.fam[0] = 50; H.inc.fam[3] = 30; H.feat[9] = 12; H.feat[36] = 33; mock_story(&H); lv = *p == ',' ? p + 1 : L""; { char b[40]; wsprintfA(b, "SETLEVEL %d", H.inc.level); out(b); } } }
     for (i = 0; rg_modules[i]; i++) {
       rg_verdict v; int k; memset(&v, 0, sizeof v); v.level = H.inc.level; v.total = v.level ? 80 : 0; v.strong = v.level ? 2 : 0; for (k = 0; k < 9; k++) v.fam[k] = H.inc.fam[k];
       if (rg_modules[i]->tick) rg_modules[i]->tick(&H, last);
