@@ -251,12 +251,12 @@ section { position: relative; }
 .limit-list li { margin-bottom: 14px; }
 .limit-list b { display: block; font-size: 18px; line-height: 1.5; }
 .status { margin-top: 26px; padding: 8px 22px 18px; border-radius: 6px; background: var(--wall); }
-.status table { width: 100%; border-collapse: collapse; }
+.status table { width: 100%; border-collapse: collapse; table-layout: fixed; }
 .status caption { padding: 14px 0 6px; text-align: left; font-size: 19px; font-weight: 800; }
 .status th, .status td { padding: 7px 0; border-top: 1px solid var(--line); text-align: left; line-height: 1.5; }
-.status th { font-weight: 700; }
+.status th { width: 42%; font-weight: 700; }
 .status small { display: block; color: var(--soft); font-size: 14px; font-weight: 400; }
-.status td { text-align: right; color: var(--soft); padding-left: 16px; }
+.status td { text-align: right; text-wrap: pretty; color: var(--soft); padding-left: 16px; }
 .status td.has { color: var(--ink); font-weight: 800; }
 .updated { margin-top: 10px; font-size: 14px; color: var(--soft); }
 .get { padding-top: 64px; padding-bottom: 72px; }
