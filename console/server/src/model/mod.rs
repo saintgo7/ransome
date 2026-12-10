@@ -9,16 +9,15 @@ use serde_json::{json, Value};
 pub use client::{ModelClient, ModelConfig};
 
 /// llama.cpp 의 json_schema 로 보낼 RGA1 틀.
+/// 항목 순서는 학습한 답과 같은 글자 순서여야 한다. 서버가 이 순서대로 쓰게 하므로, 다르면 답의 질이 떨어진다.
 pub fn rga_json_schema() -> Value {
     json!({
         "type": "object",
         "properties": {
-            "schema": {"const": "RGA1"},
-            "source": {"enum": ["template", "model"]},
-            "verdict": {"enum": ["ransom_likely", "benign_likely", "unclear"]},
             "benign_hypothesis": {"enum": [
                 "none", "archive", "backup", "transcode", "cleanup", "install", "drm", "sync", "other"
             ]},
+            "confidence": {"type": "integer", "minimum": 0, "maximum": 100},
             "evidence": {
                 "type": "array",
                 "minItems": 1,
@@ -33,18 +32,20 @@ pub fn rga_json_schema() -> Value {
                     "additionalProperties": false
                 }
             },
-            "summary_ko": {"type": "string", "maxLength": 400},
             "next_steps": {
                 "type": "array",
                 "minItems": 1,
                 "maxItems": 8,
                 "items": {"type": "integer", "minimum": 1, "maximum": 8}
             },
-            "confidence": {"type": "integer", "minimum": 0, "maximum": 100}
+            "schema": {"const": "RGA1"},
+            "source": {"enum": ["template", "model"]},
+            "summary_ko": {"type": "string", "maxLength": 400},
+            "verdict": {"enum": ["ransom_likely", "benign_likely", "unclear"]}
         },
         "required": [
-            "schema", "source", "verdict", "benign_hypothesis",
-            "evidence", "summary_ko", "next_steps", "confidence"
+            "benign_hypothesis", "confidence", "evidence", "next_steps",
+            "schema", "source", "summary_ko", "verdict"
         ],
         "additionalProperties": false
     })
@@ -118,6 +119,9 @@ mod tests {
         ] {
             assert!(props.contains_key(key), "{key}");
         }
+        // 학습한 답은 글자 순서로 쓰였다
+        let keys: Vec<&String> = props.keys().collect();
+        assert!(keys.is_sorted(), "{keys:?}");
     }
 
     #[test]
