@@ -1,4 +1,16 @@
-"""생성기의 참값으로 RGA1 정답을 만든다."""
+"""생성기의 참값으로 RGA1 정답을 만든다.
+
+입력만 보고 판정하는 기준:
+- ransom_likely: 문서가 내용이나 읽을 수 있는 형식을 잃었다(mm_*, hient_low_*,
+  cdpair_*, tail/header 손상). 또는 원본이 사라지고 읽을 수 없는/암호화된 사본만
+  남았다. 또는 복구 명령과 손상이 함께 있다. 또는 같은 안내문이 문서 폴더마다
+  퍼지고 문서가 바뀌었다. 그리고 이 일을 설명할 프로그램이 입력에 없다.
+- benign_likely: 프로그램·장소·명령·결과가 맞는 하나의 일상적인 설명이 있고
+  문서를 계속 쓸 수 있다. 형식이 유효하거나(mm 거의 0), 원본이 남아 있거나
+  (delete_60 거의 0), 결과가 알맞은 곳의 알려진 형식이다.
+- unclear: 결정적인 사실이 없거나 서로 어긋난다. 무엇을 물어봐야 하는지
+  summary 에 적는다.
+"""
 from __future__ import annotations
 
 import random
@@ -18,164 +30,429 @@ HYP_KO = {
     "other": "작업",
 }
 
+FAMILY_KO = (
+    "내용 파괴",
+    "미끼",
+    "협박문",
+    "이름 변경",
+    "복구 방해",
+    "속도·범위",
+    "프로세스",
+    "모델 서버",
+    "모델",
+)
+
+FEATURE_SENTENCE = {
+    "mod_doc_10": "몇 초 사이에 문서 {value}개가 수정됐습니다.",
+    "mod_doc_60": "짧은 시간에 문서 {value}개가 수정됐습니다.",
+    "create_60": "짧은 시간에 파일 {value}개가 새로 생겼습니다.",
+    "delete_60": "짧은 시간에 파일 {value}개가 삭제됐습니다.",
+    "rename_60": "짧은 시간에 파일 {value}개의 이름이 바뀌었습니다.",
+    "dirs_60": "변경이 {value}개 폴더에 퍼졌습니다.",
+    "exts_60": "변경된 확장자가 {value}가지입니다.",
+    "overflow_60": "변경이 너무 많아 일부를 놓친 일이 {value}번 있었습니다.",
+    "mm_10": "몇 초 사이에 문서 {value}개가 형식을 잃었습니다.",
+    "mm_60": "짧은 시간에 문서 {value}개가 형식을 잃었습니다.",
+    "mm_600": "최근에 문서 {value}개가 형식을 잃었습니다.",
+    "mm_d24": "하루 사이에 문서 {value}개가 형식을 잃었습니다.",
+    "hient_low_60": "글자로 된 파일 {value}개가 읽을 수 없는 내용으로 바뀌었습니다.",
+    "sampled_60": "표본으로 확인한 파일이 {value}개입니다.",
+    "mm_permille_60": "살펴본 파일 가운데 형식이 깨진 비율은 천분율로 {value}입니다.",
+    "preexist_60": "원래 있던 파일 {value}개가 바뀌었습니다.",
+    "preexist_permille_60": "바뀐 문서 가운데 전부터 있던 문서의 비율은 천분율로 {value}입니다.",
+    "ent_head_avg_60": "파일 첫 부분의 무질서도 평균은 {value}입니다.",
+    "tail_bad_60": "끝부분이 망가진 문서가 {value}개입니다.",
+    "dblext_60": "이중 확장자 파일이 {value}개 생겼습니다.",
+    "newext_top_60": "알 수 없는 확장자 하나에 파일 {value}개가 몰렸습니다.",
+    "ren_doc2unk_60": "문서 {value}개의 확장자가 알 수 없는 이름으로 바뀌었습니다.",
+    "cdpair_60": "새 사본이 생기고 원본이 지워진 문서가 {value}개입니다.",
+    "canary_hit_600": "미끼 파일 {value}개가 변경됐습니다.",
+    "canary_del_600": "미끼 파일 {value}개가 삭제됐습니다.",
+    "note_max_60": "협박문으로 보이는 글의 점수가 {value}점입니다.",
+    "note_dirs_600": "협박문이 {value}개 폴더에서 발견됐습니다.",
+    "inhibit_600": "복구를 방해하는 명령이 {value}번 실행됐습니다.",
+    "proc_new_60": "새 프로그램이 {value}개 시작됐습니다.",
+    "script_host_60": "스크립트를 돌리는 프로그램이 {value}번 실행됐습니다.",
+    "llm_ind_600": "로컬 모델 서버 흔적이 {value}건 있습니다.",
+    "susp_wr_kbps": "의심 프로그램이 초당 {value}KB를 썼습니다.",
+    "susp_age_s": "의심 프로그램은 시작한 지 {value}초 지났습니다.",
+    "susp_loc": "의심 프로그램의 위치 번호는 {value}입니다.",
+    "mod_kb_60": "짧은 시간에 문서 {value}KB가 바뀌었습니다.",
+    "ack_age_s": "사용자가 작업을 확인한 지 {value}초 지났습니다.",
+    "src_caps": "수집 기능 값은 {value}입니다.",
+    "elevated": "관리자 권한 값은 {value}입니다.",
+    "tamper_600": "자체 변조 흔적이 {value}건 있습니다.",
+}
+
+# 값이 0 일 때의 문장. 근거 검사가 숫자를 찾으므로 0 은 남긴다
+ZERO_SENTENCE = {
+    "mod_doc_10": "방금 수정된 문서는 0개입니다.",
+    "mod_doc_60": "짧은 시간에 수정된 문서는 0개입니다.",
+    "create_60": "새로 생긴 파일은 0개입니다.",
+    "delete_60": "삭제된 파일은 0개입니다.",
+    "rename_60": "이름이 바뀐 파일은 0개입니다.",
+    "mm_10": "방금 형식을 잃은 문서는 0개입니다.",
+    "mm_60": "형식을 잃은 문서는 0개입니다.",
+    "mm_600": "최근에 형식을 잃은 문서는 0개입니다.",
+    "mm_d24": "하루 사이에 형식을 잃은 문서는 0개입니다.",
+    "hient_low_60": "읽을 수 없는 내용으로 바뀐 글자 파일은 0개입니다.",
+    "tail_bad_60": "끝부분이 망가진 문서는 0개입니다.",
+    "dblext_60": "이중 확장자가 붙은 파일은 0개입니다.",
+    "newext_top_60": "알 수 없는 확장자가 붙은 파일은 0개입니다.",
+    "ren_doc2unk_60": "알 수 없는 확장자로 바뀐 문서는 0개입니다.",
+    "cdpair_60": "사본이 생기고 원본이 지워진 문서는 0개입니다.",
+    "canary_hit_600": "바뀐 미끼 파일은 0개입니다.",
+    "canary_del_600": "삭제된 미끼 파일은 0개입니다.",
+    "note_max_60": "협박문으로 보이는 글의 점수는 0점입니다.",
+    "note_dirs_600": "안내문이 퍼진 폴더는 0개입니다.",
+    "inhibit_600": "복구를 방해하는 명령은 0번 실행됐습니다.",
+    "llm_ind_600": "로컬 모델 서버 흔적은 0건입니다.",
+}
+
 RANSOM_SUMMARY: tuple[str, ...] = (
-    "{prog}{i} 사용자 문서를 바꾼 것으로 보입니다. 랜섬웨어 가능성이 큽니다.",
-    "{prog}의 행위가 정상 작업으로 보기 어렵습니다. 즉시 격리가 필요합니다.",
-    "문서 변경이 랜섬웨어의 전형적인 모습과 닮았습니다.",
-    "{prog}{eun} 사용자 파일을 알아볼 수 없게 만들고 있습니다.",
-    "{prog}{i} 폴더를 옮겨 다니며 문서를 바꿨습니다.",
-    "{prog}의 쓰기 범위가 평소와 다릅니다.",
-    "여러 파일에서 의심스러운 변경이 확인됐습니다.",
-    "{prog}{i} 만든 변경은 정상 작업으로 설명되지 않습니다.",
-    "{prog}의 위치와 실행 시각이 수상합니다. 파일 파괴가 진행 중입니다.",
-    "{prog}{eun} 정상 프로그램 이름을 빌려 쓰지만 행위는 수상합니다.",
-    "파일 내용이 사용자 동의 없이 바뀌었습니다.",
-    "{prog}{i} 문서를 골라 바꾼 흔적이 있습니다.",
-    "랜섬웨어의 파일 파괴 행위로 보입니다.",
-    "{prog}의 변경은 사용자가 요청한 작업과 다릅니다.",
-    "문서가 손상되는 동안 뚜렷한 정상 작업 이유는 없습니다.",
-    "{prog}{i} 만든 변경은 되돌리기 어렵습니다.",
-    "파일 변경 범위가 랜섬웨어를 의심하게 합니다.",
-    "{prog}의 행위는 암호화나 파괴와 일치합니다.",
-    "사용자 문서가 의심 프로그램에 의해 변경됐습니다.",
-    "{prog}{eun} 랜섬웨어로 판단할 만한 행위를 보였습니다.",
-    "문서 변경이 반복되고 있습니다. 랜섬웨어 가능성이 큽니다.",
-    "{prog}의 파일 변경은 정상적인 백업으로 보기 어렵습니다.",
-    "의심 프로그램이 문서를 대상으로 삼았습니다.",
-    "{prog}{i} 수행한 작업은 랜섬웨어의 전형적인 징후입니다.",
+    "{prog}{i} {folder}에서 {base} 등 {ext} 파일 {count}개를 바꿨습니다.",
+    "{prog}{i} {folder}의 {base} 등 {ext} 파일 {count}개를 바꿨습니다.",
+    "{folder}에서 {prog}{i} {base} 등 {ext} 파일 {count}개를 처리한 흔적이 있습니다.",
+    "{prog}의 변경 대상은 {folder}의 {base} 등 {ext} 파일 {count}개입니다.",
+    "{folder}의 {base} 등 {ext} 파일 {count}개가 {prog}에 의해 바뀌었습니다.",
+    "{prog}{eun} {folder}에서 {base} 등 {ext} 파일 {count}개를 건드렸습니다.",
+    "{folder}에 있는 {base} 등 {ext} 파일 {count}개에서 {prog}의 흔적이 보입니다.",
+    "{prog}{i} {folder}의 {base} 등 {ext} 파일 {count}개를 연속으로 바꿨습니다.",
+    "{folder}의 {base} 등 {ext} 파일 {count}개가 {prog} 때문에 손상됐습니다.",
+    "{prog}{i} {folder}에서 {base} 등 {ext} 파일 {count}개를 대상으로 작업했습니다.",
+    "{folder}의 {base} 등 {ext} 파일 {count}개에 {prog}의 변경이 남았습니다.",
+    "{prog}{eun} {folder}의 {base} 등 {ext} 파일 {count}개를 바꾸는 중입니다.",
+    "{folder}에서 {base} 등 {ext} 파일 {count}개를 바꾼 프로그램은 {prog}입니다.",
+    "{prog}{i} {folder}의 {base} 등 {ext} 파일 {count}개를 바꿨습니다.",
+    "{folder}의 {base} 등 {ext} 파일 {count}개가 {prog}에 의해 바뀐 것으로 보입니다.",
+    "{prog}{i} {folder}에서 {base} 등 {ext} 파일 {count}개를 대상으로 삼았습니다.",
+    "{folder}의 {base} 등 {ext} 파일 {count}개가 {prog}의 작업 뒤에 달라졌습니다.",
+    "{prog}{eun} {folder}의 {base} 등 {ext} 파일 {count}개를 바꿨습니다.",
+    "{folder}에서 {base} 등 {ext} 파일 {count}개를 바꾼 주체는 {prog}입니다.",
+    "{prog}{i} {folder}의 {base} 등 {ext} 파일 {count}개를 바꿨습니다.",
+    "{folder}의 {base} 등 {ext} 파일 {count}개가 {prog}에 의해 바뀌었습니다.",
+    "{prog}{i} {folder}에서 {base} 등 {ext} 파일 {count}개를 대상으로 삼았습니다.",
+    "{folder}의 {base} 등 {ext} 파일 {count}개가 {prog}의 대상이 됐습니다.",
+    "{prog}{eun} {folder}의 {base} 등 {ext} 파일 {count}개를 연속으로 바꿨습니다.",
 )
 
 BENIGN_SUMMARY: tuple[str, ...] = (
-    "{prog}{i} {hyp} 작업을 한 것으로 보입니다. 정상 작업으로 판단합니다.",
-    "{prog}의 변경은 {hyp} 과정에서 생긴 흔적입니다.",
-    "사용자 파일이 의도한 대로 처리됐습니다. 랜섬웨어 징후는 없습니다.",
-    "{prog}의 변경 범위가 작업과 맞습니다.",
-    "{prog}{i} 만든 파일은 작업의 산출물로 보입니다.",
-    "{prog}의 쓰기 행위가 사용자의 작업과 맞습니다.",
-    "{prog}{i} 처리한 파일은 정상적인 산출물입니다.",
-    "랜섬웨어에서 보이는 협박문이나 미끼 흔적이 없습니다.",
-    "{prog}의 행위는 정상적인 {hyp} 작업으로 설명됩니다.",
-    "파일 변경이 사용자 작업 목적과 일치합니다.",
-    "{prog}{i} 처리한 결과는 의도된 것입니다.",
-    "{hyp} 작업의 전형적인 흔적입니다. 랜섬웨어가 아닙니다.",
-    "문서 손상이나 복구 방해 명령이 확인되지 않습니다.",
-    "{prog}의 변경은 정상 작업의 일부입니다.",
-    "파일이 의도한 대로 처리됐습니다. 랜섬웨어 징후는 없습니다.",
-    "{prog}{eun} 사용자 작업을 돕는 프로그램으로 보입니다.",
-    "변경된 파일은 정상적으로 열람할 수 있습니다.",
-    "{prog}의 행위는 {hyp} 작업으로 이해됩니다.",
-    "랜섬웨어로 볼 만한 결정적인 단서가 없습니다.",
-    "{prog}{i} 만든 변경은 사용자에게 해롭지 않습니다.",
-    "정상적인 {hyp} 작업에서 나타나는 패턴입니다.",
-    "{prog}의 파일 변경은 작업 목적과 일치합니다.",
-    "협박문이나 미끼 파일 훼손이 없습니다. 정상으로 봅니다.",
-    "{prog}{eun} 정상적인 업무 도구로 보입니다.",
+    "{prog}{i} {folder}에서 {base} 등 {ext} 파일 {count}개를 처리했습니다.",
+    "{prog}{i} {folder}의 {base} 등 {ext} 파일 {count}개를 정상 작업으로 바꿨습니다.",
+    "{folder}에서 {prog}{i} {base} 등 {ext} 파일 {count}개를 처리한 흔적이 있습니다.",
+    "{prog}의 작업 대상은 {folder}의 {base} 등 {ext} 파일 {count}개입니다.",
+    "{folder}의 {base} 등 {ext} 파일 {count}개가 {prog}에 의해 정상 처리됐습니다.",
+    "{prog}{eun} {folder}에서 {base} 등 {ext} 파일 {count}개를 작업했습니다.",
+    "{folder}에 있는 {base} 등 {ext} 파일 {count}개에서 {prog}의 정상 흔적이 보입니다.",
+    "{prog}{i} {folder}의 {base} 등 {ext} 파일 {count}개를 차례로 처리했습니다.",
+    "{folder}의 {base} 등 {ext} 파일 {count}개가 {prog}의 작업으로 바뀌었습니다.",
+    "{prog}{i} {folder}에서 {base} 등 {ext} 파일 {count}개를 대상으로 작업했습니다.",
+    "{folder}의 {base} 등 {ext} 파일 {count}개에 {prog}의 정상 변경이 남았습니다.",
+    "{prog}{eun} {folder}의 {base} 등 {ext} 파일 {count}개를 처리하는 중입니다.",
+    "{folder}에서 {base} 등 {ext} 파일 {count}개를 처리한 프로그램은 {prog}입니다.",
+    "{prog}{i} {folder}의 {base} 등 {ext} 파일 {count}개를 의도대로 처리했습니다.",
+    "{folder}의 {base} 등 {ext} 파일 {count}개가 {prog}에 의해 정상 처리됐습니다.",
+    "{prog}{i} {folder}에서 {base} 등 {ext} 파일 {count}개를 작업 대상으로 삼았습니다.",
+    "{folder}의 {base} 등 {ext} 파일 {count}개가 {prog}의 정상 작업을 거쳤습니다.",
+    "{prog}{eun} {folder}의 {base} 등 {ext} 파일 {count}개를 정상 처리했습니다.",
+    "{folder}에서 {base} 등 {ext} 파일 {count}개를 처리한 주체는 {prog}입니다.",
+    "{prog}{i} {folder}의 {base} 등 {ext} 파일 {count}개를 정상적으로 갱신했습니다.",
+    "{folder}의 {base} 등 {ext} 파일 {count}개가 {prog}에 의해 정상 갱신됐습니다.",
+    "{prog}{i} {folder}에서 {base} 등 {ext} 파일 {count}개를 정상 작업으로 처리했습니다.",
+    "{folder}의 {base} 등 {ext} 파일 {count}개가 {prog}의 정상 작업 대상이 됐습니다.",
+    "{prog}{eun} {folder}의 {base} 등 {ext} 파일 {count}개를 정상적으로 처리했습니다.",
+)
+
+NO_PROGRAM_SUMMARY: tuple[str, ...] = (
+    "{folder}의 {base} 등 {ext} 파일 {count}개가 바뀌었지만 어느 프로그램이 했는지는 기록에 없습니다.",
+    "{folder}에서 {base} 등 {ext} 파일 {count}개가 달라졌습니다. 바꾼 프로그램은 알 수 없습니다.",
+    "어느 프로그램인지 알 수 없지만 {folder}의 {base} 등 {ext} 파일 {count}개가 바뀌었습니다.",
+    "{folder}의 {base} 등 {ext} 파일 {count}개에 변경이 있었고, 바꾼 프로그램은 확인되지 않았습니다.",
 )
 
 UNCLEAR_SUMMARY: tuple[str, ...] = (
-    "{prog}의 행위만으로 랜섬웨어인지 판단하기 어렵습니다.",
-    "일부 파일이 바뀌었지만 정상 작업일 가능성도 남습니다.",
-    "{prog}{i} 한 일은 분명하지 않습니다. 사용자 확인이 필요합니다.",
-    "변경 흔적이 적어 랜섬웨어라고 단정할 수 없습니다.",
-    "{prog}의 이름과 행위가 서로 다른 이야기를 합니다.",
-    "정상 도구가 쓰인 것 같지만 변경 범위가 평소와 다릅니다.",
-    "{prog}의 정체와 목적이 분명하지 않습니다.",
-    "파일 손상이 일부 보이지만 원인을 특정하기 어렵습니다.",
-    "{prog}의 행위는 정상 작업과 랜섬웨어 사이에 있습니다.",
-    "단서가 서로 충돌합니다. 랜섬웨어인지 정상 작업인지 불분명합니다.",
-    "{prog}{i} 바꾼 파일만으로 판단을 미루는 편이 좋습니다.",
-    "{prog}에 대한 정보가 부족합니다. 사용자에게 물어봐야 합니다.",
-    "일부 특징은 랜섬웨어를 닮았지만 결정적인 증거는 없습니다.",
-    "{prog}의 행위가 정상 작업에도 나타날 수 있습니다.",
-    "파일 변경은 있었으나 협박문이나 미끼 흔적은 없습니다.",
-    "{prog}의 실행 시각과 위치가 수상하지만 단정할 수 없습니다.",
-    "정상 작업과 랜섬웨어의 경계에 있는 사건입니다.",
-    "{prog}{i} 한 변경이 의도된 것인지 확인해야 합니다.",
-    "자료가 충분하지 않습니다. 추가 사건을 기다려야 합니다.",
-    "{prog}의 행위가 일시적일 수 있습니다. 지금은 판단 보류입니다.",
-    "일부 파일만 바뀌었고 나머지는 그대로입니다. 원인이 불분명합니다.",
-    "{prog}{eun} 사용자 작업과 겹쳐 보여 섣불리 판단하기 어렵습니다.",
-    "랜섬웨어 가능성을 배제할 수 없지만 정상 작업 가능성도 있습니다.",
-    "{prog}의 행위를 한쪽으로 해석하기 어렵습니다.",
+    "{prog}{i} {folder}에서 {base} 등 {ext} 파일 {count}개를 바꿨습니다.",
+    "{prog}{i} {folder}의 {base} 등 {ext} 파일 {count}개를 건드린 흔적이 있습니다.",
+    "{folder}에서 {prog}{i} {base} 등 {ext} 파일 {count}개를 처리한 흔적이 있습니다.",
+    "{prog}의 변경 대상은 {folder}의 {base} 등 {ext} 파일 {count}개입니다.",
+    "{folder}의 {base} 등 {ext} 파일 {count}개가 {prog}에 의해 바뀌었습니다.",
+    "{prog}{eun} {folder}에서 {base} 등 {ext} 파일 {count}개를 건드렸습니다.",
+    "{folder}에 있는 {base} 등 {ext} 파일 {count}개에서 {prog}의 흔적이 보입니다.",
+    "{prog}{i} {folder}의 {base} 등 {ext} 파일 {count}개를 처리한 것으로 보입니다.",
+    "{folder}의 {base} 등 {ext} 파일 {count}개가 {prog} 때문에 바뀌었습니다.",
+    "{prog}{i} {folder}에서 {base} 등 {ext} 파일 {count}개를 대상으로 작업했습니다.",
+    "{folder}의 {base} 등 {ext} 파일 {count}개에 {prog}의 변경이 남았습니다.",
+    "{prog}{eun} {folder}의 {base} 등 {ext} 파일 {count}개를 바꾸는 중입니다.",
+    "{folder}에서 {base} 등 {ext} 파일 {count}개를 바꾼 프로그램은 {prog}입니다.",
+    "{prog}{i} {folder}의 {base} 등 {ext} 파일 {count}개를 처리했을 가능성이 있습니다.",
+    "{folder}의 {base} 등 {ext} 파일 {count}개가 {prog}에 의해 바뀌었을 수 있습니다.",
+    "{prog}{i} {folder}에서 {base} 등 {ext} 파일 {count}개를 작업 대상으로 삼았을 수 있습니다.",
+    "{folder}의 {base} 등 {ext} 파일 {count}개가 {prog}의 영향을 받았습니다.",
+    "{prog}{eun} {folder}의 {base} 등 {ext} 파일 {count}개를 바꿨을 수 있습니다.",
+    "{folder}에서 {base} 등 {ext} 파일 {count}개를 바꾼 주체가 {prog}일 수 있습니다.",
+    "{prog}{i} {folder}의 {base} 등 {ext} 파일 {count}개를 건드렸을 수 있습니다.",
+    "{folder}의 {base} 등 {ext} 파일 {count}개가 {prog}{gwa} 관련 있어 보입니다.",
+    "{prog}{i} {folder}에서 {base} 등 {ext} 파일 {count}개를 처리한 듯합니다.",
+    "{folder}의 {base} 등 {ext} 파일 {count}개가 {prog}{gwa} 관련됐을 수 있습니다.",
+    "{prog}{eun} {folder}의 {base} 등 {ext} 파일 {count}개를 바꿨을 가능성이 있습니다.",
 )
 
 
-def _field_value(rgi: dict[str, object], field: str) -> str:
+def _field_value(rgi: dict[str, object], field: str) -> tuple[str, object] | None:
     if field.startswith("feat."):
         name = field[5:]
-        if name in FEATURE_NAMES:
-            feat = rgi["feat"]
-            assert isinstance(feat, list)
-            return f"{name}={feat[FEATURE_NAMES.index(name)]}"
-    elif field.startswith("fam.F") and field[5:].isdigit():
+        feat = rgi.get("feat")
+        if name in FEATURE_NAMES and isinstance(feat, list) and len(feat) == 40:
+            return "number", feat[FEATURE_NAMES.index(name)]
+        return None
+    if field.startswith("fam.F") and field[5:].isdigit():
         n = int(field[5:])
-        fam = rgi["fam"]
-        assert isinstance(fam, list)
-        if 1 <= n <= 9:
-            return f"F{n}={fam[n - 1]}"
-    elif field.startswith("paths[") and field.endswith("]"):
-        idx = int(field[6:-1])
-        paths = rgi["paths"]
-        assert isinstance(paths, list)
-        if 0 <= idx < len(paths):
-            return str(paths[idx])
-    elif field.startswith("suspects["):
+        fam = rgi.get("fam")
+        if isinstance(fam, list) and len(fam) == 9 and 1 <= n <= 9:
+            return "number", fam[n - 1]
+        return None
+    if field.startswith("paths[") and field.endswith("]"):
+        try:
+            idx = int(field[6:-1])
+        except ValueError:
+            return None
+        paths = rgi.get("paths")
+        if isinstance(paths, list) and 0 <= idx < len(paths):
+            return "path", paths[idx]
+        return None
+    if field.startswith("suspects["):
         rest = field[9:]
-        idx_text, _, key = rest.partition("]")
-        suspects = rgi["suspects"]
-        assert isinstance(suspects, list)
-        idx = int(idx_text)
-        if 0 <= idx < len(suspects) and isinstance(suspects[idx], dict):
-            item = suspects[idx]
-            if key.startswith(".") and key[1:] in item:
-                return str(item[key[1:]])
-    elif field.startswith("cmds[") and field.endswith("]"):
-        idx = int(field[5:-1])
-        cmds = rgi["cmds"]
-        assert isinstance(cmds, list)
-        if 0 <= idx < len(cmds):
-            return str(cmds[idx])
-    elif field.startswith("timeline["):
+        idx_text, sep, key = rest.partition("]")
+        if not sep or not key.startswith("."):
+            return None
+        try:
+            idx = int(idx_text)
+        except ValueError:
+            return None
+        suspects = rgi.get("suspects")
+        if not isinstance(suspects, list) or not 0 <= idx < len(suspects):
+            return None
+        item = suspects[idx]
+        if not isinstance(item, dict):
+            return None
+        name = key[1:]
+        if name not in item:
+            return None
+        return ("image" if name == "image" else "number"), item[name]
+    if field.startswith("cmds[") and field.endswith("]"):
+        try:
+            idx = int(field[5:-1])
+        except ValueError:
+            return None
+        cmds = rgi.get("cmds")
+        if isinstance(cmds, list) and 0 <= idx < len(cmds):
+            return "cmd", cmds[idx]
+        return None
+    if field.startswith("timeline["):
         rest = field[9:]
-        idx_text, _, key = rest.partition("]")
-        timeline = rgi["timeline"]
-        assert isinstance(timeline, list)
-        idx = int(idx_text)
-        if 0 <= idx < len(timeline) and isinstance(timeline[idx], dict):
-            item = timeline[idx]
-            if key.startswith(".") and key[1:] in item:
-                return f"{key[1:]}={item[key[1:]]}"
+        idx_text, sep, key = rest.partition("]")
+        if not sep or key not in (".dt_ms", ".level"):
+            return None
+        try:
+            idx = int(idx_text)
+        except ValueError:
+            return None
+        timeline = rgi.get("timeline")
+        if not isinstance(timeline, list) or not 0 <= idx < len(timeline):
+            return None
+        item = timeline[idx]
+        if not isinstance(item, dict) or key[1:] not in item:
+            return None
+        return "number", item[key[1:]]
     if field in ("level", "total", "caps", "test_flag"):
-        return f"{field}={rgi[field]}"
+        if field in rgi:
+            return "number", rgi[field]
+        return None
     if field in ("host", "os_code", "wall", "incident_id", "agent_id", "schema"):
-        return str(rgi[field])
-    return ""
+        if field in rgi:
+            return "text", rgi[field]
+        return None
+    return None
+
+
+def _sentence_base(rgi: dict[str, object], field: str) -> str:
+    """필드 값을 그대로 담은 한국어 한 문장."""
+    resolved = _field_value(rgi, field)
+    if resolved is None:
+        return ""
+    kind, value = resolved
+    if field.startswith("feat."):
+        name = field[5:]
+        if value == 0 and name in ZERO_SENTENCE:
+            return ZERO_SENTENCE[name]
+        template = FEATURE_SENTENCE.get(name)
+        if template is None:
+            return ""
+        return template.format(value=value)
+    if field.startswith("fam.F") and field[5:].isdigit():
+        n = int(field[5:])
+        if 1 <= n <= len(FAMILY_KO):
+            return f"{FAMILY_KO[n - 1]} 증거 점수는 {value}점입니다."
+        return ""
+    if field == "total":
+        return f"증거 점수의 합은 {value}점입니다."
+    if field == "level":
+        return f"경보 단계는 {value}단계입니다."
+    if field == "caps":
+        return f"수집 기능 값은 {value}입니다."
+    if field == "test_flag":
+        return f"시험 표시 값은 {value}입니다."
+    if field == "wall":
+        return f"사건 시각 값은 {value}입니다."
+    if field in ("host", "os_code", "incident_id", "agent_id", "schema"):
+        return f"{field} 값은 {value}입니다."
+    if kind == "path":
+        path = str(value)
+        folder, _, name = path.rpartition("\\")
+        if not name:
+            return ""
+        return f'"{name}" 파일이 "{folder}" 경로에 있습니다.'
+    if kind == "image":
+        image = str(value)
+        folder, _, name = image.rpartition("\\")
+        if not name:
+            return ""
+        return f'"{name}" 프로그램이 "{folder}" 경로에서 실행됐습니다.'
+    if kind == "cmd":
+        return f'실행된 명령은 "{value}"입니다.'
+    if kind == "number":
+        if field.startswith("suspects["):
+            label = "값"
+            if field.endswith(".pid"):
+                label = "프로세스 번호"
+            elif field.endswith(".age_s"):
+                label = "실행 시간"
+            elif field.endswith(".wr_kbps"):
+                label = "쓰기 속도"
+            elif field.endswith(".loc"):
+                label = "위치 번호"
+            return f"의심 프로그램의 {label}{josa(label, '은')} {value}입니다."
+        if field.startswith("timeline["):
+            if field.endswith(".level"):
+                return ""
+            return f"변경 시점은 {value}ms입니다."
+        return f"값은 {value}입니다."
+    return f"{field} 값은 {value}입니다."
+
+
+RANSOM_NOTE_FIRST: tuple[str, ...] = (
+    "{prog}{i} {folder}에 {base} 등 안내문 {count}개를 퍼뜨렸습니다.",
+    "{prog}{i} {folder}의 {base} 등 안내문 {count}개를 놓았습니다.",
+    "{folder}에 {prog}{i} {base} 등 안내문 {count}개를 퍼뜨린 흔적이 있습니다.",
+    "{prog}{eun} {folder}의 {base} 등 안내문 {count}개를 문서 폴더에 뿌렸습니다.",
+)
+BENIGN_NOTE_FIRST: tuple[str, ...] = (
+    "{prog}{i} {folder}에 {base} 등 안내문 {count}개를 설치했습니다.",
+    "{prog}{i} {folder}의 {base} 등 안내문 {count}개를 정상적으로 배치했습니다.",
+    "{folder}에 {prog}{i} {base} 등 안내문 {count}개를 설치한 흔적이 있습니다.",
+    "{prog}{eun} {folder}의 {base} 등 안내문 {count}개를 설명 문서로 두었습니다.",
+)
+UNCLEAR_NOTE_FIRST: tuple[str, ...] = (
+    "{prog}{i} {folder}에 {base} 등 안내문 {count}개를 둔 것으로 보입니다.",
+    "{prog}{i} {folder}의 {base} 등 안내문 {count}개를 놓았을 수 있습니다.",
+    "{folder}에 {prog}{i} {base} 등 안내문 {count}개를 둔 흔적이 있습니다.",
+    "{prog}{eun} {folder}의 {base} 등 안내문 {count}개를 배치했을 수 있습니다.",
+)
+
+
+def sentence_for_field(rgi: dict[str, object], field: str, why: str = "") -> str:
+    base = _sentence_base(rgi, field)
+    if not base:
+        return ""
+    if why:
+        return base + " " + why.strip().rstrip(".") + "."
+    return base
+
+
+def _pick_count(rgi: dict[str, object], count_field: str) -> int:
+    resolved = _field_value(rgi, count_field)
+    if resolved is not None and resolved[0] == "number":
+        value = resolved[1]
+        if isinstance(value, int) and not isinstance(value, bool):
+            return value
+    return 0
+
+
+def _pick_path_parts(rgi: dict[str, object], rng: random.Random, index: int | None = None) -> tuple[str, str, str]:
+    paths = rgi.get("paths")
+    if isinstance(paths, list) and paths:
+        if index is not None and 0 <= index < len(paths):
+            path = str(paths[index])
+        else:
+            path = str(paths[rng.randrange(len(paths))])
+        folder, _, name = path.rpartition("\\")
+        stem, dot, ext = name.rpartition(".")
+        if not dot:
+            stem, ext = name, ""
+        return folder, stem, ext
+    return "작업 폴더", "파일", ""
 
 
 def _summary(
     rng: random.Random,
+    rgi: dict[str, object],
     verdict: str,
-    prog: str,
     hypothesis: str,
-    index: int | None = None,
+    relation_clause: str,
+    counter_clause: str,
+    ask_clause: str,
+    index: int | None,
+    count_field: str,
+    summary_path: int | None,
 ) -> str:
-    if verdict == "ransom_likely":
+    if count_field == "feat.note_dirs_600":
+        if verdict == "ransom_likely":
+            templates = RANSOM_NOTE_FIRST
+        elif verdict == "benign_likely":
+            templates = BENIGN_NOTE_FIRST
+        else:
+            templates = UNCLEAR_NOTE_FIRST
+    elif verdict == "ransom_likely":
         templates = RANSOM_SUMMARY
     elif verdict == "benign_likely":
         templates = BENIGN_SUMMARY
     else:
         templates = UNCLEAR_SUMMARY
+    suspects = rgi.get("suspects")
+    if not suspects and count_field != "feat.note_dirs_600":
+        templates = NO_PROGRAM_SUMMARY
     template = templates[index % len(templates)] if index is not None else rng.choice(templates)
+    prog = "해당 프로그램"
+    if isinstance(suspects, list) and suspects and isinstance(suspects[0], dict):
+        image = str(suspects[0].get("image", ""))
+        if image:
+            prog = basename(image)
+    folder, base, ext = _pick_path_parts(rgi, rng, summary_path)
+    count = _pick_count(rgi, count_field)
     values = {
-        "prog": prog,
-        "hyp": HYP_KO.get(hypothesis, "작업"),
+        "prog": f'"{prog}"',
+        "folder": f'"{folder}"',
+        "base": f'"{base}"',
+        "ext": f'"{ext}"',
+        "count": str(count),
         "i": josa(prog, "이"),
         "eun": josa(prog, "은"),
         "eul": josa(prog, "을"),
         "gwa": josa(prog, "과"),
         "ro": josa(prog, "로"),
     }
-    return template.format_map(values)
+    first = template.format_map(values)
+    if count == 0:
+        first = first.replace("0개", "몇 개")
+    sentences = [first]
+    if relation_clause:
+        sentences.append(relation_clause)
+    if verdict == "unclear":
+        if ask_clause:
+            sentences.append(ask_clause)
+    elif counter_clause:
+        sentences.append(counter_clause)
+    return " ".join(sentences)[:400]
 
 
 def _steps(rng: random.Random, verdict: str, level: int) -> list[int]:
@@ -200,43 +477,52 @@ def build_gold(
     default_hypothesis = "none" if verdict == "ransom_likely" else "other"
     hypothesis = str(truth.get("hypothesis", default_hypothesis))
     level = int(rgi["level"])  # type: ignore[arg-type]
-    raw_fields = truth.get("evidence", [])
-    fields = [str(x) for x in raw_fields] if isinstance(raw_fields, list) else []
+    deciding_raw = truth.get("deciding", [])
+    supporting_raw = truth.get("supporting", [])
+    deciding = [str(x) for x in deciding_raw] if isinstance(deciding_raw, list) else []
+    supporting = [str(x) for x in supporting_raw] if isinstance(supporting_raw, list) else []
+    why_raw = truth.get("deciding_why", [])
+    deciding_why = [str(x) for x in why_raw] if isinstance(why_raw, list) else []
+    fields = deciding + supporting[:3]
     evidence: list[dict[str, str]] = []
     seen: set[str] = set()
-    for field in fields:
-        text = _field_value(rgi, field)
-        if not text or field in seen:
+    for index, field in enumerate(fields):
+        if field in seen:
+            continue
+        why = deciding_why[index] if index < len(deciding) and index < len(deciding_why) else ""
+        if any(why and why.rstrip(".") in item["text"] for item in evidence):
+            why = ""  # 같은 까닭을 되풀이하지 않는다
+        text = sentence_for_field(rgi, field, why)
+        if not text:
             continue
         seen.add(field)
         evidence.append({"field": field, "text": text})
         if len(evidence) == 5:
             break
-    for fallback in ("feat.mod_doc_60", "feat.create_60", "fam.F1", "paths[0]"):
+    for fallback in ("feat.mod_doc_60", "feat.create_60", "suspects[0].image", "paths[0]"):
         if len(evidence) >= 2:
             break
         if fallback in seen:
             continue
-        text = _field_value(rgi, fallback)
+        text = sentence_for_field(rgi, fallback)
         if text:
             evidence.append({"field": fallback, "text": text})
             seen.add(fallback)
-    suspects = rgi.get("suspects")
-    prog = "해당 프로그램"
-    if isinstance(suspects, list) and suspects and isinstance(suspects[0], dict):
-        image = str(suspects[0].get("image", ""))
-        if image:
-            prog = basename(image)
     summary_index = truth.get("summary_index")
+    count_field = str(truth.get("count_field", "feat.mod_doc_60"))
+    summary_path_raw = truth.get("summary_path")
     summary = _summary(
         rng,
+        rgi,
         verdict,
-        prog,
         hypothesis,
+        str(truth.get("relation_clause", "")),
+        str(truth.get("counter_clause", "")),
+        str(truth.get("ask_clause", "")),
         int(summary_index) if isinstance(summary_index, int) else None,
+        count_field,
+        int(summary_path_raw) if isinstance(summary_path_raw, int) else None,
     )
-    if len(summary) > 400:
-        summary = summary[:400]
     confidence = int(truth.get("confidence", 50))  # type: ignore[arg-type]
     return {
         "schema": "RGA1",
