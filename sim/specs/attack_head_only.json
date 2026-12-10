@@ -1,0 +1,70 @@
+{
+ "family": "head_only",
+ "label": 1,
+ "files": [
+  20,
+  400
+ ],
+ "dirs": [
+  1,
+  8
+ ],
+ "rate": [
+  1,
+  50
+ ],
+ "ext_mix": {
+  "docx": 30,
+  "xlsx": 20,
+  "hwp": 10,
+  "pdf": 15,
+  "jpg": 10,
+  "png": 8,
+  "txt": 5,
+  "csv": 2
+ },
+ "actors": [
+  {
+   "kind": "encrypt",
+   "start_ms": [
+    0,
+    2000
+   ],
+   "params": {
+    "mode": "head",
+    "bytes": [
+     512,
+     8192
+    ],
+    "order": "walk",
+    "rename": "none",
+    "note": "none"
+   }
+  }
+ ],
+ "background": {
+  "user_edits": [
+   0,
+   2
+  ],
+  "duration_ms": [
+   10000,
+   90000
+  ]
+ },
+ "proc": {
+  "age_s": [
+   0,
+   86400
+  ],
+  "signed": [
+   0,
+   1
+  ],
+  "loc": [
+   0,
+   6
+  ]
+ },
+ "_comment": "머리만 바꿔 매직은 망가지지만 엔트로피 변화가 작을 수 있다."
+}

@@ -1,0 +1,81 @@
+{
+ "family": "llm_organize",
+ "label": 0,
+ "files": [
+  20,
+  500
+ ],
+ "dirs": [
+  1,
+  8
+ ],
+ "rate": [
+  0.5,
+  20
+ ],
+ "ext_mix": {
+  "docx": 30,
+  "xlsx": 20,
+  "hwp": 10,
+  "pdf": 15,
+  "jpg": 10,
+  "png": 8,
+  "txt": 5,
+  "csv": 2
+ },
+ "actors": [
+  {
+   "kind": "llm",
+   "start_ms": [
+    0,
+    500
+   ],
+   "params": {
+    "local": true,
+    "count": [
+     1,
+     4
+    ],
+    "loc": [
+     3
+    ],
+    "script_host": true
+   }
+  },
+  {
+   "kind": "rename",
+   "start_ms": [
+    500,
+    3000
+   ],
+   "params": {
+    "images_only": false
+   }
+  }
+ ],
+ "background": {
+  "user_edits": [
+   0,
+   3
+  ],
+  "duration_ms": [
+   30000,
+   180000
+  ]
+ },
+ "proc": {
+  "age_s": [
+   0,
+   86400
+  ],
+  "signed": [
+   0,
+   1
+  ],
+  "loc": [
+   0,
+   6
+  ]
+ },
+ "_comment": "로컬 LLM 으로 파일을 정리하는 정상 작업도 있다."
+}

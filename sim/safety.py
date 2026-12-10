@@ -10,6 +10,7 @@ MANIFEST_NAME = ".rg-manifest.json"
 JOURNAL_NAME = ".rg-journal.jsonl"
 MARKER_SIZE = 32
 MIN_DEPTH = 3
+REGISTRY_VERSION = 1
 
 _HOME_DIRS = (
     "Documents",
@@ -333,6 +334,17 @@ def remove_dir(root, rel):
     os.rmdir(target)
 
 
+def rename_no_replace(root, src_rel, dst_rel):
+    """대상이 없을 때만 이름을 바꾼다."""
+    src = resolve_inside(root, src_rel)
+    dst = resolve_inside(root, dst_rel)
+    # 자리를 미리 만들어 두지 않는다. 감시 쪽에 실제와 다른 '만들기' 신호가 하나 더 보이기 때문이다.
+    # 윈도의 os.rename 은 대상이 있으면 스스로 실패한다.
+    if os.path.lexists(dst):
+        raise SafetyError("이름을 바꿀 대상이 이미 있습니다: %s" % (dst_rel,))
+    os.rename(src, dst)
+
+
 def sha256_bytes(data):
     return hashlib.sha256(data).hexdigest()
 
@@ -382,28 +394,234 @@ def validate_entry(entry):
         raise SafetyError("목록 열쇠가 잘못되었습니다")
 
 
-def load_manifest(root):
-    """표식과 목록이 서로 맞을 때만 목록을 돌려준다."""
+def registry_path():
+    env = os.environ.get("RG_SIM_REGISTRY")
+    if env:
+        return os.path.abspath(os.path.expanduser(env))
+    if os.name == "nt":
+        base = os.environ.get("LOCALAPPDATA")
+        if not base:
+            base = os.path.join(os.path.expanduser("~"), "AppData", "Local")
+    else:
+        base = os.environ.get("XDG_CACHE_HOME")
+        if not base:
+            base = os.path.join(os.path.expanduser("~"), ".cache")
+    return os.path.join(base, "rg-sim", "registry.json")
+
+
+def _registry_key(path):
+    return normcase_real(path)
+
+
+def ensure_registry_outside(root):
+    root_real = normcase_real(root)
+    reg_real = normcase_real(registry_path())
+    if _within(root_real, reg_real):
+        raise SafetyError("등록부는 모래상자 밖에 있어야 합니다")
+
+
+def read_registry():
+    path = registry_path()
+    try:
+        with open(path, "rb") as f:
+            raw = f.read()
+    except FileNotFoundError:
+        return {"version": REGISTRY_VERSION, "sandboxes": {}}
+    except OSError as exc:
+        raise SafetyError("등록부를 읽을 수 없습니다: %s" % (exc,))
+    try:
+        data = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, ValueError) as exc:
+        raise SafetyError("등록부 JSON 이 잘못되었습니다: %s" % (exc,))
+    if not isinstance(data, dict) or not isinstance(data.get("sandboxes"), dict):
+        raise SafetyError("등록부 모양이 잘못되었습니다")
+    return data
+
+
+def _write_registry(data):
+    path = registry_path()
+    parent = os.path.dirname(path)
+    if parent:
+        os.makedirs(parent, exist_ok=True)
+    payload = json.dumps(data, ensure_ascii=False, sort_keys=True).encode("utf-8") + b"\n"
+    tmp = None
+    for serial in range(1, 1000):
+        candidate = "%s.tmp-%d-%d" % (path, os.getpid(), serial)
+        if os.path.lexists(candidate):
+            continue
+        tmp = candidate
+        break
+    if tmp is None:
+        raise SafetyError("등록부 임시 파일을 만들 수 없습니다")
+    try:
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0), 0o600)
+        with os.fdopen(fd, "wb") as f:
+            f.write(payload)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, path)
+    finally:
+        try:
+            if tmp is not None and os.path.lexists(tmp):
+                os.remove(tmp)
+        except OSError:
+            pass
+
+
+def preflight_registry(root):
+    """모래상자를 만들기 전에 등록부를 읽고 쓸 수 있는지 본다."""
+    ensure_registry_outside(root)
+    read_registry()
+    path = registry_path()
+    parent = os.path.dirname(path)
+    if parent:
+        os.makedirs(parent, exist_ok=True)
+    if os.path.isdir(path):
+        raise SafetyError("등록부 경로가 폴더입니다: %s" % (path,))
+    probe = None
+    for serial in range(1, 1000):
+        candidate = "%s.probe-%d-%d" % (path, os.getpid(), serial)
+        if os.path.lexists(candidate):
+            continue
+        probe = candidate
+        break
+    if probe is None:
+        raise SafetyError("등록부를 쓸 수 없습니다")
+    try:
+        fd = os.open(probe, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0), 0o600)
+        os.close(fd)
+    finally:
+        try:
+            if probe is not None and os.path.lexists(probe):
+                os.remove(probe)
+        except OSError:
+            pass
+
+
+def register_sandbox(root, marker, manifest_bytes):
+    canonical = _registry_key(root)
+    ensure_registry_outside(canonical)
+    st = os.stat(canonical)
+    try:
+        manifest = json.loads(manifest_bytes.decode("utf-8"))
+        paths = [item["path"] for item in manifest["files"]]
+        raw_dirs = manifest.get("dirs", [])
+        if not isinstance(raw_dirs, list):
+            raise ValueError("dirs")
+        dirs = list(raw_dirs)
+    except (UnicodeDecodeError, ValueError, KeyError, TypeError):
+        raise SafetyError("등록부에 적을 목록이 잘못되었습니다")
+    real_path = os.path.realpath(root)
+    data = read_registry()
+    for old_key in list(data["sandboxes"]):
+        old_entry = data["sandboxes"][old_key]
+        if not isinstance(old_entry, dict):
+            continue
+        old_path = old_entry.get("path")
+        if isinstance(old_path, str) and _registry_key(old_path) == canonical:
+            del data["sandboxes"][old_key]
+    data["sandboxes"][real_path] = {
+        "path": real_path,
+        "realpath": real_path,
+        "marker": marker.hex(),
+        "dev": int(st.st_dev),
+        "ino": int(st.st_ino),
+        "st_dev": int(st.st_dev),
+        "st_ino": int(st.st_ino),
+        "manifest_sha256": sha256_bytes(manifest_bytes),
+        "paths": paths,
+        "dirs": dirs,
+    }
+    _write_registry(data)
+
+
+def check_registry(root, manifest_bytes):
+    canonical = _registry_key(root)
+    ensure_registry_outside(canonical)
+    data = read_registry()
+    entry = data["sandboxes"].get(canonical)
+    if not isinstance(entry, dict):
+        for candidate in data["sandboxes"].values():
+            if not isinstance(candidate, dict):
+                continue
+            candidate_path = candidate.get("path")
+            if isinstance(candidate_path, str) and _registry_key(candidate_path) == canonical:
+                entry = candidate
+                break
+    if not isinstance(entry, dict):
+        raise SafetyError("등록부에 없는 모래상자입니다: %s" % (root,))
+    stored_path = entry.get("path")
+    dev = entry.get("dev")
+    ino = entry.get("ino")
+    if not isinstance(stored_path, str) or not isinstance(dev, int) or not isinstance(ino, int):
+        raise SafetyError("등록부 항목이 잘못되었습니다")
+    try:
+        same_path = _registry_key(stored_path) == canonical
+        st = os.stat(canonical)
+    except OSError:
+        raise SafetyError("등록부 항목이 잘못되었습니다")
+    same_dev = dev == int(st.st_dev)
+    same_ino = ino == int(st.st_ino)
+    if not same_path or not same_dev or not same_ino:
+        raise SafetyError("등록부의 경로·장치·아이노드가 맞지 않습니다")
+    if entry.get("manifest_sha256") != sha256_bytes(manifest_bytes):
+        raise SafetyError("등록부의 목록 해시가 맞지 않습니다")
+    return entry
+
+
+def load_manifest(root, require_registry=True):
+    """표식·목록이 맞고, 필요하면 등록부까지 맞을 때만 목록을 돌려준다."""
     canonical = validate_sandbox_root(root)
     try:
         raw = read_bytes(canonical, MANIFEST_NAME)
     except (OSError, SafetyError) as exc:
         raise SafetyError("목록이 없습니다: %s" % (exc,))
+    marker = read_marker(canonical)
+    entry = None
+    if require_registry:
+        entry = check_registry(canonical, raw)
+        if entry.get("marker") != marker.hex():
+            raise SafetyError("등록부의 표식이 맞지 않습니다")
     try:
         manifest = json.loads(raw.decode("utf-8"))
     except (UnicodeDecodeError, ValueError) as exc:
         raise SafetyError("목록 JSON 이 잘못되었습니다: %s" % (exc,))
     if not isinstance(manifest, dict) or not isinstance(manifest.get("files"), list):
         raise SafetyError("목록 모양이 잘못되었습니다")
-    marker = read_marker(canonical)
+    decoys = manifest.get("decoys", [])
+    if not isinstance(decoys, list) or any(not isinstance(path, str) for path in decoys):
+        raise SafetyError("목록의 미끼 항목이 잘못되었습니다")
+    dirs = manifest.get("dirs", [])
+    if not isinstance(dirs, list) or any(not isinstance(path, str) for path in dirs):
+        raise SafetyError("목록의 폴더 항목이 잘못되었습니다")
+    for rel in dirs:
+        if not valid_rel(rel):
+            raise SafetyError("목록에 안전하지 않은 폴더가 있습니다")
+    seed = manifest.get("seed")
+    if seed is not None:
+        if not isinstance(seed, int) or isinstance(seed, bool):
+            raise SafetyError("목록의 seed 가 잘못되었습니다")
+        if seed < -(1 << 63) or seed >= (1 << 63):
+            raise SafetyError("목록의 seed 범위를 벗어났습니다")
     if manifest.get("marker") != marker.hex():
         raise SafetyError("표식과 목록이 서로 맞지 않습니다")
     seen = set()
-    for entry in manifest["files"]:
-        validate_entry(entry)
-        if entry["path"] in seen:
-            raise SafetyError("목록에 같은 경로가 두 번 있습니다: %s" % (entry["path"],))
-        seen.add(entry["path"])
+    for item in manifest["files"]:
+        validate_entry(item)
+        if item["path"] in seen:
+            raise SafetyError("목록에 같은 경로가 두 번 있습니다: %s" % (item["path"],))
+        seen.add(item["path"])
+    if entry is not None:
+        registered_paths = entry.get("paths")
+        if not isinstance(registered_paths, list) or any(
+            not isinstance(path, str) for path in registered_paths
+        ):
+            raise SafetyError("등록부의 목록 경로가 잘못되었습니다")
+        if len(registered_paths) != len(seen) or set(registered_paths) != seen:
+            raise SafetyError("등록부에 없는 목록 항목이 있습니다")
+        registered_dirs = entry.get("dirs")
+        if not isinstance(registered_dirs, list) or registered_dirs != dirs:
+            raise SafetyError("등록부에 없는 폴더 항목이 있습니다")
     return canonical, manifest
 
 
@@ -448,7 +666,9 @@ def write_marker(root, marker):
 
 def write_manifest(root, manifest):
     data = json.dumps(manifest, ensure_ascii=False, indent=1, sort_keys=True).encode("utf-8")
-    write_new(root, MANIFEST_NAME, data + b"\n")
+    payload = data + b"\n"
+    write_new(root, MANIFEST_NAME, payload)
+    return payload
 
 
 def fnv1a32(data):

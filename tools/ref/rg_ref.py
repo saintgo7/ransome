@@ -796,10 +796,11 @@ def score_families(feat: Sequence[int], have_model: int,
         f4 = max(f4, 40)
     elif feat[19] >= 5:
         f4 = max(f4, 25)
-    if feat[20] >= 20:
-        f4 = max(f4, 40)
-    elif feat[20] >= 5:
-        f4 = max(f4, 25)
+    if feat[15] >= 5:  # 헌 문서가 함께 바뀔 때만
+        if feat[20] >= 20:
+            f4 = max(f4, 40)
+        elif feat[20] >= 5:
+            f4 = max(f4, 25)
     if feat[21] >= 5:
         f4 = max(f4, 30)
     if feat[22] >= 5:

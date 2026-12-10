@@ -1,0 +1,74 @@
+{
+ "family": "sync",
+ "label": 0,
+ "files": [
+  10,
+  400
+ ],
+ "dirs": [
+  1,
+  8
+ ],
+ "rate": [
+  1,
+  60
+ ],
+ "ext_mix": {
+  "docx": 30,
+  "xlsx": 20,
+  "hwp": 10,
+  "pdf": 15,
+  "jpg": 10,
+  "png": 8,
+  "txt": 5,
+  "csv": 2
+ },
+ "actors": [
+  {
+   "kind": "sync",
+   "start_ms": [
+    0,
+    2000
+   ],
+   "params": {
+    "count": [
+     10,
+     300
+    ],
+    "threads": [
+     1,
+     8
+    ]
+   }
+  }
+ ],
+ "background": {
+  "user_edits": [
+   0,
+   3
+  ],
+  "browser_downloads": [
+   0,
+   2
+  ],
+  "duration_ms": [
+   20000,
+   160000
+  ]
+ },
+ "proc": {
+  "age_s": [
+   0,
+   86400
+  ],
+  "signed": [
+   0,
+   1
+  ],
+  "loc": [
+   0,
+   6
+  ]
+ },
+ "_comment": "동기화는 임시 파일을 만든 뒤 이름 바꾼다."
+}

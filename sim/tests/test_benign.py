@@ -4,6 +4,7 @@ import json
 import os
 import tempfile
 import unittest
+from unittest import mock
 import zipfile
 from pathlib import Path
 
@@ -14,9 +15,14 @@ class BenignTests(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
         self.tmp = Path(self._tmp.name)
+        self._env = mock.patch.dict(
+            os.environ, {"RG_SIM_REGISTRY": str(self.tmp / "registry.json")}
+        )
+        self._env.start()
         self._box_serial = 0
 
     def tearDown(self):
+        self._env.stop()
         self._tmp.cleanup()
 
     def make_box(self, files=24, dirs=3, seed=2):
@@ -80,7 +86,7 @@ class BenignTests(unittest.TestCase):
         self.assertEqual(ransim.restore_sandbox(str(box)), 0)
         self.assertEqual(self.verify_quiet(box), 0)
 
-    def test_bulk_delete_refuses_foreign_file_in_copy(self):
+    def test_bulk_delete_keeps_foreign_file_in_copy(self):
         box = self.make_box()
         self.assertEqual(benign.run_benign(str(box), "copy_tree"), 0)
         task = self.latest_task(box, "copy_tree")
@@ -89,8 +95,8 @@ class BenignTests(unittest.TestCase):
         dest = box / Path(*task["dest"].split("/"))
         foreign = dest / "사용자 파일.txt"
         foreign.write_bytes(b"DO NOT DELETE")
-        with self.assertRaises(safety.SafetyError):
-            benign.run_benign(str(box), "bulk_delete")
+        self.assertEqual(benign.run_benign(str(box), "bulk_delete"), 0)
+        self.assertEqual([p for p in dest.rglob("*") if p.is_file()], [foreign])
         self.assertEqual(foreign.read_bytes(), b"DO NOT DELETE")
         self.assertEqual(ransim.restore_sandbox(str(box)), 0)
         self.assertEqual(foreign.read_bytes(), b"DO NOT DELETE")
@@ -128,6 +134,62 @@ class BenignTests(unittest.TestCase):
         for entry in manifest["files"]:
             path = box / Path(*entry["path"].split("/"))
             self.assertEqual(safety.sha256_bytes(path.read_bytes()), before[entry["path"]])
+
+    def test_benign_requires_registry(self):
+        box = self.make_box()
+        os.remove(os.environ["RG_SIM_REGISTRY"])
+        with self.assertRaises(safety.SafetyError):
+            benign.run_benign(str(box), "zip_make")
+        self.assertFalse((box / "문서 모음.zip").exists())
+
+    def test_zip_and_copy_do_not_overwrite_existing_paths(self):
+        box = self.make_box()
+        foreign_zip = box / "문서 모음.zip"
+        foreign_zip.write_bytes(b"USER ZIP")
+        foreign_dir = box / "문서 복사본"
+        foreign_dir.mkdir()
+        foreign_file = foreign_dir / "user.txt"
+        foreign_file.write_bytes(b"USER FILE")
+        self.assertEqual(benign.run_benign(str(box), "zip_make"), 0)
+        self.assertEqual(foreign_zip.read_bytes(), b"USER ZIP")
+        self.assertTrue((box / "문서 모음 (2).zip").exists())
+        self.assertEqual(benign.run_benign(str(box), "copy_tree"), 0)
+        self.assertEqual(foreign_file.read_bytes(), b"USER FILE")
+        self.assertTrue((box / "문서 복사본 (2)").is_dir())
+        self.assertEqual(ransim.restore_sandbox(str(box)), 0)
+        self.assertEqual(foreign_zip.read_bytes(), b"USER ZIP")
+        self.assertEqual(foreign_file.read_bytes(), b"USER FILE")
+        self.assertFalse((box / "문서 모음 (2).zip").exists())
+        self.assertFalse((box / "문서 복사본 (2)").exists())
+
+    def test_journal_marks_created_paths(self):
+        box = self.make_box()
+        self.assertEqual(benign.run_benign(str(box), "zip_make"), 0)
+        records = ransim.read_journal(str(box))
+        created = {
+            record.get("path")
+            for record in records
+            if record.get("op") == "created"
+        }
+        self.assertIn("문서 모음.zip", created)
+        self.assertEqual(ransim.restore_sandbox(str(box)), 0)
+
+
+    def test_bulk_delete_keeps_replaced_copy_file(self):
+        box = self.make_box()
+        self.assertEqual(benign.run_benign(str(box), "copy_tree"), 0)
+        task = self.latest_task(box, "copy_tree")
+        if task is None:
+            self.fail("copy_tree 기록이 없습니다")
+        victim_rel = task["files"][0]
+        victim = box / Path(*victim_rel.split("/"))
+        victim.write_bytes(b"USER REPLACEMENT")
+        self.assertEqual(benign.run_benign(str(box), "bulk_delete"), 0)
+        self.assertEqual(victim.read_bytes(), b"USER REPLACEMENT")
+        self.assertEqual(ransim.restore_sandbox(str(box)), 0)
+        self.assertEqual(victim.read_bytes(), b"USER REPLACEMENT")
+        self.assertEqual(self.verify_quiet(box), 0)
+
 
 
 if __name__ == "__main__":
