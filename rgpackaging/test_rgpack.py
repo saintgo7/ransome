@@ -150,7 +150,7 @@ def _verify_signature(manifest: Path, sig: Path, public_hex: str, folder: Path) 
 def test_build_layout_and_templates(bundle: Bundle, key_info: KeyInfo) -> None:
     root = bundle.root
     expected = [
-        "rgagent.exe", "rg.ini", "START.bat", "CHECK.bat", "INSTALL.bat", "UNINSTALL.bat", "MANIFEST.txt", "MANIFEST.sig",
+        "rgagent.exe", "rg.ini", "START.bat", "CHECK.bat", "INSTALL.bat", "UNINSTALL.bat", "LICENSES.txt", "MANIFEST.txt", "MANIFEST.sig",
         "guide/guide.html", "guide/print.html", "README.txt",
     ]
     for rel in expected:
@@ -442,7 +442,7 @@ def test_iso_contents(bundle: Bundle) -> None:
     assert result.returncode == 0
     for rel in (
         "./RANSOME/rgagent.exe", "./RANSOME/rg.ini", "./RANSOME/START.bat", "./RANSOME/CHECK.bat",
-        "./RANSOME/INSTALL.bat", "./RANSOME/UNINSTALL.bat",
+        "./RANSOME/INSTALL.bat", "./RANSOME/UNINSTALL.bat", "./RANSOME/LICENSES.txt",
         "./RANSOME/guide/guide.html", "./RANSOME/guide/print.html",
         "./RANSOME/README.txt", "./autorun.inf/KEEP.TXT",
     ):
