@@ -67,9 +67,6 @@ fn report(
         if let Some(slot) = feat.get_mut(21) {
             *slot = 5;
         }
-        if let Some(slot) = feat.get_mut(30) {
-            *slot = 1;
-        }
     } else if fam == [30, 45, 0, 0, 0, 0, 0, 0, 0] {
         if let Some(slot) = feat.get_mut(11) {
             *slot = 3;
