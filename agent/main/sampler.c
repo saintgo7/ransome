@@ -175,7 +175,7 @@ static int do_sample(rg_host *h, int root, int fat, const char *path, rg_event *
   CloseHandle(f);
   h->sample_n++;
   e->flags |= RG_F_SAMPLED;
-  recent_add(h, e, now);
+  if (e->kind != RG_EV_RENAME) recent_add(h, e, now); /* 이름부터 바꾸고 곧바로 내용을 바꾸는 파일을 놓치지 않는다 */
 
   rg_path_info(path, &pi);
   if (e->flags & RG_F_DOUBLE_EXT) {
@@ -277,7 +277,7 @@ static int sampler_emit_now2(rg_host *h, int root, const char *path_fields, cons
           old_created && (!created || old_created < created)) created = old_created;
       if (rg_preexist(h, created, fat, now_sec, initial)) e.flags |= RG_F_PREEXIST;
     }
-    if (allow_sample && attrs_ok && e.size > 0 &&
+    if (allow_sample && attrs_ok && e.size > 0 && !(e.flags & RG_F_EXCLUDED) &&
         !(fad.dwFileAttributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT |
                                   RG_FILE_ATTRIBUTE_OFFLINE_ | RG_FILE_ATTRIBUTE_RECALL_))) {
       int r = do_sample(h, root, fat, path_fields, &e, smp_nt, e.size, now);
@@ -312,11 +312,7 @@ void sampler_flush_path(rg_host *h, const char *path_u8, uint32_t now) {
       int rt = p->root;
       int no_sample = p->no_sample;
       p->used = 0;
-      if (len < RG_PENDING_PATH) {
-        (void)sampler_emit_now(h, rt, path_u8, NULL, kind, src, now, !no_sample, 0);
-      } else {
-        emit_simple(h, rt, path_u8, kind, src, now);
-      }
+      (void)sampler_emit_now(h, rt, path_u8, NULL, kind, src, now, !no_sample, 0);
       return;
     }
   }
@@ -349,8 +345,8 @@ void sampler_submit(rg_host *h, int root, const char *path_u8, int kind, int src
   uint32_t len = (uint32_t)strlen(path_u8);
   uint32_t key;
   int i, freei = -1;
-  if (len >= RG_PENDING_PATH) {
-    emit_simple(h, root, path_u8, kind, src, now);
+  if (len >= RG_PENDING_PATH) { /* 아주 긴 경로는 기다리지 않고 바로 본다 */
+    (void)sampler_emit_now(h, root, path_u8, NULL, kind, src, now, 1, 0);
     return;
   }
   key = rg_hash_path(path_u8, len);

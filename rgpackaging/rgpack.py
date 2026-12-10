@@ -235,8 +235,10 @@ def _build_tree(args: argparse.Namespace, work: Path, version: int, kind: str, p
     if not agent.is_file():
         raise PackError(f"에이전트가 없습니다 {agent}")
     _copy(agent, ransome / "rgagent.exe")
-    for name in ("rg.ini", "START.bat", "CHECK.bat", "README.txt"):
+    for name in ("rg.ini", "START.bat", "CHECK.bat", "INSTALL.bat", "UNINSTALL.bat", "README.txt"):
         _copy(TEMPLATE_DIR / name, ransome / name)
+    notice = (TEMPLATE_DIR.parents[1] / "third_party" / "NOTICE-agent.txt").read_text(encoding="utf-8")
+    (ransome / "LICENSES.txt").write_bytes(b"\xef\xbb\xbf" + notice.replace("\n", "\r\n").encode("utf-8"))
     guide_src = Path(args.guide) if args.guide is not None else TEMPLATE_DIR / "guide.html"
     print_src = Path(args.print_page) if args.print_page is not None else TEMPLATE_DIR / "print.html"
     if not guide_src.is_file():

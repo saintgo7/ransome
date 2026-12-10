@@ -9,14 +9,16 @@
 #define AFTER_MS 30000u  /* [아니요] 뒤 안내를 두는 시간 */
 #define CLICK_GUARD_MS 500u /* 막 뜬 화면에 잘못 들어온 누름을 버린다 */
 #define KEY_GUARD_MS 1000u  /* 글을 치던 중이면 이만큼 조용해진 뒤에야 Enter 를 받는다 */
+#define AWAY_MS 30000u      /* 이만큼 입력이 없었으면 아무도 없는 것으로 보고, 첫 입력은 화면을 깨우는 것으로만 받는다 */
 
 static struct {
   rg_host *h;
   HWND wnd;
   int mode, dpi, scale;
   int level, shown;          /* 방금 단계, 화면이 보여 주는 단계 */
-  uint32_t id, acked;
-  int pressed, focus, down, shift, deliberate, beeps;
+  uint32_t id, acked, drawn; /* drawn 은 화면에 있는 사건. 조용해져 사건이 지워져도 그 내용을 그대로 둔다 */
+  int pressed, sure, away, focus, down, shift, deliberate, beeps, keep_on;
+  LPARAM at;                 /* 자리를 비웠을 때 마우스가 있던 곳. -1 이면 아직 모름 */
   DWORD since, refreshed, last_key;
   rg_ui_view view;
   rg_ui_rects rects;
@@ -27,8 +29,9 @@ static void utf8(const wchar_t *s, char *out, int cap) {
 }
 
 static void make_qr(const rg_cfg *c, const rg_incident *inc, int level, rg_ui_view *v) {
-  static const short ACT[3][3] = {
-    { RGS_QR_S1_STOP, RGS_QR_S2_UNPLUG, RGS_QR_S3_CALL }, { RGS_QR_A1_UNPLUG, RGS_QR_S1_STOP, RGS_QR_S3_CALL }, { RGS_QR_A1_UNPLUG, RGS_QR_A2_CALL, RGS_QR_A3_HANDS }
+  static const short ACT[4][3] = {
+    { RGS_QR_S1_STOP, RGS_QR_S2_UNPLUG, RGS_QR_S3_CALL }, { RGS_QR_A1_UNPLUG, RGS_QR_S1_STOP, RGS_QR_S3_CALL }, { RGS_QR_A1_UNPLUG, RGS_QR_A2_CALL, RGS_QR_A3_HANDS },
+    { RGS_QR_L1_KEEP, RGS_QR_A1_UNPLUG, RGS_QR_A2_CALL }
   };
   char pc[256], contact[256], act[3][128];
   static uint8_t tmp[qrcodegen_BUFFER_LEN_FOR_VERSION(RG_UI_QR_MAXVER)];
@@ -44,7 +47,7 @@ static void make_qr(const rg_cfg *c, const rg_incident *inc, int level, rg_ui_vi
   in.files = inc->files_est; in.id = inc->id; in.fam = inc->fam;
   in.pc = pc; in.contact = contact;
   for (int i = 0; i < 3; i++) {
-    utf8(rg_str(ACT[!v->stop ? 2 : v->unplug_first ? 1 : 0][i], v->lang_en), act[i], sizeof act[i]);
+    utf8(rg_str(ACT[v->ask == ASK_LOCK ? 3 : !v->stop ? 2 : v->unplug_first ? 1 : 0][i], v->lang_en), act[i], sizeof act[i]);
     act[i][0] = (char)('1' + i); /* 뽑기가 먼저면 같은 문구의 번호만 바뀐다 */
     in.act[i] = act[i];
   }
@@ -59,10 +62,12 @@ void rg_ui_make_view(const rg_cfg *c, const rg_incident *inc, int level, int pre
   memset(v, 0, sizeof *v);
   v->level = level;
   v->lang_en = c->lang_en;
-  v->stop = !c->no_poweroff && c->stop_action != 2;
+  v->stop = !c->no_poweroff && c->stop_action != 2 && !inc->keep_on;
+  v->ask = inc->keep_on ? ASK_LOCK : inc->fam[4] && !inc->files_est && !(inc->fam[0] | inc->fam[1] | inc->fam[2] | inc->fam[3]) ? ASK_CMD : ASK_FILES;
   v->unplug_first = c->unplug_first;
   v->pressed = pressed;
-  if (inc->files_est > 0) wsprintfW(v->why, rg_str(v->stop ? RGS_WHY_FMT : RGS_WHY_KEEPON_FMT, c->lang_en), inc->files_est);
+  if (v->ask == ASK_LOCK) lstrcpynW(v->why, rg_str(RGS_WHY_LOCK, c->lang_en), (int)(sizeof v->why / sizeof v->why[0]));
+  else if (inc->files_est > 0) wsprintfW(v->why, rg_str(v->stop ? RGS_WHY_FMT : RGS_WHY_KEEPON_FMT, c->lang_en), inc->files_est);
   else lstrcpynW(v->why, rg_str(v->stop ? RGS_WHY_ZERO : RGS_WHY_ZERO_KEEPON, c->lang_en), (int)(sizeof v->why / sizeof v->why[0]));
   lstrcpynW(phone, c->contact_phone, 32);
   for (wchar_t *p = phone; *p; p++) if (*p == L' ') *p = 0xA0; /* 전화번호가 두 줄로 나뉘지 않게 */
@@ -123,14 +128,18 @@ static void hide(void) {
 }
 
 static void show(int mode) {
+  LASTINPUTINFO li = { sizeof li, 0 };
   RECT r;
   HWND old = g.wnd;
   g.scale = MulDiv(g.dpi, 100, 96);
   r = place(mode, GetForegroundWindow());
   g.mode = mode;
   g.down = g.shift = g.deliberate = 0;
-  g.focus = mode == VIEW_FULL && g.view.stop && !g.pressed ? HIT_STOP : HIT_NONE;
+  g.focus = HIT_NONE; /* 멈추기는 Tab 으로 고른 뒤에만 키보드로 눌린다 */
+  g.sure = g.view.sure = 0;
   g.since = g.last_key = GetTickCount();
+  g.away = GetLastInputInfo(&li) && g.since - li.dwTime >= AWAY_MS;
+  g.at = -1;
   g.wnd = CreateWindowExW(EXSTYLE, CLASS_NAME, rg_str(RGS_APP_NAME, g.view.lang_en), style(mode), r.left, r.top, r.right - r.left, r.bottom - r.top, NULL, NULL, GetModuleHandleW(NULL), NULL);
   if (!g.wnd) rg_host_log(g.h, "RG ERROR ui-window");
   else if (mode == VIEW_FULL) {
@@ -148,12 +157,21 @@ static void show(int mode) {
   if (old) DestroyWindow(old); /* 먼저 없애면 다른 프로그램이 앞으로 나오고 우리는 앞에 설 권한을 잃는다 */
 }
 
+/* force 2 는 지금 사건을 새로 화면에 올린다 */
 static void refresh(int force) {
   static rg_ui_view next;
-  rg_ui_make_view(rg_host_cfg(g.h), rg_host_incident(g.h), g.shown, g.pressed, &next);
+  const rg_incident *inc = rg_host_incident(g.h);
+  int grew;
+  if (force == 2) g.drawn = inc->id;
+  if (inc->id && inc->id == g.drawn) rg_ui_make_view(rg_host_cfg(g.h), inc, g.shown, g.pressed, &next);
+  else { next = g.view; next.pressed = g.pressed; }
+  next.sure = g.sure;
+  next.quiet = g.level == 0;
   g.refreshed = GetTickCount();
   if (!force && memcmp(&next, &g.view, sizeof next) == 0) return;
+  grew = next.quiet != g.view.quiet;
   g.view = next;
+  if (g.mode == VIEW_STRIP && grew) show(VIEW_STRIP); /* [닫기]가 들어갈 자리 */
   if (g.mode == VIEW_FULL && g.wnd) {
     fit(g.wnd, force ? 1000 : g.scale); /* 숫자가 바뀔 때마다 글자 크기가 흔들리지 않게 줄이기만 한다 */
     InvalidateRect(g.wnd, NULL, FALSE);
@@ -161,11 +179,14 @@ static void refresh(int force) {
 }
 
 static void stop(void) {
+  /* "일 수 있습니다" 단계에서 저장하지 않은 작업까지 잃을 때만 한 번 더 묻는다 */
+  if (!g.sure && g.shown < 3 && rg_ui_stop_cuts(rg_host_cfg(g.h))) { g.sure = 1; refresh(1); return; }
+  g.sure = 0;
   g.pressed = 1;
   g.focus = HIT_NONE;
   refresh(1);
   UpdateWindow(g.wnd); /* 꺼지기 전에 안내부터 보인다 */
-  if (rg_ui_stop(g.h)) { g.pressed = 0; g.focus = HIT_STOP; refresh(1); }
+  if (rg_ui_stop(g.h)) { g.pressed = 0; g.away = 1; refresh(1); } /* 최대 절전에서 깨어남 */
 }
 
 static void act(int id) {
@@ -175,6 +196,7 @@ static void act(int id) {
     case HIT_SHOW: show(VIEW_FULL); break;
     case HIT_YES: g.acked = g.id; g.shown = 0; hide(); rg_host_ack(g.h); break;
     case HIT_NO: show(VIEW_AFTER); break;
+    case HIT_CLOSE: g.shown = 0; hide(); break;
     default: break;
   }
 }
@@ -194,9 +216,19 @@ static void move_focus(int step) {
   g.focus = HIT_NONE;
 }
 
+/* 자리를 비운 사이에 뜬 화면이면 이번 입력은 깨우는 것으로만 쓴다 */
+static int woke(void) {
+  if (!g.away) return 0;
+  g.away = 0;
+  g.since = GetTickCount();
+  return 1;
+}
+
 static void key(HWND w, WPARAM k, LPARAM info) {
   DWORD now = GetTickCount();
-  int calm = g.deliberate || (now - g.since >= KEY_GUARD_MS && now - g.last_key >= KEY_GUARD_MS);
+  int calm;
+  if (woke()) return;
+  calm = g.deliberate || (now - g.since >= KEY_GUARD_MS && now - g.last_key >= KEY_GUARD_MS);
   g.last_key = now;
   switch (k) {
     case VK_TAB: case VK_LEFT: case VK_RIGHT: case VK_UP: case VK_DOWN:
@@ -242,7 +274,7 @@ static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM wp, LPARAM lp) {
     case WM_ERASEBKGND: return 1;
     case WM_PAINT: if (w != g.wnd) break; paint(w); return 0;
     case WM_LBUTTONDOWN:
-      if (w != g.wnd || GetTickCount() - g.since < CLICK_GUARD_MS) return 0;
+      if (w != g.wnd || woke() || GetTickCount() - g.since < CLICK_GUARD_MS) return 0;
       g.down = hit(lp);
       if (g.down) { g.focus = g.down; SetCapture(w); InvalidateRect(w, NULL, FALSE); }
       return 0;
@@ -255,12 +287,18 @@ static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM wp, LPARAM lp) {
       if (hit(lp) == id) act(id);
       return 0;
     case WM_SETCURSOR: if (LOWORD(lp) == HTCLIENT) return 1; break; /* 모양은 WM_MOUSEMOVE 에서 정한다 */
-    case WM_MOUSEMOVE: SetCursor(LoadCursorW(NULL, hit(lp) ? (LPCWSTR)IDC_HAND : (LPCWSTR)IDC_ARROW)); return 0;
+    case WM_MOUSEMOVE:
+      if (g.away) { /* 창이 뜰 때도 오는 소식이라 정말 움직였을 때만 */
+        if (g.at == -1) g.at = lp;
+        else if (g.at != lp) woke();
+      }
+      SetCursor(LoadCursorW(NULL, hit(lp) ? (LPCWSTR)IDC_HAND : (LPCWSTR)IDC_ARROW)); return 0;
     case WM_KEYUP: if (wp == VK_SHIFT) g.shift = 0; return 0;
     case WM_KEYDOWN: if (w == g.wnd) key(w, wp, lp); return 0;
     case WM_CLOSE: /* 완전히 닫히지 않는다 */
       if (g.mode == VIEW_FULL) show(VIEW_STRIP);
       else if (g.mode != VIEW_STRIP) hide();
+      else if (g.level == 0) act(HIT_CLOSE);
       return 0;
     case WM_DISPLAYCHANGE: case WM_SETTINGCHANGE:
       if (w == g.wnd) {
@@ -310,6 +348,8 @@ static void on_verdict(rg_host *h, const rg_verdict *v, const int32_t feat[RG_NF
   int was = g.level, fresh = v->level > 0 && inc->id != g.id, rose;
   (void)feat;
   rose = v->level > was || fresh;
+  if (inc->keep_on && !g.keep_on) { rose = 1; g.acked = 0; } /* 다른 질문에 이미 답했어도 다시 묻는다 */
+  g.keep_on = inc->keep_on;
   g.level = v->level;
   if (v->level > 0) g.id = inc->id;
   if (v->level != was || fresh) {
@@ -319,17 +359,17 @@ static void on_verdict(rg_host *h, const rg_verdict *v, const int32_t feat[RG_NF
   if (rg_host_cfg(h)->record_only) return;
 
   if (v->level > g.shown || (was == 3 && v->level < 3)) g.shown = v->level; /* 3단계는 관리자 해제로만 내려간다 */
-  else if (v->level == 0 && (inc->id == 0 || g.shown == 1)) g.shown = 0;    /* 2단계는 조용해져도 사건이 남아 있으면 그대로 둔다 */
+  else if (v->level == 0 && g.shown == 1 && !(g.mode && g.view.ask == ASK_LOCK)) g.shown = 0; /* 2단계와 잠금 안내는 조용해져도 사람이 닫을 때까지 둔다 */
   if (g.shown == 0) { if (g.mode) hide(); return; }
 
   if (rose && v->level >= 2) {
     g.pressed = 0;
-    refresh(1);
+    refresh(2);
     show(VIEW_FULL);
     MessageBeep(v->level >= 3 ? MB_ICONHAND : MB_ICONEXCLAMATION);
     g.beeps = v->level >= 3 ? 8 : 4;
   } else if (rose && g.shown == 1 && g.acked != g.id) {
-    refresh(1);
+    refresh(2);
     show(VIEW_ASK);
     MessageBeep(MB_ICONEXCLAMATION);
   } else if (g.shown < 2 && g.mode >= VIEW_FULL) hide();
@@ -341,7 +381,7 @@ static void tick(rg_host *h, uint32_t now) {
   (void)h; (void)now;
   /* Beep 은 소리가 끝날 때까지 멈추므로 한 번에 40ms 씩 나누어 낸다 */
   if (g.beeps > 0) Beep(g.beeps-- & 1 ? 784 : 1047, 40);
-  if (g.mode == VIEW_AFTER && GetTickCount() - g.since >= AFTER_MS) hide();
+  if (g.mode == VIEW_AFTER && g.view.ask != ASK_LOCK && GetTickCount() - g.since >= AFTER_MS) hide();
 }
 
 static void shut(rg_host *h) {

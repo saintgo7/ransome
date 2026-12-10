@@ -33,6 +33,8 @@ typedef struct {
   uint8_t late;
 } rg_when;
 
+#define RG_FEAT_TMP_HASH 0xB3156C4Eu /* rg_hash_path("tmp", 3) */
+
 static uint32_t sat_add(uint32_t a, uint32_t b, uint32_t cap) {
   uint32_t s = a + b;
   if (s < a || s > cap) return cap;
@@ -547,7 +549,7 @@ void rg_feat_push(rg_feat *f, const uint8_t ev[48]) {
         if ((e.flags & RG_F_DOUBLE_EXT) != 0u) {
           f->sec[w.sec].dblext = sat_add(f->sec[w.sec].dblext, 1u, RG_CAP_COUNT);
         }
-        if (e.ext_id == 0u && e.ext_hash != 0u) {
+        if (e.ext_id == 0u && e.ext_hash != 0u && e.ext_hash != RG_FEAT_TMP_HASH) { /* .tmp 는 저장하는 동안 잠깐 생긴다 */
           uint32_t bin = e.ext_hash % RG_FEAT_NEWEXT_N;
           f->sec[w.sec].newext[bin] = sat_add(f->sec[w.sec].newext[bin], 1u, RG_CAP_COUNT);
         }

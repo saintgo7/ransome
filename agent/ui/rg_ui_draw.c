@@ -222,7 +222,7 @@ static void stop_plate(ctx *c, RECT b, const rg_ui_view *v, rg_ui_rects *r) {
   if (down) top.top += lip; /* 누르면 두께가 사라지고 내려앉는다 */
   else { round_box(c, k, S(c, 7), YELLOW, RED_LIP); top.bottom -= lip; }
   round_box2(c, top, S(c, 7), YELLOW, down ? YELLOW : RED_LIP, RED);
-  label(c, top, F_STOP, WHITE, rg_str(RGS_BTN_STOP, v->lang_en));
+  label(c, top, v->sure ? F_HOLD : F_STOP, WHITE, rg_str(v->sure ? RGS_BTN_STOP_AGAIN : RGS_BTN_STOP, v->lang_en));
 }
 
 /* "[지금 멈추기]를 누르세요. 안 되면 …" 의 첫 문장 길이 */
@@ -246,6 +246,7 @@ static int steps(ctx *c, int x, int y, int w, int gap, int plate, const rg_ui_vi
   s[0] = s[1] = rg_str(RGS_STEP_UNPLUG, v->lang_en);
   s[2] = v->call;
   if (stop >= 0) s[stop] = rg_str(RGS_STEP_STOP, v->lang_en);
+  else if (v->ask == ASK_LOCK) s[0] = rg_str(RGS_STEP_KEEP_ON, v->lang_en);
   else { s[1] = v->call; s[2] = rg_str(RGS_STEP_HANDS_OFF, v->lang_en); }
   for (int i = 0; i < 3; i++) {
     wchar_t num = (wchar_t)(L'1' + i);
@@ -308,7 +309,7 @@ static int full(ctx *c, const rg_ui_view *v, rg_ui_rects *r) {
   use(c, F_DONT); use(c, F_SMALL); use(c, F_BTN);
   hw = width(c, F_BTN, hide, lstrlenW(hide)) + S(c, 36);
   lx = m + c->lh[F_DONT] + S(c, 10);
-  h = tall(c, cv->w - m - lx, F_DONT, rg_str(RGS_DONT, en));
+  h = tall(c, cv->w - m - lx, F_DONT, rg_str(v->ask == ASK_LOCK ? RGS_DONT_LOCK : RGS_DONT, en));
   foot = S(c, 10) + h + S(c, 6) + imax(2 * c->lh[F_SMALL], S(c, 36)) + S(c, 12);
   fy = cv->h - foot;
   r->foot = box(0, fy, cv->w, foot);
@@ -316,7 +317,7 @@ static int full(ctx *c, const rg_ui_view *v, rg_ui_rects *r) {
   fill(c, 0, fy, cv->w, imax(1, S(c, 1)), RULE);
   fy += S(c, 10);
   shape(c, SH_BAN, m, fy, c->lh[F_DONT], WHITE, RED, WHITE);
-  text(c, lx, fy, cv->w - m - lx, F_DONT, INK, rg_str(RGS_DONT, en), -1, 0);
+  text(c, lx, fy, cv->w - m - lx, F_DONT, INK, rg_str(v->ask == ASK_LOCK ? RGS_DONT_LOCK : RGS_DONT, en), -1, 0);
   fy += h + S(c, 6);
   button(c, box(cv->w - m - hw, cv->h - S(c, 12) - S(c, 36), hw, S(c, 36)), HIT_HIDE, hide, WHITE, WHITE, r);
   h = width(c, F_SMALL, v->when, lstrlenW(v->when)) + S(c, 24);
@@ -332,6 +333,7 @@ static int full(ctx *c, const rg_ui_view *v, rg_ui_rects *r) {
   plate = S(c, 84);
   h = c->lh[F_HEAD] + S(c, 10);
   if (v->stop && v->pressed) plate = imax(plate, tall(c, lw - S(c, 74), F_HOLD, rg_str(RGS_HOLD_POWER, en)) + S(c, 24));
+  if (v->stop && v->sure) plate = imax(plate, tall(c, lw - S(c, 74), F_HOLD, rg_str(RGS_BTN_STOP_AGAIN, en)) + S(c, 36));
   {
     rg_ui_canvas q = *cv;
     q.draw = 0;
@@ -358,12 +360,16 @@ static int full(ctx *c, const rg_ui_view *v, rg_ui_rects *r) {
 }
 
 static int ask(ctx *c, int mode, const rg_ui_view *v, rg_ui_rects *r) {
+  static const short TITLE[3] = { RGS_L1_TITLE, RGS_L1_TITLE_CMD, RGS_L1_TITLE_LOCK }, ASK[3] = { RGS_L1_ASK, RGS_L1_ASK_CMD, RGS_L1_ASK_LOCK };
+  const wchar_t *body;
   int en = v->lang_en, m = S(c, 18), w = c->v->w - 2 * m, y = m, d, bh = S(c, 38);
   use(c, F_HEAD);
   d = c->lh[F_HEAD];
   shape(c, SH_WARN, m, y, d, PAPER, YELLOW, INK);
-  y += text(c, m + d + S(c, 10), y, w - d - S(c, 10), F_HEAD, INK, rg_str(RGS_L1_TITLE, en), -1, 0) + S(c, 10);
-  y += text(c, m, y, w, F_SUB, INK, rg_str(mode == VIEW_ASK ? RGS_L1_ASK : RGS_L1_AFTER_NO, en), -1, 0);
+  y += text(c, m + d + S(c, 10), y, w - d - S(c, 10), F_HEAD, INK, rg_str(TITLE[v->ask], en), -1, 0) + S(c, 10);
+  body = rg_str(mode == VIEW_ASK ? ASK[v->ask] : v->ask == ASK_LOCK ? RGS_L1_AFTER_LOCK : RGS_L1_AFTER_NO, en);
+  y += text(c, m, y, w, F_SUB, INK, body, -1, 0);
+  if (mode == VIEW_AFTER && v->ask == ASK_LOCK) y += S(c, 10) + text(c, m, y + S(c, 10), w, F_HEAD, INK, v->call, -1, 0);
   if (mode == VIEW_ASK) {
     y += S(c, 14);
     button(c, box(m, y, w, bh), HIT_YES, rg_str(RGS_L1_YES, en), PAPER, WHITE, r);
@@ -387,6 +393,12 @@ static int strip(ctx *c, const rg_ui_view *v, rg_ui_rects *r) {
   x += w + S(c, 18);
   w = width(c, F_BTN, b, lstrlenW(b)) + S(c, 32);
   button(c, box(x, (h - S(c, 36)) / 2, w, S(c, 36)), HIT_SHOW, b, INK, WHITE, r);
+  if (v->quiet) {
+    x += w + S(c, 10);
+    b = rg_str(RGS_BTN_CLOSE, v->lang_en);
+    w = width(c, F_BTN, b, lstrlenW(b)) + S(c, 32);
+    button(c, box(x, (h - S(c, 36)) / 2, w, S(c, 36)), HIT_CLOSE, b, INK, WHITE, r);
+  }
   return x + w + m;
 }
 

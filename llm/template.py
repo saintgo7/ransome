@@ -1,8 +1,9 @@
 """규칙 기반 기준 분석기. 특징과 가족 점수만 본다."""
 from __future__ import annotations
 
-from .constants import FEATURE_INDEX
-from .score import family_scores, strong_count
+from .gold import sentence_for_field
+from .score import family_scores, family_total, strong_count
+from .util import basename, josa
 
 RANSOM_SUMMARIES = (
     "파일 내용이 망가지고 이름이 바뀌었습니다. 랜섬웨어로 판단합니다.",
@@ -28,42 +29,6 @@ UNCLEAR_SUMMARIES = (
     "서로 다른 단서가 섞여 있어 섣불리 판단하기 어렵습니다.",
     "추가 사건을 기다려야 합니다. 지금은 판단 보류입니다.",
 )
-
-
-def _quote(rgi: dict[str, object], field: str) -> str:
-    if field.startswith("feat."):
-        name = field[5:]
-        feat = rgi.get("feat")
-        values = feat if isinstance(feat, list) and len(feat) == 40 else [0] * 40
-        if name in FEATURE_INDEX:
-            return f"{name}={values[FEATURE_INDEX[name]]}"
-    if field.startswith("fam.F") and field[5:].isdigit():
-        fam = rgi.get("fam")
-        if not isinstance(fam, list) or len(fam) != 9:
-            feat = rgi.get("feat")
-            fam = family_scores(feat if isinstance(feat, list) and len(feat) == 40 else [0] * 40)
-        n = int(field[5:])
-        if 1 <= n <= len(fam):
-            return f"F{n}={fam[n - 1]}"
-    if field.startswith("paths["):
-        paths = rgi.get("paths")
-        idx = int(field[6:-1])
-        if isinstance(paths, list) and 0 <= idx < len(paths):
-            return str(paths[idx])
-    if field == "suspects[0].image":
-        suspects = rgi.get("suspects")
-        if isinstance(suspects, list) and suspects and isinstance(suspects[0], dict):
-            return str(suspects[0].get("image", ""))
-    if field == "cmds[0]":
-        cmds = rgi.get("cmds")
-        if isinstance(cmds, list) and cmds:
-            return str(cmds[0])
-    if field.startswith("timeline["):
-        timeline = rgi.get("timeline")
-        idx = int(field[9:].partition("]")[0])
-        if isinstance(timeline, list) and 0 <= idx < len(timeline) and isinstance(timeline[idx], dict):
-            return f"level={timeline[idx].get('level', 0)}"
-    return ""
 
 
 def _hypothesis(rgi: dict[str, object]) -> str:
@@ -100,11 +65,20 @@ def _steps(verdict: str, level: int) -> list[int]:
     return [5, 8]
 
 
+def _program(rgi: dict[str, object]) -> str:
+    suspects = rgi.get("suspects")
+    if isinstance(suspects, list) and suspects and isinstance(suspects[0], dict):
+        image = str(suspects[0].get("image", ""))
+        if image:
+            return basename(image)
+    return "해당 프로그램"
+
+
 def analyze(rgi: dict[str, object]) -> dict[str, object]:
     feat_raw = rgi.get("feat")
     feat = list(feat_raw) if isinstance(feat_raw, list) and len(feat_raw) == 40 else [0] * 40
     fam = family_scores(feat)
-    total = sum(fam)
+    total = family_total(fam)
     strong = strong_count(fam)
     level_raw = rgi.get("level")
     level = level_raw if isinstance(level_raw, int) else 0
@@ -124,35 +98,37 @@ def analyze(rgi: dict[str, object]) -> dict[str, object]:
 
     if verdict == "ransom_likely":
         fields = [f"fam.F{i + 1}" for i in range(5) if fam[i] >= 25]
-        fields += ["feat.mm_60", "feat.hient_low_60", "suspects[0].image"]
+        fields += ["feat.mm_60", "feat.hient_low_60", "suspects[0].image", "paths[0]"]
         hypothesis = "none"
         summary = RANSOM_SUMMARIES[total % len(RANSOM_SUMMARIES)]
         confidence = 90 if level >= 3 else 75 if level >= 2 else 60
     elif verdict == "benign_likely":
-        fields = ["feat.create_60", "feat.mod_doc_60", "suspects[0].image"]
+        fields = ["feat.create_60", "feat.mod_doc_60", "suspects[0].image", "paths[0]"]
         hypothesis = _hypothesis(rgi)
         summary = BENIGN_SUMMARIES[total % len(BENIGN_SUMMARIES)]
         confidence = 65
     else:
-        fields = ["feat.mod_doc_60", "feat.create_60", "timeline[0].level"]
+        fields = ["feat.mod_doc_60", "feat.create_60", "suspects[0].image", "paths[0]"]
         hypothesis = "other"
         summary = UNCLEAR_SUMMARIES[total % len(UNCLEAR_SUMMARIES)]
         confidence = 40
 
     evidence: list[dict[str, str]] = []
     for field in fields:
-        text = _quote(rgi, field)
+        text = sentence_for_field(rgi, field)
         if text:
             evidence.append({"field": field, "text": text})
         if len(evidence) >= 3:
             break
     if len(evidence) < 2:
-        for fallback in ("feat.mod_doc_60", "feat.create_60"):
-            text = _quote(rgi, fallback)
+        for fallback in ("feat.mod_doc_60", "feat.create_60", "suspects[0].image", "paths[0]"):
+            text = sentence_for_field(rgi, fallback)
             if text and all(item["field"] != fallback for item in evidence):
                 evidence.append({"field": fallback, "text": text})
             if len(evidence) >= 2:
                 break
+    prog = _program(rgi)
+    summary = f"{prog}{josa(prog, '이')} 파일을 처리했습니다. {summary}"
     return {
         "schema": "RGA1",
         "source": "template",

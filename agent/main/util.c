@@ -201,14 +201,15 @@ uint32_t rg_ft_sec(const FILETIME *ft) {
   return (uint32_t)(v - 11644473600ULL);
 }
 
+/* 헌 파일인지. 오래된 PC 는 시계가 과거로 돌아가 있기도 하므로 지금보다 뒤에 만든 파일도 헌 파일로 본다 */
 int rg_preexist(rg_host *h, uint32_t created, int fat, uint32_t now_sec, int initial) {
   uint32_t ps = (uint32_t)h->cfg.preexist_sec;
+  if (initial) return 1; /* 시작할 때 이미 있던 이름 */
   if (created) {
+    if ((uint64_t)created > (uint64_t)now_sec + 120u) return 1;
     if ((uint64_t)created + ps <= now_sec) return 1;
     if (fat && (uint64_t)created + (ps > 2u ? ps - 2u : 0u) <= now_sec) return 1;
   }
-  if (initial && h->start_wall_sec && now_sec >= h->start_wall_sec &&
-      now_sec - h->start_wall_sec < ps) return 1;
   return 0;
 }
 

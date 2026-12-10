@@ -7,13 +7,17 @@
 #define RG_UI_QR_MAXVER 13
 
 enum { VIEW_NONE, VIEW_ASK, VIEW_AFTER, VIEW_FULL, VIEW_STRIP };
-enum { HIT_NONE, HIT_STOP, HIT_HIDE, HIT_SHOW, HIT_YES, HIT_NO, HIT_COUNT };
+enum { ASK_FILES, ASK_CMD, ASK_LOCK }; /* 파일 변경, 복구를 막는 명령만, 디스크를 잠그는 명령 */
+enum { HIT_NONE, HIT_STOP, HIT_HIDE, HIT_SHOW, HIT_YES, HIT_NO, HIT_CLOSE, HIT_COUNT };
 
 /* 화면에 나갈 내용. 바뀌었는지 memcmp 로 견주므로 만들기 전에 0 으로 지운다 */
 typedef struct {
   int level, lang_en;
   int stop, unplug_first; /* stop 0 이면 멈추기 단추 없음 */
+  int ask;                /* 무엇을 물을지: ASK_* */
   int pressed;            /* 멈추기를 누른 뒤 */
+  int sure;               /* 한 번 더 누르면 전원이 꺼진다고 알리는 중 */
+  int quiet;              /* 움직임이 멎어 닫아도 되는 때 */
   wchar_t why[192], call[256], suspect[256], when[24];
   int lan;                /* RGS_LAN_* */
   char qr_text[304];
@@ -35,4 +39,6 @@ int rg_ui_fit(HDC dc, int w, int h, const rg_ui_view *v, int limit);
 void rg_ui_pcname(wchar_t *out, DWORD cap);
 /* 실제로 멈추기를 해 본다. 최대 절전에서 깨어난 뒤면 1 */
 int rg_ui_stop(rg_host *h);
+/* 멈추기가 최대 절전이 아니라 전원 끄기가 되는 PC 면 1 */
+int rg_ui_stop_cuts(const rg_cfg *c);
 #endif

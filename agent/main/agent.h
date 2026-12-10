@@ -12,7 +12,7 @@
 #define RG_PATH_MAXU8 32768
 #define RG_FULL_MAXW 16384
 #define RG_PENDING_MAX 512
-#define RG_PENDING_PATH 256
+#define RG_PENDING_PATH 1024   /* UTF-8 바이트. MAX_PATH 길이의 한글 경로가 780 바이트다 */
 #define RG_EVQ_MAX 512
 #define RG_FILE_MAX 65536
 #define RG_FILE_BUCKETS 4096
@@ -138,7 +138,7 @@ struct rg_host {
   int32_t susp_wr, susp_age, susp_loc;
   uint32_t seq;
   uint32_t events, dropped;
-  uint32_t start_tick, last_self, start_wall_sec;
+  uint32_t start_tick, last_self;
   int quit, quit_code, ready;
   int nroots, nroots_open;
   rg_root roots[RG_MAX_ROOTS];
@@ -166,6 +166,7 @@ struct rg_host {
 
   rg_canary canaries[RG_CANARY_MAX];
   int ncanaries;
+  int adopt_decoys;        /* 앞선 실행이 남긴 미끼를 우리 것으로 보고 끝날 때 지운다 */
   wchar_t docs[MAX_PATH];  /* 로그인한 사용자의 내 문서. 비었으면 뿌리에만 놓는다 */
 
   rg_scan_job scan;
@@ -193,6 +194,7 @@ struct rg_host {
   int npaths;
   wchar_t cmd[5][260];
   int ncmd;
+  int disk_lock;  /* 0 본 적 없음, 1 잠그는 명령을 봄, 2 문서 손상도 보여 멈추기가 먼저 */
 
   char log_ring[RG_LOG_LINES][RG_LOG_LINE];
   uint16_t log_len[RG_LOG_LINES];
@@ -284,6 +286,7 @@ void incident_init(rg_host *h);
 void incident_on_event(rg_host *h, const uint8_t ev[RG_EVENT_SIZE]);
 void incident_track_path(rg_host *h, const char *path_u8, const rg_event *e);
 void incident_level(rg_host *h, int new_level, uint32_t now);
+void incident_advice(rg_host *h);
 void incident_clear(rg_host *h);
 
 /* main.c */

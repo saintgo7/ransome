@@ -54,6 +54,7 @@ void incident_init(rg_host *h) {
 }
 
 static int path_candidate(const rg_event *e) {
+  if (e->flags & RG_F_EXCLUDED) return 0;
   if (e->flags & RG_F_MAGIC_BAD) return 1;
   if (e->flags & RG_F_CANARY_BAD) return 1;
   if (e->kind == RG_EV_RENAME && (e->flags & RG_F_DOUBLE_EXT) && (e->flags & RG_F_DOC)) return 1;
@@ -118,12 +119,9 @@ int rg_host_cmd(const rg_host *h, int i, wchar_t out[260]) {
 void incident_on_event(rg_host *h, const uint8_t raw[RG_EVENT_SIZE]) {
   rg_event e;
   uint64_t key;
-  int candidate = 0;
   rg_event_get(raw, &e);
-  if (e.flags & RG_F_MAGIC_BAD) candidate = 1;
-  if (e.flags & RG_F_CANARY_BAD) candidate = 1;
-  if (e.kind == RG_EV_RENAME && (e.flags & RG_F_DOUBLE_EXT) && (e.flags & RG_F_DOC)) candidate = 1;
-  if (!candidate) return;
+  if (e.kind == RG_EV_CMD_INHIBIT && e.aux == RG_CMD_DISK_LOCK && !h->disk_lock) h->disk_lock = 1;
+  if (!path_candidate(&e)) return;
   if (e.flags & RG_F_DOUBLE_EXT) key = ((uint64_t)e.dir_hash << 32) | e.stem_hash;
   else key = ((uint64_t)e.dir_hash << 32) | e.name_hash;
   if (h->inc.id) {
@@ -156,6 +154,8 @@ void incident_level(rg_host *h, int new_level, uint32_t now) {
     h->inc.nsus = 0;
     h->inc.lan_sent = 0;
     h->npaths = 0;
+    h->ncmd = 0;
+    h->disk_lock = 0;
     set_clear(h->cand_keys, h->cand_used, &h->cand_count);
     set_clear(h->pend_keys, h->pend_used, &h->pend_count);
   }
@@ -165,7 +165,21 @@ void incident_level(rg_host *h, int new_level, uint32_t now) {
   }
 }
 
+/* 잠긴 디스크는 다시 켤 때 열리지 않을 수 있어 켜 두는 편이 낫다. 다만 문서가 망가지고 있으면 멈추기가 먼저다.
+   이 조건이 없으면 보통 랜섬웨어가 잠금 명령을 한 번 불러 멈추기 안내를 없앨 수 있다 */
+void incident_advice(rg_host *h) {
+  int keep;
+  if (h->disk_lock == 1 && (h->verdict.fam[0] >= 25 || h->verdict.fam[3] >= 25)) h->disk_lock = 2;
+  keep = h->inc.level > 0 && h->disk_lock == 1;
+  if (keep == h->inc.keep_on) return;
+  h->inc.keep_on = keep;
+  rg_out_line(h, keep ? "RG ADVICE keep-on" : "RG ADVICE stop", 0);
+}
+
 void incident_clear(rg_host *h) {
+  h->ncmd = 0;
+  h->disk_lock = 0;
+  h->inc.keep_on = 0;
   h->inc.id = 0;
   h->inc.level = 0;
   h->inc.files_est = 0;

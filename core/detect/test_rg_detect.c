@@ -371,6 +371,17 @@ static void test_name_features(void) {
   push(&f, &e);
   vec(&f, 1300, o);
   CK(o[19] == 2);
+  /* 저장하는 동안 생기는 .tmp 는 세지 않고, 이름을 .tmp 로 바꾸는 것은 센다 */
+  e = mk(1400, RG_EV_CREATE);
+  path(&e, "C:\\d\\e.docx.TMP", NULL, 0);
+  push(&f, &e);
+  vec(&f, 1400, o);
+  CK(o[19] == 2 && o[20] == 0);
+  e = mk(1500, RG_EV_RENAME);
+  path(&e, "C:\\d\\g.docx.tmp", "C:\\d\\g.docx", 0);
+  push(&f, &e);
+  vec(&f, 1500, o);
+  CK(o[19] == 2 && o[20] == 1);
 
   /* newext_top_60: ext_hash mod 16 칸의 최댓값 */
   rg_feat_init(&f);
@@ -920,6 +931,8 @@ static void test_score_families(void) {
 
   /* F4 */
   feat_zero(f);
+  f[19] = 20; f[15] = 4; step(&s, 0, f, 0, 0, &v); CK(v.fam[3] == 0);
+  f[15] = 5;
   f[19] = 4; step(&s, 0, f, 0, 0, &v); CK(v.fam[3] == 0);
   f[19] = 5; step(&s, 0, f, 0, 0, &v); CK(v.fam[3] == 25);
   f[19] = 19; step(&s, 0, f, 0, 0, &v); CK(v.fam[3] == 25);
@@ -1000,14 +1013,14 @@ static void test_score_levels(void) {
   CK(v.total == 25 && v.strong == 0 && v.level == 1);
   rg_score_init(&s);
   feat_zero(f);
-  f[9] = 1; f[30] = 1; /* 15 + 5 = 20 */
+  f[9] = 1; f[30] = 1; /* 15. F8 은 합계에 넣지 않는다 */
   step(&s, 1000, f, 0, 0, &v);
-  CK(v.total == 20 && v.level == 0);
+  CK(v.total == 15 && v.fam[7] == 5 && v.level == 0);
 
   /* 55 -> 1, 60 -> 2 */
   rg_score_init(&s);
   feat_zero(f);
-  f[9] = 8; f[30] = 1; /* 50 + 5 = 55 */
+  f[23] = 2; f[30] = 1; /* F2 55. 로컬 AI 가 있어도 경고로 올리지 않는다 */
   step(&s, 1000, f, 0, 0, &v);
   CK(v.total == 55 && v.strong == 1 && v.level == 1);
   rg_score_init(&s);
@@ -1016,7 +1029,7 @@ static void test_score_levels(void) {
   step(&s, 1000, f, 0, 0, &v);
   CK(v.total == 60 && v.strong == 1 && v.level == 2);
 
-  /* total 100 이어도 strong 이 1 이면 2 */
+  /* total 이 커도 strong 이 1 이면 2 */
   rg_score_init(&s);
   feat_zero(f);
   f[11] = 10;             /* F1 60 */
@@ -1024,20 +1037,20 @@ static void test_score_levels(void) {
   f[33] = 4; f[32] = 599; f[31] = 256; /* F7 15 */
   f[30] = 1;              /* F8 5 */
   step(&s, 1000, f, 0, 0, &v);
-  CK(v.total == 100 && v.strong == 1 && v.level == 2);
+  CK(v.total == 95 && v.strong == 1 && v.level == 2);
 
   /* total 95 strong 2 -> 2, total 100 strong 2 -> 3 */
   rg_score_init(&s);
   feat_zero(f);
   f[11] = 10;             /* F1 60 */
   f[21] = 5;              /* F4 30 */
-  f[30] = 1;              /* F8 5 */
+  f[30] = 1;              /* F8 은 빼고 90 */
   step(&s, 1000, f, 0, 0, &v);
-  CK(v.total == 95 && v.strong == 2 && v.level == 2);
+  CK(v.total == 90 && v.strong == 2 && v.level == 2);
   rg_score_init(&s);
   feat_zero(f);
   f[11] = 10;             /* F1 60 */
-  f[19] = 20;             /* F4 40 */
+  f[15] = 5; f[19] = 20;  /* F4 40 */
   step(&s, 1000, f, 0, 0, &v);
   CK(v.total == 100 && v.strong == 2 && v.level == 3);
 
@@ -1073,7 +1086,7 @@ static void test_score_hold_clear(void) {
   /* 3단계는 clear 까지 */
   rg_score_init(&s);
   feat_zero(f);
-  f[11] = 10; f[19] = 20; /* raw 3 */
+  f[11] = 10; f[15] = 5; f[19] = 20; /* raw 3 */
   step(&s, 1000, f, 0, 0, &v);
   CK(v.level == 3);
   step(&s, 2000000, z, 0, 0, &v);

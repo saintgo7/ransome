@@ -1,4 +1,5 @@
 /* 설치·제거·감시 서비스. 창을 띄우지 않고도 모든 일을 할 수 있다. */
+#include "rg_twin.h"
 #include "rg_svc.h"
 #include <windows.h>
 #include "rg_host.h"
@@ -107,7 +108,10 @@ static void watchdog_tick(void)
   if (session == 0xFFFFFFFFu) { g_missing = 0; return; }
   wsprintfW(name, L"Global\\RansomeAgent-%lu", (unsigned long)session);
   mutex = OpenMutexW(SYNCHRONIZE, FALSE, name);
-  if (mutex) { CloseHandle(mutex); g_missing = 0; return; }
+  if (mutex) {
+    CloseHandle(mutex);
+    if (rg_twin_running(session)) { g_missing = 0; return; }
+  }
   if (!WTSQueryUserToken(session, &user)) { g_missing = 0; return; }
   CloseHandle(user);
   g_missing++;

@@ -571,7 +571,7 @@ static int sample_file(const char *path, int kind, uint32_t now, sample_out *out
       g_rate_bytes + (uint64_t)total > (uint64_t)SAMPLE_BYTES_PER_SEC) {
     return 0;
   }
-  sc_mark(path_key(path), now);
+  if (kind != RG_EV_RENAME) sc_mark(path_key(path), now); /* C6: 이름부터 바꾸고 곧바로 내용을 바꾸는 파일을 놓치지 않는다 */
   g_rate_count++;
   g_rate_bytes += total;
 

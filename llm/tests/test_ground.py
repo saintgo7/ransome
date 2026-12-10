@@ -64,6 +64,40 @@ def test_strong_evidence_cannot_be_benign(tmp_path: Path) -> None:
     assert any(v.startswith("rule:") for v in violations)
 
 
+def test_changed_name_in_sentence(tmp_path: Path) -> None:
+    rows = _rows(tmp_path)
+    row = next(
+        r
+        for r in rows
+        if any(e["field"] == "suspects[0].image" for e in r["gold"]["evidence"])  # type: ignore[index]
+    )
+    answer = copy.deepcopy(row["gold"])
+    assert isinstance(answer, dict)
+    for item in answer["evidence"]:  # type: ignore[union-attr]
+        if item["field"] == "suspects[0].image":
+            item["text"] = '"unknown_evil.exe" 프로그램이 "C:\\Temp" 경로에서 실행됐습니다.'
+            break
+    violations = ground.check(row["input"], answer)  # type: ignore[arg-type]
+    assert any(v.startswith("name:") for v in violations)
+
+
+def test_changed_number_in_sentence(tmp_path: Path) -> None:
+    rows = _rows(tmp_path)
+    row = next(
+        r
+        for r in rows
+        if any(e["field"].startswith("feat.") for e in r["gold"]["evidence"])  # type: ignore[index]
+    )
+    answer = copy.deepcopy(row["gold"])
+    assert isinstance(answer, dict)
+    for item in answer["evidence"]:  # type: ignore[union-attr]
+        if str(item["field"]).startswith("feat."):
+            item["text"] = "일 분 사이에 문서 987654개가 수정됐습니다."
+            break
+    violations = ground.check(row["input"], answer)  # type: ignore[arg-type]
+    assert any(v.startswith("number:") for v in violations)
+
+
 def test_schema_rejects_extra_field(tmp_path: Path) -> None:
     rows = _rows(tmp_path)
     answer = copy.deepcopy(rows[0]["gold"])

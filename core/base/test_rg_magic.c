@@ -102,6 +102,42 @@ static void test_ole_family(void)
     CHECK(rg_ext_mismatch("a.Msi", ole_sig, 8) == 0);
 }
 
+/* ordinary files whose head differs from the extension */
+static void test_office_variants(void)
+{
+    static const uint8_t zip[8] = {0x50, 0x4B, 0x03, 0x04, 0x14, 0, 6, 0};
+    static const char html[] = "\xEF\xBB\xBF<html xmlns:x=\"urn:schemas-microsoft-com:office:excel\"><table>";
+    static const char tsv[] = "\xC0\xCC\xB8\xA7\t\xB1\xDD\xBE\xD7\r\n\xB1\xE8\t100\r\n"; /* CP949 */
+    static const char b64[] = "U2FsdGVkX1+vupppZksvRf5pq5g5XjFRlipRkwB0K1Y96Qsv2Lm+31cmzaAILwyt\r\nU2FsdGVkX1+v";
+    static const uint8_t zeros[16] = {0};
+    static const uint8_t utf16[8] = {0xFF, 0xFE, 'a', 0, '\t', 0, 'b', 0};
+    static const uint8_t noise[16] = {0x8F, 0x13, 0xA2, 0x77, 0x01, 0xEE, 0x3C, 0x90, 0x2C, 0x7F, 0x05, 0xB6, 0x44, 0xD1, 0x1B, 0x09};
+    static const uint8_t hwp3[32] = "HWP Document File V3.00 \x1a\1\2\3\4";
+
+    CHECK(rg_ext_mismatch("a.docx", ole_sig, 8) == -1);
+    CHECK(rg_ext_mismatch("a.XLSX", ole_sig, 8) == -1);
+    CHECK(rg_ext_mismatch("a.pptx", ole_sig, 4) == -1);
+    CHECK(rg_ext_mismatch("a.hwpx", ole_sig, 8) == -1);
+    CHECK(rg_ext_mismatch("a.zip", ole_sig, 8) == 1);
+    CHECK(rg_ext_mismatch("a.jar", ole_sig, 8) == 1);
+
+    CHECK(rg_ext_mismatch("a.xls", zip, 8) == -1);
+    CHECK(rg_ext_mismatch("a.hwp", zip, 8) == -1);
+    CHECK(rg_ext_mismatch("a.msi", zip, 8) == 1);
+
+    CHECK(rg_ext_mismatch("a.xls", (const uint8_t *)html, sizeof(html) - 1) == -1);
+    CHECK(rg_ext_mismatch("a.doc", (const uint8_t *)"{\\rtf1\\ansi", 11) == -1);
+    CHECK(rg_ext_mismatch("a.xls", (const uint8_t *)tsv, sizeof(tsv) - 1) == -1);
+    CHECK(rg_ext_mismatch("a.xls", utf16, 8) == -1);
+    CHECK(rg_ext_mismatch("a.xls", (const uint8_t *)b64, sizeof(b64) - 1) == 1);
+    CHECK(rg_ext_mismatch("a.xls", noise, sizeof(noise)) == 1);
+    CHECK(rg_ext_mismatch("a.xls", zeros, 16) == 1);
+    CHECK(rg_ext_mismatch("a.hwp", (const uint8_t *)html, sizeof(html) - 1) == 1);
+    CHECK(rg_ext_mismatch("a.docx", (const uint8_t *)html, sizeof(html) - 1) == 1);
+    CHECK(rg_ext_mismatch("a.hwp", hwp3, sizeof(hwp3)) == 0);
+    CHECK(rg_ext_mismatch("a.doc", hwp3, sizeof(hwp3)) == 1);
+}
+
 static void test_pdf(void)
 {
     uint8_t buf[2048];
@@ -284,6 +320,7 @@ int main(void)
     test_null_and_unknown();
     test_zip_family();
     test_ole_family();
+    test_office_variants();
     test_pdf();
     test_jpg_png_gif();
     test_ftyp_family();

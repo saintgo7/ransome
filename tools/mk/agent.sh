@@ -8,7 +8,7 @@ while [ $# -gt 0 ]; do case $1 in --core) CORE=$2;; --ui) UI=$2;; --with) WITH=$
 CC=i686-w64-mingw32-gcc; B=$(mktemp -d); trap 'rm -rf "$B"' EXIT
 CF="-std=c99 -Wall -Wextra -Werror -Os -march=i586 -mtune=i686 -mno-mmx -mno-sse -ffreestanding -fno-asynchronous-unwind-tables -fno-ident -ffunction-sections -fdata-sections -fno-stack-protector -finput-charset=UTF-8 -DUNICODE -D_UNICODE -D_WIN32_WINNT=0x0501 -DWINVER=0x0501 -DNDEBUG"
 INC="-Iagent/include -Iagent/glue/gen -Icore/event -Icore/base -Icore/$CORE -Ithird_party/qrcodegen"
-SRC="agent/glue/crt0.c agent/glue/modules.c agent/glue/gen/rg_strings.c agent/glue/gen/rg_model.c core/event/rg_event.c $(ls core/base/rg_*.c) $(ls core/$CORE/rg_*.c) $(find $MAIN -maxdepth 1 -name '*.c')"
+SRC="agent/glue/crt0.c agent/glue/modules.c agent/glue/rg_twin.c agent/glue/gen/rg_strings.c agent/glue/gen/rg_model.c core/event/rg_event.c $(ls core/base/rg_*.c) $(ls core/$CORE/rg_*.c) $(find $MAIN -maxdepth 1 -name '*.c')"
 if [ "$UI" = real ]; then SRC="$SRC $(find agent/ui -maxdepth 1 -name '*.c') third_party/qrcodegen/qrcodegen.c"; else SRC="$SRC agent/glue/stub_ui/stub_ui.c"; fi
 for w in ${WITH//,/ }; do CF="$CF -DRG_WITH_$(echo "$w" | tr a-z A-Z)"; INC="$INC -Iagent/$w"; SRC="$SRC $(find "agent/$w" -maxdepth 1 -name '*.c')"
 done

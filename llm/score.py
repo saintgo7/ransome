@@ -43,7 +43,7 @@ def family_scores(feat: Sequence[int]) -> list[int]:
     else:
         f3 = 0
     f4 = max(
-        _ge(f[19], (5, 25), (20, 40)),
+        _ge(f[19], (5, 25), (20, 40)) if f[15] >= 5 else 0,
         _ge(f[20], (5, 25), (20, 40)) if f[15] >= 5 else 0,  # 헌 문서가 함께 바뀔 때만
         _ge(f[21], (5, 30)),
         _ge(f[22], (5, 30)),
@@ -80,8 +80,13 @@ def model_family(have_model: bool, model_q16: int, ack_age_s: int) -> int:
     return 0
 
 
+def family_total(fam: Sequence[int]) -> int:
+    """F8(로컬 AI 표지)은 꼬리표라 합계에 넣지 않는다."""
+    return sum(fam) - fam[7]
+
+
 def raw_level(fam: Sequence[int], feat: Sequence[int] | None = None) -> int:
-    total = sum(fam)
+    total = family_total(fam)
     strong = sum(1 for x in fam[:5] if x >= 25)
     if total >= 100 and strong >= 2:
         return 3
@@ -100,7 +105,7 @@ def score_features(
     """가족·합계·강한 가족 수·날것 단계."""
     fam = family_scores(feat)
     fam[8] = model_family(have_model, model_q16, feat[35])
-    total = sum(fam)
+    total = family_total(fam)
     strong = sum(1 for x in fam[:5] if x >= 25)
     return Score(fam, total, strong, raw_level(fam, feat))
 

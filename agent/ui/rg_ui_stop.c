@@ -11,9 +11,11 @@ static void shutdown_privilege(void) {
   CloseHandle(t);
 }
 
+int rg_ui_stop_cuts(const rg_cfg *c) { return c->stop_action != 0 || !IsPwrHibernateAllowed(); }
+
 int rg_ui_stop(rg_host *h) {
   const rg_cfg *c = rg_host_cfg(h);
-  int hibernate = c->stop_action == 0 && IsPwrHibernateAllowed();
+  int hibernate = !rg_ui_stop_cuts(c);
   if (c->dry_stop) {
     rg_host_log(h, hibernate ? "RG STOP dry hibernate" : "RG STOP dry poweroff");
     return 0;
