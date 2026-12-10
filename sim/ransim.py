@@ -1,5 +1,6 @@
 """무해한 랜섬웨어 행동 모의기. 모래상자 안의 자기 파일만 바꾼다."""
 import argparse
+import base64
 import binascii
 import hashlib
 import io
@@ -9,11 +10,13 @@ import posixpath
 import random
 import struct
 import sys
+import threading
 import time
 import zipfile
 import zlib
 
 from . import safety
+from .extable import is_doc_ext
 from .profiles import ProfileError, load_profile, profile_names
 
 EXT_CYCLE = ("docx", "xlsx", "hwp", "pdf", "jpg", "png", "txt", "csv")
@@ -97,7 +100,22 @@ def xor_stream(key, size):
     return _Stream(key, b"").read(size)
 
 
-def transform_bytes(data, key, mode, bytes_n=4096, stride=65536):
+def _stripe_bounds(length, keep_head, keep_tail):
+    """간헐 변환이 닿는 [시작, 끝). 머리·꼬리를 남기되 작은 파일은 통째로 바꾼다."""
+    if length <= 0:
+        return 0, 0
+    if keep_head >= length:
+        # 머리만 남기는 방식은 파일이 작으면 아무것도 안 하게 되므로 실제 구현처럼 통째로 바꾼다.
+        return 0, length
+    start = keep_head
+    stop = length - keep_tail
+    if stop <= start:
+        # 꼬리를 다 남기면 변환할 곳이 없을 때는 머리 바로 뒤 한 바이트만이라도 바꾼다.
+        stop = min(length, start + 1)
+    return start, stop
+
+
+def transform_bytes(data, key, mode, bytes_n=4096, stride=65536, keep_head=0, keep_tail=0):
     """공개 열쇠 흐름과의 XOR. 같은 함수로 되돌린다."""
     if mode in ("overwrite", "copy_delete"):
         return _xor_bytes(data, xor_stream(key, len(data)))
@@ -109,8 +127,9 @@ def transform_bytes(data, key, mode, bytes_n=4096, stride=65536):
             raise ValueError("stride 와 bytes 는 양수여야 합니다")
         stream = xor_stream(key, len(data))
         out = bytearray(data)
-        for start in range(0, len(data), stride):
-            end = min(start + bytes_n, len(data))
+        start_at, stop_at = _stripe_bounds(len(data), keep_head, keep_tail)
+        for start in range(start_at, stop_at, stride):
+            end = min(start + bytes_n, stop_at)
             out[start:end] = _xor_bytes(data[start:end], stream[start:end])
         return bytes(out)
     raise ValueError("모르는 변환 mode: %r" % (mode,))
@@ -642,6 +661,8 @@ def _truth_reusable(path):
 class TruthWriter(object):
     def __init__(self, path):
         self.file = None
+        self.lock = threading.Lock()
+        self.last_wall = 0
         if path:
             if not _truth_reusable(path):
                 raise safety.SafetyError("정답 파일이 이미 있고 우리 것이 아닙니다: %s" % (path,))
@@ -651,21 +672,25 @@ class TruthWriter(object):
             self.file = os.fdopen(fd, "w", encoding="utf-8", newline="\n")
 
     def emit(self, op, rel):
-        if self.file is None:
-            return
-        record = {
-            "wall": int(time.time() * 1000),
-            "path_hash": safety.path_hash(rel),
-            "op": op,
-            "rel": rel,
-        }
-        self.file.write(json.dumps(record, ensure_ascii=False, separators=(",", ":")) + "\n")
-        self.file.flush()
+        with self.lock:
+            if self.file is None:
+                return
+            wall = max(int(time.time() * 1000), self.last_wall)
+            self.last_wall = wall
+            record = {
+                "wall": wall,
+                "path_hash": safety.path_hash(rel),
+                "op": op,
+                "rel": rel,
+            }
+            self.file.write(json.dumps(record, ensure_ascii=False, separators=(",", ":")) + "\n")
+            self.file.flush()
 
     def close(self):
-        if self.file is not None:
-            self.file.close()
-            self.file = None
+        with self.lock:
+            if self.file is not None:
+                self.file.close()
+                self.file = None
 
 
 def _journal_header(marker_hex):
@@ -679,6 +704,7 @@ class Journal(object):
         self.root = root
         self.marker_hex = marker_hex or safety.read_marker(root).hex()
         self.verified = False
+        self.lock = threading.RLock()
 
     def created(self, path, directory=False):
         self.append({"op": "created", "path": path, "dir": bool(directory)})
@@ -715,25 +741,26 @@ class Journal(object):
         self.verified = True
 
     def append(self, record):
-        self._ensure_header()
-        line = (json.dumps(record, ensure_ascii=False, separators=(",", ":")) + "\n").encode(
-            "utf-8"
-        )
-        target = safety.resolve_inside(self.root, safety.JOURNAL_NAME)
-        safety.check_regular_no_links(target)
-        flags = os.O_WRONLY | os.O_APPEND | getattr(os, "O_BINARY", 0)
-        flags |= getattr(os, "O_NOFOLLOW", 0)
-        fd = os.open(target, flags)
-        try:
-            view = memoryview(line)
-            while view:
-                written = os.write(fd, view)
-                if written <= 0:
-                    raise OSError("일지를 쓰지 못했습니다")
-                view = view[written:]
-            os.fsync(fd)
-        finally:
-            os.close(fd)
+        with self.lock:
+            self._ensure_header()
+            line = (
+                json.dumps(record, ensure_ascii=False, separators=(",", ":")) + "\n"
+            ).encode("utf-8")
+            target = safety.resolve_inside(self.root, safety.JOURNAL_NAME)
+            safety.check_regular_no_links(target)
+            flags = os.O_WRONLY | os.O_APPEND | getattr(os, "O_BINARY", 0)
+            flags |= getattr(os, "O_NOFOLLOW", 0)
+            fd = os.open(target, flags)
+            try:
+                view = memoryview(line)
+                while view:
+                    written = os.write(fd, view)
+                    if written <= 0:
+                        raise OSError("일지를 쓰지 못했습니다")
+                    view = view[written:]
+                os.fsync(fd)
+            finally:
+                os.close(fd)
 
 
 def read_journal(root, marker_hex=None):
@@ -759,8 +786,19 @@ def read_journal(root, marker_hex=None):
     return records
 
 
+def _random_ext_for(seed, rel):
+    """파일마다 다른, 확장자 표에 없는 8자리 확장자."""
+    digest = hashlib.sha256(
+        b"rg-sim-ext" + _seed_bytes(seed) + rel.encode("utf-8")
+    ).hexdigest()
+    return "." + digest[:8]
+
+
 def _ordered_entries(root, manifest, order, seed):
     entries = list(manifest["files"])
+    if order == "selected":
+        # 폴더 목록을 본 스크립트가 문서만 고른 것처럼 문서 확장자만 남긴다.
+        return [entry for entry in entries if is_doc_ext(_entry_ext(entry["path"]))]
     if order == "random":
         rng = random.Random(seed)
         rng.shuffle(entries)
@@ -819,11 +857,11 @@ def _write_note(root, directory, journal, truth):
     raise safety.SafetyError("협박문 파일을 만들 이름을 찾지 못했습니다")
 
 
-def _process_entry(root, entry, profile, journal, truth):
+def _process_entry(root, entry, profile, journal, truth, seed=0):
     rel = entry["path"]
     key = bytes.fromhex(entry["key"])
     mode = profile["mode"]
-    ext = profile["ext"]
+    ext = _random_ext_for(seed, rel) if profile.get("random_ext") else profile["ext"]
     original = safety.read_bytes(root, rel)
     if safety.sha256_bytes(original) != entry["sha256"]:
         return False
@@ -879,7 +917,13 @@ def _process_entry(root, entry, profile, journal, truth):
         work_rel = rel
 
     transformed = transform_bytes(
-        original, key, mode, profile["bytes"], profile["stride"]
+        original,
+        key,
+        mode,
+        profile["bytes"],
+        profile["stride"],
+        profile.get("keep_head", 0),
+        profile.get("keep_tail", 0),
     )
     journal.append(
         {
@@ -889,6 +933,8 @@ def _process_entry(root, entry, profile, journal, truth):
             "mode": mode,
             "bytes": profile["bytes"],
             "stride": profile["stride"],
+            "keep_head": profile.get("keep_head", 0),
+            "keep_tail": profile.get("keep_tail", 0),
             "post": safety.sha256_bytes(transformed),
         }
     )
@@ -926,31 +972,78 @@ def run_sandbox(folder, profile, rate=20.0, limit=None, truth_path=None, seed=0)
     processed = 0
     touched_dirs = []
     started = time.monotonic()
+    decoy_paths = set(manifest.get("decoys", []))
+    pause = profile.get("pause_ms", 0) / 1000.0
+    interval = max(1.0 / float(rate) if rate and rate > 0 else 0.0, pause)
     try:
         if profile["note"] == "first":
             _write_note(root, "", journal, truth)
         entries = _ordered_entries(root, manifest, profile["order"], seed)
-        for entry in entries:
-            if limit is not None and processed >= limit:
-                break
+
+        def eligible(entry):
             if profile["skip_hidden"] and _is_hidden(entry["path"]):
-                continue
-            if not safety.entry_matches(root, entry):
-                continue
-            if rate and rate > 0:
-                target = started + (processed + 1) / float(rate)
-                delay = target - time.monotonic()
-                if delay > 0:
-                    time.sleep(delay)
-            if _process_entry(root, entry, profile, journal, truth):
-                processed += 1
-                directory = _safe_rel_dir(entry["path"])
-                if directory not in touched_dirs:
-                    touched_dirs.append(directory)
+                return False
+            if profile.get("skip_decoys") and entry["path"] in decoy_paths:
+                return False
+            return safety.entry_matches(root, entry)
+
+        if profile["threads"] <= 1:
+            for entry in entries:
+                if limit is not None and processed >= limit:
+                    break
+                if not eligible(entry):
+                    continue
+                if interval > 0:
+                    target = started + (processed + 1) * interval
+                    delay = target - time.monotonic()
+                    if delay > 0:
+                        time.sleep(delay)
+                if _process_entry(root, entry, profile, journal, truth, seed):
+                    processed += 1
+                    directory = _safe_rel_dir(entry["path"])
+                    if directory not in touched_dirs:
+                        touched_dirs.append(directory)
+        else:
+            lock = threading.Lock()
+            state = {"next": 0, "slots": 0, "processed": 0}
+
+            def worker():
+                while True:
+                    with lock:
+                        if limit is not None and state["slots"] >= limit:
+                            return
+                        entry = None
+                        while state["next"] < len(entries):
+                            candidate = entries[state["next"]]
+                            state["next"] += 1
+                            if eligible(candidate):
+                                entry = candidate
+                                break
+                        if entry is None:
+                            return
+                        state["slots"] += 1
+                    if interval > 0:
+                        time.sleep(interval)
+                    if _process_entry(root, entry, profile, journal, truth, seed):
+                        with lock:
+                            state["processed"] += 1
+                            directory = _safe_rel_dir(entry["path"])
+                            if directory not in touched_dirs:
+                                touched_dirs.append(directory)
+
+            workers = [
+                threading.Thread(target=worker) for _ in range(profile["threads"])
+            ]
+            for thread in workers:
+                thread.start()
+            for thread in workers:
+                thread.join()
+            processed = state["processed"]
+
         if profile["note"] == "last":
             _write_note(root, "", journal, truth)
         elif profile["note"] == "each_dir":
-            for directory in touched_dirs:
+            for directory in sorted(touched_dirs):
                 _write_note(root, directory, journal, truth)
     finally:
         truth.close()
@@ -977,7 +1070,9 @@ def _exists_file(root, rel):
         return False
 
 
-def _restore_transform(root, record, entries, manifest, created_paths, journal):
+def _restore_transform(
+    root, record, entries, manifest, created_paths, journal, protected
+):
     src = record.get("src")
     dst = record.get("dst", src)
     if src not in entries:
@@ -992,7 +1087,11 @@ def _restore_transform(root, record, entries, manifest, created_paths, journal):
     mode = record.get("mode", "overwrite")
     bytes_n = record.get("bytes", 4096)
     stride = record.get("stride", 65536)
-    post = transform_bytes(original, key, mode, bytes_n, stride)
+    keep_head = record.get("keep_head", 0)
+    keep_tail = record.get("keep_tail", 0)
+    post = transform_bytes(
+        original, key, mode, bytes_n, stride, keep_head, keep_tail
+    )
 
     src_exists = _exists_file(root, src)
     dst_exists = dst != src and _exists_file(root, dst)
@@ -1011,7 +1110,7 @@ def _restore_transform(root, record, entries, manifest, created_paths, journal):
         else:
             try:
                 inverse = transform_bytes(
-                    current, key, mode, bytes_n, stride
+                    current, key, mode, bytes_n, stride, keep_head, keep_tail
                 )
             except ValueError:
                 inverse = None
@@ -1021,8 +1120,10 @@ def _restore_transform(root, record, entries, manifest, created_paths, journal):
                 src_target = safety.resolve_inside(root, src)
                 if not os.path.lexists(src_target):
                     _replace_bytes(root, src, original, journal)
+                protected.add(current_rel)
                 return
             else:
+                protected.add(current_rel)
                 return
     if current_rel != src:
         src_target = safety.resolve_inside(root, src)
@@ -1030,16 +1131,16 @@ def _restore_transform(root, record, entries, manifest, created_paths, journal):
             safety.rename_no_replace(root, current_rel, src)
 
 
-def _restore_rename(root, record, entries, manifest, created_paths):
+def _restore_rename(root, record, entries, manifest, created_paths, protected):
     src = record.get("src")
     dst = record.get("dst")
     if not src or not dst or src == dst:
         return
-    if src not in entries:
+    if src not in entries and src not in created_paths:
         return
     if dst not in created_paths and dst not in entries:
         return
-    entry = entries[src]
+    entry = entries.get(src)
     if _exists_file(root, src) or not _exists_file(root, dst):
         return
     current = safety.read_bytes(root, dst)
@@ -1047,6 +1148,10 @@ def _restore_rename(root, record, entries, manifest, created_paths):
     if not isinstance(expected, str):
         return
     if safety.sha256_bytes(current) != expected:
+        if entry is None:
+            protected.add(src)
+            protected.add(dst)
+            return
         original = _regenerate(entry, manifest)
         if original is None:
             return
@@ -1056,6 +1161,8 @@ def _restore_rename(root, record, entries, manifest, created_paths):
             "overwrite",
         )
         if not _is_mix(current, original, post):
+            protected.add(src)
+            protected.add(dst)
             return
     src_target = safety.resolve_inside(root, src)
     if not os.path.lexists(src_target):
@@ -1146,7 +1253,7 @@ def _restore_created_done(root, record, entries, protected, created_paths):
         protected.add(rel)
 
 
-def _restore_task(root, record, entries, protected, created_paths):
+def _restore_task(root, record, entries, protected, created_paths, done_sha):
     files = record.get("files", [])
     dirs = record.get("dirs", [])
     if not isinstance(files, list) or not isinstance(dirs, list):
@@ -1156,7 +1263,13 @@ def _restore_task(root, record, entries, protected, created_paths):
             continue
         if rel not in created_paths:
             continue
+        if not _exists_file(root, rel):
+            continue
+        expected = done_sha.get(rel)
         try:
+            if expected is not None and safety.sha256_file(root, rel) != expected:
+                protected.add(rel)
+                continue
             safety.remove_file(root, rel)
         except (OSError, safety.SafetyError):
             pass
@@ -1167,6 +1280,53 @@ def _restore_task(root, record, entries, protected, created_paths):
             safety.remove_dir(root, rel)
         except (OSError, safety.SafetyError):
             pass
+
+
+def _restore_drm(root, record, entries, manifest, journal, protected):
+    rel = record.get("path")
+    entry = entries.get(rel)
+    if entry is None:
+        return
+    original = _regenerate(entry, manifest)
+    if original is None:
+        return
+    if not _exists_file(root, rel):
+        _replace_bytes(root, rel, original, journal)
+        return
+    pre_b64 = record.get("pre")
+    if isinstance(pre_b64, str):
+        try:
+            pre = base64.b64decode(pre_b64.encode("ascii"), validate=True)
+        except (ValueError, TypeError):
+            return
+        pre_sha = record.get("pre_sha")
+        if isinstance(pre_sha, str) and safety.sha256_bytes(pre) != pre_sha:
+            return
+    else:
+        header_hex = record.get("header")
+        if not isinstance(header_hex, str):
+            return
+        try:
+            pre = bytes.fromhex(header_hex) + original
+        except ValueError:
+            return
+    current = safety.read_bytes(root, rel)
+    if current == pre:
+        return
+    current_sha = safety.sha256_bytes(current)
+    if current_sha == record.get("post"):
+        _replace_bytes(root, rel, pre, journal)
+        return
+    header_hex = record.get("header")
+    if isinstance(header_hex, str):
+        try:
+            post = bytes.fromhex(header_hex) + pre
+        except ValueError:
+            post = b""
+        if post and _is_mix(current, pre, post):
+            _replace_bytes(root, rel, pre, journal)
+            return
+    protected.add(rel)
 
 
 def _replace_bytes(root, rel, data, journal):
@@ -1202,7 +1362,9 @@ def _replace_bytes(root, rel, data, journal):
             pass
 
 
-def _restore_edit(root, record, entries, manifest, created_paths, done_sha, journal):
+def _restore_edit(
+    root, record, entries, manifest, created_paths, done_sha, journal, protected
+):
     rel = record.get("path")
     entry = entries.get(rel)
     if entry is None:
@@ -1235,9 +1397,12 @@ def _restore_edit(root, record, entries, manifest, created_paths, done_sha, jour
     try:
         post_bytes = generate_document(_entry_ext(rel), entry["size"], edit_key)
     except ValueError:
+        protected.add(rel)
         return
     if _is_mix(current, original, post_bytes):
         _replace_bytes(root, rel, original, journal)
+    else:
+        protected.add(rel)
 
 
 def restore_sandbox(folder, out=None):
@@ -1276,9 +1441,13 @@ def restore_sandbox(folder, out=None):
         op = record.get("op")
         try:
             if op == "transform":
-                _restore_transform(root, record, entries, manifest, created_paths, journal)
+                _restore_transform(
+                    root, record, entries, manifest, created_paths, journal, protected
+                )
             elif op == "rename":
-                _restore_rename(root, record, entries, manifest, created_paths)
+                _restore_rename(
+                    root, record, entries, manifest, created_paths, protected
+                )
             elif op == "copy":
                 _restore_copy(
                     root, record, entries, manifest, created_paths, deleted_srcs, journal
@@ -1301,9 +1470,22 @@ def restore_sandbox(folder, out=None):
                     except (OSError, safety.SafetyError):
                         pass
             elif op == "b_task":
-                _restore_task(root, record, entries, protected, created_paths)
+                _restore_task(
+                    root, record, entries, protected, created_paths, done_sha
+                )
             elif op == "edit":
-                _restore_edit(root, record, entries, manifest, created_paths, done_sha, journal)
+                _restore_edit(
+                    root,
+                    record,
+                    entries,
+                    manifest,
+                    created_paths,
+                    done_sha,
+                    journal,
+                    protected,
+                )
+            elif op == "drm":
+                _restore_drm(root, record, entries, manifest, journal, protected)
         except (OSError, safety.SafetyError, ValueError, TypeError, KeyError):
             continue
 
@@ -1315,10 +1497,12 @@ def restore_sandbox(folder, out=None):
         except (OSError, safety.SafetyError):
             continue
 
-    # 저널에 없는 파일이 달라졌으면 사람이 고친 것이다. 덮어쓰지 않고 다르다고만 알린다.
+    # 저널에 없는 파일이 달라졌거나 되돌리기가 사람 수정과 부딪히면 덮어쓰지 않는다.
     touched = {record.get(key) for record in records for key in ("path", "src")}
     for entry in manifest["files"]:
         if safety.entry_matches(root, entry):
+            continue
+        if entry["path"] in protected:
             continue
         if entry["path"] not in touched and _exists_file(root, entry["path"]):
             continue

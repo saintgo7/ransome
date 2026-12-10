@@ -1,0 +1,85 @@
+{
+ "family": "stripe_keep_head",
+ "label": 1,
+ "files": [
+  40,
+  700
+ ],
+ "dirs": [
+  1,
+  10
+ ],
+ "rate": [
+  2,
+  80
+ ],
+ "ext_mix": {
+  "docx": 30,
+  "xlsx": 20,
+  "hwp": 10,
+  "pdf": 15,
+  "jpg": 10,
+  "png": 8,
+  "txt": 5,
+  "csv": 2
+ },
+ "actors": [
+  {
+   "kind": "encrypt",
+   "start_ms": [
+    0,
+    1500
+   ],
+   "params": {
+    "mode": "stripe",
+    "bytes": [
+     1024,
+     8192
+    ],
+    "stride": [
+     65536,
+     131072
+    ],
+    "keep_head": [
+     32768,
+     131072
+    ],
+    "keep_tail": [
+     16384,
+     131072
+    ],
+    "order": "walk",
+    "rename": {
+     "mode": "after",
+     "ext": ".locked"
+    },
+    "note": "last"
+   }
+  }
+ ],
+ "background": {
+  "user_edits": [
+   0,
+   2
+  ],
+  "duration_ms": [
+   20000,
+   120000
+  ]
+ },
+ "proc": {
+  "age_s": [
+   0,
+   86400
+  ],
+  "signed": [
+   0,
+   1
+  ],
+  "loc": [
+   0,
+   6
+  ]
+ },
+ "_comment": "keep_tail 은 C11 에 없는 확장 키. 머리·꼬리를 남겨 매직/꼬리 검사를 통과시키는 어려운 경우."
+}
