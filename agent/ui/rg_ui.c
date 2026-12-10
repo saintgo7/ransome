@@ -1,0 +1,353 @@
+/* 경고 화면 모듈: 단계에 따라 작은 질문 창, 전체 화면, 작은 띠를 바꿔 띄운다 */
+#include <string.h>
+#include "rg_strings.h"
+#include "rg_qrtext.h"
+#include "rg_ui_int.h"
+
+#define CLASS_NAME L"RgWarning"
+#define REFRESH_MS 1000u /* 문서 수처럼 자주 바뀌는 내용을 다시 그리는 간격 */
+#define AFTER_MS 30000u  /* [아니요] 뒤 안내를 두는 시간 */
+#define CLICK_GUARD_MS 500u /* 막 뜬 화면에 잘못 들어온 누름을 버린다 */
+#define KEY_GUARD_MS 1000u  /* 글을 치던 중이면 이만큼 조용해진 뒤에야 Enter 를 받는다 */
+
+static struct {
+  rg_host *h;
+  HWND wnd;
+  int mode, dpi, scale;
+  int level, shown;          /* 방금 단계, 화면이 보여 주는 단계 */
+  uint32_t id, acked;
+  int pressed, focus, down, shift, deliberate, beeps;
+  DWORD since, refreshed, last_key;
+  rg_ui_view view;
+  rg_ui_rects rects;
+} g;
+
+static void utf8(const wchar_t *s, char *out, int cap) {
+  if (!WideCharToMultiByte(CP_UTF8, 0, s, -1, out, cap, NULL, NULL)) out[0] = '\0';
+}
+
+static void make_qr(const rg_cfg *c, const rg_incident *inc, int level, rg_ui_view *v) {
+  static const short ACT[3][3] = {
+    { RGS_QR_S1_STOP, RGS_QR_S2_UNPLUG, RGS_QR_S3_CALL }, { RGS_QR_A1_UNPLUG, RGS_QR_S1_STOP, RGS_QR_S3_CALL }, { RGS_QR_A1_UNPLUG, RGS_QR_A2_CALL, RGS_QR_A3_HANDS }
+  };
+  char pc[256], contact[256], act[3][128];
+  static uint8_t tmp[qrcodegen_BUFFER_LEN_FOR_VERSION(RG_UI_QR_MAXVER)];
+  wchar_t name[64];
+  rg_qrtext_in in;
+  size_t n;
+  rg_ui_pcname(name, 64);
+  utf8(name, pc, sizeof pc);
+  utf8(c->contact_phone[0] ? c->contact_phone : c->contact_name[0] ? c->contact_name : rg_str(RGS_CONTACT_DEFAULT, v->lang_en), contact, sizeof contact);
+  in.level = level;
+  in.year = inc->began.wYear; in.month = inc->began.wMonth; in.day = inc->began.wDay;
+  in.hour = inc->began.wHour; in.minute = inc->began.wMinute;
+  in.files = inc->files_est; in.id = inc->id; in.fam = inc->fam;
+  in.pc = pc; in.contact = contact;
+  for (int i = 0; i < 3; i++) {
+    utf8(rg_str(ACT[!v->stop ? 2 : v->unplug_first ? 1 : 0][i], v->lang_en), act[i], sizeof act[i]);
+    act[i][0] = (char)('1' + i); /* 뽑기가 먼저면 같은 문구의 번호만 바뀐다 */
+    in.act[i] = act[i];
+  }
+  n = rg_qrtext(&in, v->qr_text);
+  memcpy(tmp, v->qr_text, n);
+  if (!qrcodegen_encodeBinary(tmp, n, v->qr, qrcodegen_Ecc_MEDIUM, 1, RG_UI_QR_MAXVER, qrcodegen_Mask_AUTO, false)) rg_host_log(g.h, "RG ERROR ui-qr");
+}
+
+void rg_ui_make_view(const rg_cfg *c, const rg_incident *inc, int level, int pressed, rg_ui_view *v) {
+  wchar_t phone[32], names[256];
+  int n = 0;
+  memset(v, 0, sizeof *v);
+  v->level = level;
+  v->lang_en = c->lang_en;
+  v->stop = !c->no_poweroff && c->stop_action != 2;
+  v->unplug_first = c->unplug_first;
+  v->pressed = pressed;
+  if (inc->files_est > 0) wsprintfW(v->why, rg_str(v->stop ? RGS_WHY_FMT : RGS_WHY_KEEPON_FMT, c->lang_en), inc->files_est);
+  else lstrcpynW(v->why, rg_str(v->stop ? RGS_WHY_ZERO : RGS_WHY_ZERO_KEEPON, c->lang_en), (int)(sizeof v->why / sizeof v->why[0]));
+  lstrcpynW(phone, c->contact_phone, 32);
+  for (wchar_t *p = phone; *p; p++) if (*p == L' ') *p = 0xA0; /* 전화번호가 두 줄로 나뉘지 않게 */
+  wsprintfW(v->call, rg_str(v->stop ? RGS_STEP_CALL_FMT : RGS_STEP_CALL_ONLY_FMT, c->lang_en),
+            c->contact_name[0] ? c->contact_name : rg_str(RGS_CONTACT_DEFAULT, c->lang_en), phone);
+  for (int i = lstrlenW(v->call); i > 0 && v->call[i - 1] == L' '; i--) v->call[i - 1] = 0;
+  for (int i = 0; i < inc->nsus && i < RG_MAX_SUSPECTS; i++) n += wsprintfW(names + n, i ? L", %s" : L"%s", inc->sus[i].image);
+  if (n) wsprintfW(v->suspect, rg_str(RGS_SUSPECT_FMT, c->lang_en), names);
+  wsprintfW(v->when, L"%04d-%02d-%02d %02d:%02d", inc->began.wYear, inc->began.wMonth, inc->began.wDay, inc->began.wHour, inc->began.wMinute);
+  v->lan = inc->lan_sent > 0 ? RGS_LAN_SENT : inc->lan_sent < 0 ? RGS_LAN_FAIL : RGS_LAN_OFF;
+  make_qr(c, inc, level, v);
+}
+
+static DWORD style(int mode) { return mode == VIEW_ASK || mode == VIEW_AFTER ? WS_POPUP | WS_CAPTION | WS_SYSMENU : WS_POPUP; }
+#define EXSTYLE (WS_EX_TOPMOST | WS_EX_APPWINDOW)
+
+/* 창 자리. 전체 화면은 사용자가 보고 있던 모니터, 나머지는 작업 영역의 오른쪽 아래 */
+static RECT place(int mode, HWND near_wnd) {
+  RECT r = { 0, 0, 0, 0 }, wa;
+  rg_ui_canvas cv = { 0 };
+  rg_ui_rects rr;
+  SIZE z;
+  HDC dc;
+  if (mode == VIEW_FULL) {
+    MONITORINFO mi;
+    mi.cbSize = sizeof mi;
+    if (GetMonitorInfoW(MonitorFromWindow(near_wnd, MONITOR_DEFAULTTOPRIMARY), &mi)) return mi.rcMonitor;
+    r.right = GetSystemMetrics(SM_CXSCREEN); r.bottom = GetSystemMetrics(SM_CYSCREEN);
+    return r;
+  }
+  if (!SystemParametersInfoW(SPI_GETWORKAREA, 0, &wa, 0)) { wa.left = wa.top = 0; wa.right = GetSystemMetrics(SM_CXSCREEN); wa.bottom = GetSystemMetrics(SM_CYSCREEN); }
+  if (wa.bottom == GetSystemMetrics(SM_CYSCREEN)) wa.bottom -= GetSystemMetrics(SM_CYCAPTION) + 8; /* 자동 숨김 작업 표시줄에 덮이지 않게 */
+  cv.scale = g.scale;
+  cv.w = MulDiv(400, g.scale, 100); cv.h = MulDiv(60, g.scale, 100);
+  dc = GetDC(NULL);
+  cv.dc = dc;
+  rg_ui_render(&cv, mode, &g.view, &rr, &z);
+  ReleaseDC(NULL, dc);
+  r.right = z.cx; r.bottom = z.cy;
+  AdjustWindowRectEx(&r, style(mode), FALSE, EXSTYLE);
+  OffsetRect(&r, wa.right - r.right - 8, wa.bottom - r.bottom - 8);
+  return r;
+}
+
+static void fit(HWND w, int limit) {
+  RECT c;
+  HDC dc = GetDC(w);
+  GetClientRect(w, &c);
+  g.scale = rg_ui_fit(dc, c.right, c.bottom, &g.view, limit);
+  ReleaseDC(w, dc);
+}
+
+static void hide(void) {
+  HWND w = g.wnd;
+  g.wnd = NULL;
+  g.mode = VIEW_NONE;
+  if (w) DestroyWindow(w);
+}
+
+static void show(int mode) {
+  RECT r;
+  HWND old = g.wnd;
+  g.scale = MulDiv(g.dpi, 100, 96);
+  r = place(mode, GetForegroundWindow());
+  g.mode = mode;
+  g.down = g.shift = g.deliberate = 0;
+  g.focus = mode == VIEW_FULL && g.view.stop && !g.pressed ? HIT_STOP : HIT_NONE;
+  g.since = g.last_key = GetTickCount();
+  g.wnd = CreateWindowExW(EXSTYLE, CLASS_NAME, rg_str(RGS_APP_NAME, g.view.lang_en), style(mode), r.left, r.top, r.right - r.left, r.bottom - r.top, NULL, NULL, GetModuleHandleW(NULL), NULL);
+  if (!g.wnd) rg_host_log(g.h, "RG ERROR ui-window");
+  else if (mode == VIEW_FULL) {
+    fit(g.wnd, 1000);
+    ShowWindow(g.wnd, SW_SHOW);
+    BringWindowToTop(g.wnd);
+    if (SetForegroundWindow(g.wnd)) SetFocus(g.wnd);
+    else {
+      FLASHWINFO f = { sizeof f, NULL, FLASHW_ALL | FLASHW_TIMERNOFG, 0, 0 };
+      f.hwnd = g.wnd;
+      FlashWindowEx(&f);
+    }
+  } else ShowWindow(g.wnd, SW_SHOWNOACTIVATE);
+  if (g.wnd) UpdateWindow(g.wnd);
+  if (old) DestroyWindow(old); /* 먼저 없애면 다른 프로그램이 앞으로 나오고 우리는 앞에 설 권한을 잃는다 */
+}
+
+static void refresh(int force) {
+  static rg_ui_view next;
+  rg_ui_make_view(rg_host_cfg(g.h), rg_host_incident(g.h), g.shown, g.pressed, &next);
+  g.refreshed = GetTickCount();
+  if (!force && memcmp(&next, &g.view, sizeof next) == 0) return;
+  g.view = next;
+  if (g.mode == VIEW_FULL && g.wnd) {
+    fit(g.wnd, force ? 1000 : g.scale); /* 숫자가 바뀔 때마다 글자 크기가 흔들리지 않게 줄이기만 한다 */
+    InvalidateRect(g.wnd, NULL, FALSE);
+  }
+}
+
+static void stop(void) {
+  g.pressed = 1;
+  g.focus = HIT_NONE;
+  refresh(1);
+  UpdateWindow(g.wnd); /* 꺼지기 전에 안내부터 보인다 */
+  if (rg_ui_stop(g.h)) { g.pressed = 0; g.focus = HIT_STOP; refresh(1); }
+}
+
+static void act(int id) {
+  switch (id) {
+    case HIT_STOP: stop(); break;
+    case HIT_HIDE: show(VIEW_STRIP); break;
+    case HIT_SHOW: show(VIEW_FULL); break;
+    case HIT_YES: g.acked = g.id; g.shown = 0; hide(); rg_host_ack(g.h); break;
+    case HIT_NO: show(VIEW_AFTER); break;
+    default: break;
+  }
+}
+
+static int hit(LPARAM at) {
+  POINT p;
+  p.x = (short)LOWORD(at); p.y = (short)HIWORD(at);
+  for (int i = 1; i < HIT_COUNT; i++) if (PtInRect(&g.rects.hit[i], p)) return i;
+  return HIT_NONE;
+}
+
+static void move_focus(int step) {
+  for (int i = 0; i < HIT_COUNT; i++) {
+    g.focus = (g.focus + step + HIT_COUNT) % HIT_COUNT;
+    if (g.focus && g.rects.hit[g.focus].right) return;
+  }
+  g.focus = HIT_NONE;
+}
+
+static void key(HWND w, WPARAM k, LPARAM info) {
+  DWORD now = GetTickCount();
+  int calm = g.deliberate || (now - g.since >= KEY_GUARD_MS && now - g.last_key >= KEY_GUARD_MS);
+  g.last_key = now;
+  switch (k) {
+    case VK_TAB: case VK_LEFT: case VK_RIGHT: case VK_UP: case VK_DOWN:
+      g.deliberate = 1;
+      move_focus(k == VK_LEFT || k == VK_UP || (k == VK_TAB && g.shift) ? -1 : 1);
+      InvalidateRect(w, NULL, FALSE);
+      break;
+    case VK_RETURN: case VK_SPACE:
+      if (calm && !(info & (1L << 30))) act(g.focus ? g.focus : g.mode == VIEW_STRIP ? HIT_SHOW : HIT_NONE);
+      break;
+    case VK_SHIFT: g.shift = 1; break;
+    case VK_ESCAPE: if (calm) PostMessageW(w, WM_CLOSE, 0, 0); break;
+    default: break;
+  }
+}
+
+static void paint(HWND w) {
+  PAINTSTRUCT ps;
+  RECT c;
+  rg_ui_canvas cv = { 0 };
+  SIZE z;
+  HDC dc = BeginPaint(w, &ps), mem = CreateCompatibleDC(dc);
+  HBITMAP bmp;
+  HGDIOBJ old = NULL;
+  GetClientRect(w, &c);
+  bmp = CreateCompatibleBitmap(dc, c.right, c.bottom);
+  if (mem && bmp) old = SelectObject(mem, bmp);
+  cv.dc = old ? mem : dc;
+  cv.w = c.right; cv.h = c.bottom; cv.scale = g.scale; cv.focus = g.focus; cv.down = g.down; cv.draw = 1;
+  rg_ui_render(&cv, g.mode, &g.view, &g.rects, &z);
+  if (old) {
+    BitBlt(dc, 0, 0, c.right, c.bottom, mem, 0, 0, SRCCOPY);
+    SelectObject(mem, old);
+  }
+  if (bmp) DeleteObject(bmp);
+  if (mem) DeleteDC(mem);
+  EndPaint(w, &ps);
+}
+
+static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM wp, LPARAM lp) {
+  int id;
+  switch (m) {
+    case WM_ERASEBKGND: return 1;
+    case WM_PAINT: if (w != g.wnd) break; paint(w); return 0;
+    case WM_LBUTTONDOWN:
+      if (w != g.wnd || GetTickCount() - g.since < CLICK_GUARD_MS) return 0;
+      g.down = hit(lp);
+      if (g.down) { g.focus = g.down; SetCapture(w); InvalidateRect(w, NULL, FALSE); }
+      return 0;
+    case WM_LBUTTONUP:
+      id = g.down;
+      if (!id) return 0;
+      g.down = HIT_NONE;
+      ReleaseCapture();
+      InvalidateRect(w, NULL, FALSE);
+      if (hit(lp) == id) act(id);
+      return 0;
+    case WM_SETCURSOR: if (LOWORD(lp) == HTCLIENT) return 1; break; /* 모양은 WM_MOUSEMOVE 에서 정한다 */
+    case WM_MOUSEMOVE: SetCursor(LoadCursorW(NULL, hit(lp) ? (LPCWSTR)IDC_HAND : (LPCWSTR)IDC_ARROW)); return 0;
+    case WM_KEYUP: if (wp == VK_SHIFT) g.shift = 0; return 0;
+    case WM_KEYDOWN: if (w == g.wnd) key(w, wp, lp); return 0;
+    case WM_CLOSE: /* 완전히 닫히지 않는다 */
+      if (g.mode == VIEW_FULL) show(VIEW_STRIP);
+      else if (g.mode != VIEW_STRIP) hide();
+      return 0;
+    case WM_DISPLAYCHANGE: case WM_SETTINGCHANGE:
+      if (w == g.wnd) {
+        RECT r;
+        if (g.mode != VIEW_FULL) g.scale = MulDiv(g.dpi, 100, 96);
+        r = place(g.mode, w);
+        MoveWindow(w, r.left, r.top, r.right - r.left, r.bottom - r.top, FALSE);
+        if (g.mode == VIEW_FULL) fit(w, 1000);
+        InvalidateRect(w, NULL, FALSE);
+      }
+      return 0;
+    case WM_DESTROY: if (w == g.wnd) g.wnd = NULL; return 0; /* 남이 없앤 창은 다음 계산 때 다시 띄운다 */
+    default: break;
+  }
+  return DefWindowProcW(w, m, wp, lp);
+}
+
+static int init(rg_host *h) {
+  WNDCLASSEXW c;
+  HDC dc;
+  memset(&g, 0, sizeof g);
+  g.h = h;
+  g.level = -1;
+  if (rg_host_cfg(h)->record_only) return 0;
+  {
+    /* 비스타부터는 이 선언이 없으면 윈도가 화면을 늘려 글자와 QR 이 흐려진다 */
+    HMODULE u = GetModuleHandleW(L"user32.dll");
+    BOOL(WINAPI *aware)(void) = u ? (BOOL(WINAPI *)(void))(void *)GetProcAddress(u, "SetProcessDPIAware") : NULL;
+    if (aware) aware();
+  }
+  dc = GetDC(NULL);
+  g.dpi = GetDeviceCaps(dc, LOGPIXELSY);
+  ReleaseDC(NULL, dc);
+  rg_ui_font_init();
+  memset(&c, 0, sizeof c);
+  c.cbSize = sizeof c;
+  c.lpfnWndProc = proc;
+  c.hInstance = GetModuleHandleW(NULL);
+  c.hIcon = LoadIconW(NULL, (LPCWSTR)IDI_WARNING);
+  c.lpszClassName = CLASS_NAME;
+  return RegisterClassExW(&c) ? 0 : -1;
+}
+
+static void on_verdict(rg_host *h, const rg_verdict *v, const int32_t feat[RG_NFEAT]) {
+  const rg_incident *inc = rg_host_incident(h);
+  char line[16] = "RG UI 0";
+  int was = g.level, fresh = v->level > 0 && inc->id != g.id, rose;
+  (void)feat;
+  rose = v->level > was || fresh;
+  g.level = v->level;
+  if (v->level > 0) g.id = inc->id;
+  if (v->level != was || fresh) {
+    line[6] = (char)('0' + v->level);
+    rg_host_log(h, line);
+  }
+  if (rg_host_cfg(h)->record_only) return;
+
+  if (v->level > g.shown || (was == 3 && v->level < 3)) g.shown = v->level; /* 3단계는 관리자 해제로만 내려간다 */
+  else if (v->level == 0 && (inc->id == 0 || g.shown == 1)) g.shown = 0;    /* 2단계는 조용해져도 사건이 남아 있으면 그대로 둔다 */
+  if (g.shown == 0) { if (g.mode) hide(); return; }
+
+  if (rose && v->level >= 2) {
+    g.pressed = 0;
+    refresh(1);
+    show(VIEW_FULL);
+    MessageBeep(v->level >= 3 ? MB_ICONHAND : MB_ICONEXCLAMATION);
+    g.beeps = v->level >= 3 ? 8 : 4;
+  } else if (rose && g.shown == 1 && g.acked != g.id) {
+    refresh(1);
+    show(VIEW_ASK);
+    MessageBeep(MB_ICONEXCLAMATION);
+  } else if (g.shown < 2 && g.mode >= VIEW_FULL) hide();
+  else if (g.mode && !g.wnd) show(g.mode);
+  else if (g.mode && GetTickCount() - g.refreshed >= REFRESH_MS) refresh(0);
+}
+
+static void tick(rg_host *h, uint32_t now) {
+  (void)h; (void)now;
+  /* Beep 은 소리가 끝날 때까지 멈추므로 한 번에 40ms 씩 나누어 낸다 */
+  if (g.beeps > 0) Beep(g.beeps-- & 1 ? 784 : 1047, 40);
+  if (g.mode == VIEW_AFTER && GetTickCount() - g.since >= AFTER_MS) hide();
+}
+
+static void shut(rg_host *h) {
+  (void)h;
+  hide();
+  UnregisterClassW(CLASS_NAME, GetModuleHandleW(NULL));
+}
+
+const rg_module rg_mod_ui = { "ui", init, tick, on_verdict, shut };

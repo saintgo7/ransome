@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="referrer" content="no-referrer" />
+<title>인쇄용 조치 안내 - 랜섬 경보기</title>
+<meta name="description" content="PC 옆에 붙여 두는 A4 한 장 조치 안내" />
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="../assets/site.css" />
+</head>
+<body class="print-page">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<main id="main">
+<p class="print-tools"><a href="index.html">휴대폰 안내로</a> <button type="button" class="btn" id="print" hidden="hidden">인쇄하기</button></p>
+<div class="sheet">
+<p class="sheet-brand">랜섬 경보기</p>
+<h1>랜섬웨어 경고가 뜨면</h1>
+<ol class="sheet-steps">
+<li><img src="../assets/step-stop.svg" width="96" height="96" alt="" /><div><h2 data-s="STEP_STOP">[지금 멈추기]를 누르세요. 안 되면 전원 단추를 10초 동안 누르세요.</h2><p>멈출 때까지 파일이 계속 망가집니다.</p></div></li>
+<li><img src="../assets/step-unplug.svg" width="96" height="96" alt="" /><div><h2 data-s="STEP_UNPLUG">랜선, 외장 하드, USB 를 뽑으세요.</h2><p>다른 PC 와 백업 디스크로 번질 길을 없앱니다.</p></div></li>
+<li><img src="../assets/step-call.svg" width="96" height="96" alt="" /><div><h2>다시 켜지 말고 아래 번호로 전화하세요.</h2><p>다시 켜면 멈췄던 일이 이어질 수 있습니다.</p></div></li>
+</ol>
+<dl class="blanks">
+<div class="blank"><dt>담당자</dt><dd></dd></div>
+<div class="blank"><dt>전화</dt><dd></dd></div>
+<div class="blank"><dt>없으면 대신</dt><dd></dd></div>
+<div class="blank"><dt>전화</dt><dd></dd></div>
+<div class="blank"><dt>무료 상담 24시간</dt><dd><b>118</b> (한국인터넷진흥원)</dd></div>
+<div class="blank"><dt>이 PC 이름</dt><dd></dd></div>
+<div class="blank"><dt>붙인 날</dt><dd></dd></div>
+</dl>
+<p class="sheet-dont" data-s="DONT">하지 마세요: 돈 보내기 · 파일 열어 보기 · 다시 켜기</p>
+<p class="sheet-keep"><span class="box"></span><span><b>이 PC 는 끄면 안 됩니다.</b> 표시가 있으면 1번을 건너뛰고 랜선과 USB 를 뽑은 뒤 전화하세요. 이 컴퓨터를 더 만지지 마세요.</span></p>
+</div>
+</main>
+<script src="../assets/guide.js" defer="defer"></script>
+</body>
+</html>
