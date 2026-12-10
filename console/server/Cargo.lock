@@ -835,6 +835,8 @@ dependencies = [
  "getrandom 0.3.4",
  "hmac",
  "http-body-util",
+ "hyper",
+ "hyper-util",
  "image",
  "include_dir",
  "rqrr",

@@ -1,4 +1,5 @@
 #include "agent.h"
+#include <shlobj.h>
 
 static uint8_t cfg_bytes[65537] RG_BSS;
 static wchar_t cfg_wide[40000] RG_BSS;
@@ -309,7 +310,30 @@ void cfg_build_exclusions(rg_host *h) {
   if (GetEnvironmentVariableW(L"ProgramFiles(x86)", buf, MAX_PATH)) excl_add(h, buf);
   if (GetEnvironmentVariableW(L"ProgramW6432", buf, MAX_PATH)) excl_add(h, buf);
   if (GetTempPathW(MAX_PATH, buf)) excl_add(h, buf);
+  if (SHGetFolderPathW(NULL, CSIDL_COMMON_APPDATA, NULL, SHGFP_TYPE_CURRENT, buf) == S_OK) excl_add(h, buf);
+  /* 모든 사용자 폴더가 있는 곳 = 내 사용자 폴더의 한 칸 위 */
+  h->users[0] = 0;
+  if (SHGetFolderPathW(NULL, CSIDL_PROFILE, NULL, SHGFP_TYPE_CURRENT, buf) == S_OK) {
+    i = rg_w_len(buf);
+    while (i > 0 && buf[i] != L'\\') i--;
+    buf[i] = 0;
+    if (i > 2) rg_w_copy(h->users, MAX_PATH, buf);
+  }
   for (i = 0; i < h->cfg.nexclude; i++) excl_add(h, h->cfg.exclude[i]);
+}
+
+/* 프로그램이 종일 파일을 바꾸는 곳: 사용자마다의 프로그램 자료 폴더, 디스크마다의 휴지통과 시스템 폴더 */
+static int busy_place(const rg_host *h, const wchar_t *p) {
+  if (p[0] && p[1] == L':' && p[2] == L'\\' &&
+      (rg_w_under(p + 3, L"$Recycle.Bin") || rg_w_under(p + 3, L"$Windows.~BT") || rg_w_under(p + 3, L"$WinREAgent") || rg_w_under(p + 3, L"RECYCLER") || rg_w_under(p + 3, L"System Volume Information"))) return 1;
+  if (h->users[0] && rg_w_under(p, h->users)) {
+    p += rg_w_len(h->users);
+    if (*p == L'\\') p++;
+    while (*p && *p != L'\\') p++;       /* 사용자 이름 */
+    if (*p == L'\\') p++;
+    return rg_w_under(p, L"AppData") || rg_w_under(p, L"Application Data") || rg_w_under(p, L"Local Settings");
+  }
+  return 0;
 }
 
 int cfg_path_excluded(rg_host *h, int root, const wchar_t *path) {
@@ -319,5 +343,5 @@ int cfg_path_excluded(rg_host *h, int root, const wchar_t *path) {
   for (i = 0; i < h->nexcl; i++) {
     if (rg_w_under(excl_tmp, h->excl[i])) return 1;
   }
-  return 0;
+  return busy_place(h, excl_tmp);
 }

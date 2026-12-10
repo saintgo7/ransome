@@ -1,0 +1,70 @@
+{
+ "family": "edit_docs",
+ "label": 0,
+ "files": [
+  5,
+  80
+ ],
+ "dirs": [
+  1,
+  6
+ ],
+ "rate": [
+  0.2,
+  5
+ ],
+ "ext_mix": {
+  "docx": 30,
+  "xlsx": 20,
+  "hwp": 10,
+  "pdf": 15,
+  "jpg": 10,
+  "png": 8,
+  "txt": 5,
+  "csv": 2
+ },
+ "actors": [
+  {
+   "kind": "edit",
+   "start_ms": [
+    0,
+    3000
+   ],
+   "params": {
+    "count": [
+     5,
+     30
+    ],
+    "pause_ms": [
+     200,
+     3000
+    ]
+   }
+  }
+ ],
+ "background": {
+  "user_edits": [
+   0,
+   3
+  ],
+  "duration_ms": [
+   20000,
+   180000
+  ]
+ },
+ "proc": {
+  "age_s": [
+   0,
+   86400
+  ],
+  "signed": [
+   0,
+   1
+  ],
+  "loc": [
+   0,
+   6
+  ]
+ },
+ "_comment": "사람이 문서를 여닫는 속도는 느린 공격과 겹친다."
+}

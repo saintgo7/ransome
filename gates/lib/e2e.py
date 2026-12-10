@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """끝까지 시험: wine 의 에이전트가 모의 행위를 얼마나 빨리 알아채는지, 정상 작업에 경고하지 않는지 잰다.
 
-e2e.py <에이전트.exe> --out <결과.json> [--profiles a,b] [--benign a,b] [--rate 20] [--files 240] [--decoys 0|1] [--seed N]
+e2e.py <에이전트.exe> --out <결과.json> [--profiles a,b] [--benign a,b] [--rate 20] [--files 240] [--decoys 0|1] [--agent-decoys 0|1] [--seed N]
+손실은 한 번에 하나씩 돌려 잰다. 여럿을 함께 돌리면 wine 서버 하나를 나눠 써서 늦게 나온다(혼자 0.37초, 다섯이면 0.4~3.7초).
 손실 = 첫 경고(2단계) 시각까지 망가진 파일 수. 모의기의 정답 줄과 에이전트의 벽시계로 계산한다.
 """
 import argparse
@@ -18,6 +19,10 @@ HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 from wine_agent import Agent  # noqa: E402
+
+
+# 문서보안 제품은 문서 머리를 바꾼다. 쓰는 곳에서는 설정에 그 머리 값을 적어야 경고하지 않는다(안 적으면 2단계가 맞다).
+INI = {"drm_header": "known_magic=524744524d303100\n"}
 
 
 def sim(mod: str, *a: object, env: "dict[str, str] | None" = None) -> "subprocess.CompletedProcess[str]":
@@ -42,13 +47,13 @@ def one(exe: str, kind: str, name: str, o: argparse.Namespace) -> "dict[str, obj
     if r.returncode:
         sys.exit("init 실패: " + r.stderr)
     ini = base / "rg.ini"
-    ini.write_text("[ransome]\npreexist_sec=1\ncontact_name=전산 담당\ncontact_phone=031-000-0000\n", encoding="utf-8")
+    ini.write_text("[ransome]\npreexist_sec=1\ncontact_name=전산 담당\ncontact_phone=031-000-0000\n" + INI.get(name, ""), encoding="utf-8")
     before = {"unzip": "zip_make", "bulk_delete": "copy_tree"}.get(name)  # 앞 단계가 있어야 하는 정상 작업
     if before and sim("benign", box, "--task", before, env=env).returncode:
         sys.exit(f"{before} 실패")
     roots = [str(box)] + [str(p) for p in sorted(box.rglob("*")) if p.is_dir()]
     time.sleep(1.5)
-    ag = Agent(exe, roots[:32], "--ini", "Z:" + str(ini).replace("/", "\\"), "--dry-stop", "--run-ms", "600000", cwd=str(base))
+    ag = Agent(exe, roots[:32], "--ini", "Z:" + str(ini).replace("/", "\\"), "--dry-stop", "--run-ms", "600000", *([] if o.agent_decoys else ["--no-canary"]), cwd=str(base))
     if not ag.wait("RG READY", 60):
         print("\n".join(s for _, s in ag.lines[-20:]))
         sys.exit("에이전트가 준비되지 않음")
@@ -98,6 +103,8 @@ def main() -> int:
     a.add_argument("--rate", type=float, default=20)
     a.add_argument("--files", type=int, default=240)
     a.add_argument("--decoys", type=int, default=0)
+    # wine 에서는 폴더마다 뿌리로 주므로 켜면 폴더마다 미끼가 생긴다. 실제 PC 에는 드라이브 맨 위에만 있으므로 기본은 끈다.
+    a.add_argument("--agent-decoys", type=int, default=0)
     a.add_argument("--seed", type=int, default=1)
     a.add_argument("--max-loss", type=int, default=25)
     o = a.parse_args()

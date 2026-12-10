@@ -1,0 +1,82 @@
+{
+ "family": "log_rotate",
+ "label": 0,
+ "files": [
+  5,
+  60
+ ],
+ "dirs": [
+  1,
+  4
+ ],
+ "rate": [
+  1,
+  20
+ ],
+ "ext_mix": {
+  "docx": 12,
+  "xlsx": 8,
+  "pdf": 8,
+  "jpg": 12,
+  "png": 8,
+  "txt": 6,
+  "csv": 3,
+  "zip": 4,
+  "mp4": 4,
+  "exe": 5,
+  "dll": 4,
+  "log": 4,
+  "ini": 3,
+  "tmp": 3
+ },
+ "actors": [
+  {
+   "kind": "install",
+   "start_ms": [
+    0,
+    1000
+   ],
+   "params": {
+    "style": "install",
+    "count": [
+     3,
+     20
+    ]
+   }
+  },
+  {
+   "kind": "delete",
+   "start_ms": [
+    2000,
+    5000
+   ],
+   "params": {
+    "count": [
+     1,
+     10
+    ]
+   }
+  }
+ ],
+ "background": {
+  "duration_ms": [
+   10000,
+   80000
+  ]
+ },
+ "proc": {
+  "age_s": [
+   0,
+   86400
+  ],
+  "signed": [
+   0,
+   1
+  ],
+  "loc": [
+   0,
+   6
+  ]
+ },
+ "_comment": "로그는 만들고 돌리고 지운다."
+}

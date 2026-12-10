@@ -1,0 +1,67 @@
+{
+ "family": "move_tree",
+ "label": 0,
+ "files": [
+  20,
+  500
+ ],
+ "dirs": [
+  1,
+  8
+ ],
+ "rate": [
+  5,
+  100
+ ],
+ "ext_mix": {
+  "docx": 30,
+  "xlsx": 20,
+  "hwp": 10,
+  "pdf": 15,
+  "jpg": 10,
+  "png": 8,
+  "txt": 5,
+  "csv": 2
+ },
+ "actors": [
+  {
+   "kind": "rename",
+   "start_ms": [
+    0,
+    1500
+   ],
+   "params": {
+    "move": true,
+    "threads": [
+     1,
+     4
+    ]
+   }
+  }
+ ],
+ "background": {
+  "user_edits": [
+   0,
+   2
+  ],
+  "duration_ms": [
+   15000,
+   100000
+  ]
+ },
+ "proc": {
+  "age_s": [
+   0,
+   86400
+  ],
+  "signed": [
+   0,
+   1
+  ],
+  "loc": [
+   0,
+   6
+  ]
+ },
+ "_comment": "폴더 이동은 이름 변경이 많이 난다. 확장자는 그대로다."
+}

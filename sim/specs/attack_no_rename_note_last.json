@@ -1,0 +1,80 @@
+{
+ "family": "no_rename_note_last",
+ "label": 1,
+ "files": [
+  20,
+  500
+ ],
+ "dirs": [
+  1,
+  10
+ ],
+ "rate": [
+  1,
+  60
+ ],
+ "ext_mix": {
+  "docx": 12,
+  "xlsx": 8,
+  "pdf": 8,
+  "jpg": 12,
+  "png": 8,
+  "txt": 6,
+  "csv": 3,
+  "zip": 4,
+  "mp4": 4,
+  "exe": 5,
+  "dll": 4,
+  "log": 4,
+  "ini": 3,
+  "tmp": 3
+ },
+ "actors": [
+  {
+   "kind": "encrypt",
+   "start_ms": [
+    0,
+    2000
+   ],
+   "params": {
+    "mode": "overwrite",
+    "order": "random",
+    "rename": "none",
+    "note": "last"
+   }
+  }
+ ],
+ "background": {
+  "user_edits": [
+   0,
+   4
+  ],
+  "browser_downloads": [
+   0,
+   3
+  ],
+  "update_writes": [
+   0,
+   2
+  ],
+  "duration_ms": [
+   20000,
+   140000
+  ]
+ },
+ "proc": {
+  "age_s": [
+   0,
+   86400
+  ],
+  "signed": [
+   0,
+   1
+  ],
+  "loc": [
+   0,
+   6
+  ]
+ },
+ "_comment": "이름을 유지하고 모든 파일을 노리는 경우. 문서 비중이 낮은 공격도 있다."
+}

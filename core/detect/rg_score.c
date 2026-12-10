@@ -38,7 +38,7 @@ enum {
   RG_F4_DBL_T1 = 5,  RG_F4_DBL_S1 = 25,
   RG_F4_DBL_T2 = 20, RG_F4_DBL_S2 = 40,
   RG_F4_NEW_T1 = 5,  RG_F4_NEW_S1 = 25,
-  RG_F4_NEW_T2 = 20, RG_F4_NEW_S2 = 40,
+  RG_F4_NEW_T2 = 20, RG_F4_NEW_S2 = 40, RG_F4_PRE = 5,
   RG_F4_REN_T = 5,   RG_F4_REN_S = 30,
   RG_F4_CDP_T = 5,   RG_F4_CDP_S = 30
 };
@@ -141,11 +141,14 @@ static int32_t family3(const int32_t *feat) {
 static int32_t family4(const int32_t *feat) {
   int32_t v = 0;
 
-  if (feat[19] >= RG_F4_DBL_T2) v = RG_F4_DBL_S2;
-  else if (feat[19] >= RG_F4_DBL_T1) v = RG_F4_DBL_S1;
+  /* 낯선 확장자가 생기기만 하는 것은 설치 프로그램과 브라우저, 백업도 한다. 헌 문서가 함께 바뀔 때만 센다. */
+  if (feat[15] >= RG_F4_PRE) {
+    if (feat[19] >= RG_F4_DBL_T2) v = RG_F4_DBL_S2;
+    else if (feat[19] >= RG_F4_DBL_T1) v = RG_F4_DBL_S1;
 
-  if (feat[20] >= RG_F4_NEW_T2) v = max_i32(v, RG_F4_NEW_S2);
-  else if (feat[20] >= RG_F4_NEW_T1) v = max_i32(v, RG_F4_NEW_S1);
+    if (feat[20] >= RG_F4_NEW_T2) v = max_i32(v, RG_F4_NEW_S2);
+    else if (feat[20] >= RG_F4_NEW_T1) v = max_i32(v, RG_F4_NEW_S1);
+  }
 
   if (feat[21] >= RG_F4_REN_T) v = max_i32(v, RG_F4_REN_S);
   if (feat[22] >= RG_F4_CDP_T) v = max_i32(v, RG_F4_CDP_S);

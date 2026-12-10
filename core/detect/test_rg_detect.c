@@ -371,6 +371,17 @@ static void test_name_features(void) {
   push(&f, &e);
   vec(&f, 1300, o);
   CK(o[19] == 2);
+  /* 저장하는 동안 생기는 .tmp 는 세지 않고, 이름을 .tmp 로 바꾸는 것은 센다 */
+  e = mk(1400, RG_EV_CREATE);
+  path(&e, "C:\\d\\e.docx.TMP", NULL, 0);
+  push(&f, &e);
+  vec(&f, 1400, o);
+  CK(o[19] == 2 && o[20] == 0);
+  e = mk(1500, RG_EV_RENAME);
+  path(&e, "C:\\d\\g.docx.tmp", "C:\\d\\g.docx", 0);
+  push(&f, &e);
+  vec(&f, 1500, o);
+  CK(o[19] == 2 && o[20] == 1);
 
   /* newext_top_60: ext_hash mod 16 칸의 최댓값 */
   rg_feat_init(&f);
@@ -920,11 +931,15 @@ static void test_score_families(void) {
 
   /* F4 */
   feat_zero(f);
+  f[19] = 20; f[15] = 4; step(&s, 0, f, 0, 0, &v); CK(v.fam[3] == 0);
+  f[15] = 5;
   f[19] = 4; step(&s, 0, f, 0, 0, &v); CK(v.fam[3] == 0);
   f[19] = 5; step(&s, 0, f, 0, 0, &v); CK(v.fam[3] == 25);
   f[19] = 19; step(&s, 0, f, 0, 0, &v); CK(v.fam[3] == 25);
   f[19] = 20; step(&s, 0, f, 0, 0, &v); CK(v.fam[3] == 40);
   feat_zero(f);
+  f[20] = 20; step(&s, 0, f, 0, 0, &v); CK(v.fam[3] == 0);
+  f[15] = 5;
   f[20] = 5; step(&s, 0, f, 0, 0, &v); CK(v.fam[3] == 25);
   f[20] = 20; step(&s, 0, f, 0, 0, &v); CK(v.fam[3] == 40);
   feat_zero(f);
@@ -1035,7 +1050,7 @@ static void test_score_levels(void) {
   rg_score_init(&s);
   feat_zero(f);
   f[11] = 10;             /* F1 60 */
-  f[19] = 20;             /* F4 40 */
+  f[15] = 5; f[19] = 20;  /* F4 40 */
   step(&s, 1000, f, 0, 0, &v);
   CK(v.total == 100 && v.strong == 2 && v.level == 3);
 
@@ -1071,7 +1086,7 @@ static void test_score_hold_clear(void) {
   /* 3단계는 clear 까지 */
   rg_score_init(&s);
   feat_zero(f);
-  f[11] = 10; f[19] = 20; /* raw 3 */
+  f[11] = 10; f[15] = 5; f[19] = 20; /* raw 3 */
   step(&s, 1000, f, 0, 0, &v);
   CK(v.level == 3);
   step(&s, 2000000, z, 0, 0, &v);

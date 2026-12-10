@@ -30,7 +30,13 @@ static void canary_make(void) {
 
 static int canary_build_path(rg_host *h, int idx) {
   rg_canary *c = &h->canaries[idx];
-  return rg_w_join(can_path, RG_FULL_MAXW, h->roots[c->root].path, c->name);
+  return rg_w_join(can_path, RG_FULL_MAXW, c->slot >= 2 ? h->docs : h->roots[c->root].path, c->name);
+}
+
+/* 내 문서가 이 뿌리 아래(뿌리 자신은 아님)에 있으면 1 */
+static int canary_docs_under(rg_host *h, int root) {
+  return h->docs[0] && rg_w_under(h->docs, h->roots[root].path) &&
+         !rg_w_under(h->roots[root].path, h->docs);
 }
 
 static int sat_size(uint32_t hi, uint32_t lo) {
@@ -67,10 +73,11 @@ static int canary_read(rg_host *h, int idx, uint32_t *hash, uint32_t *size) {
 }
 
 void canary_place_root(rg_host *h, int root) {
-  int slot;
+  int slot, nslot;
   if (!h->cfg.canary || root < 0 || root >= h->nroots || !h->roots[root].active) return;
   canary_make();
-  for (slot = 0; slot < 2; slot++) {
+  nslot = canary_docs_under(h, root) ? 4 : 2;
+  for (slot = 0; slot < nslot; slot++) {
     int attempt;
     int idx = -1;
     int i;
@@ -94,7 +101,7 @@ void canary_place_root(rg_host *h, int root) {
     for (attempt = 0; attempt < 16; attempt++) {
       HANDLE f;
       wchar_t name[80];
-      if (slot == 0) {
+      if (!(slot & 1)) {
         if (attempt == 0) wsprintfW(name, L"!000_예산.xlsx");
         else wsprintfW(name, L"!000_예산_%d.xlsx", attempt + 1);
       } else {
@@ -283,7 +290,8 @@ void canary_tick(rg_host *h, uint32_t now) {
 
 void canary_shutdown(rg_host *h) {
   int i;
-  if (!h->cfg.canary) return;
+  /* 상주 실행은 로그오프마다 끝난다. 지우면 다른 사용자의 에이전트가 삭제로 보므로 제거할 때 설치 프로그램이 지운다. */
+  if (!h->cfg.canary || h->cfg.resident) return;
   canary_make();
   for (i = 0; i < h->ncanaries; i++) {
     uint32_t hash = 0, size = 0;

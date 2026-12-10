@@ -1,0 +1,66 @@
+{
+ "family": "per_file_backup",
+ "label": 0,
+ "files": [
+  20,
+  600
+ ],
+ "dirs": [
+  1,
+  10
+ ],
+ "rate": [
+  1,
+  50
+ ],
+ "ext_mix": {
+  "docx": 30,
+  "xlsx": 20,
+  "hwp": 10,
+  "pdf": 15,
+  "jpg": 10,
+  "png": 8,
+  "txt": 5,
+  "csv": 2
+ },
+ "actors": [
+  {
+   "kind": "backup",
+   "start_ms": [
+    0,
+    2000
+   ],
+   "params": {
+    "threads": [
+     1,
+     8
+    ]
+   }
+  }
+ ],
+ "background": {
+  "user_edits": [
+   0,
+   3
+  ],
+  "duration_ms": [
+   20000,
+   160000
+  ]
+ },
+ "proc": {
+  "age_s": [
+   0,
+   86400
+  ],
+  "signed": [
+   0,
+   1
+  ],
+  "loc": [
+   0,
+   6
+  ]
+ },
+ "_comment": "문서마다 .enc 사본을 남기는 정상 백업. 확장자만 보면 공격과 같다."
+}

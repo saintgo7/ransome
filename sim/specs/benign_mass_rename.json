@@ -1,0 +1,65 @@
+{
+ "family": "mass_rename",
+ "label": 0,
+ "files": [
+  20,
+  800
+ ],
+ "dirs": [
+  1,
+  8
+ ],
+ "rate": [
+  5,
+  100
+ ],
+ "ext_mix": {
+  "jpg": 45,
+  "jpeg": 10,
+  "png": 35,
+  "gif": 5,
+  "bmp": 3,
+  "tif": 2
+ },
+ "actors": [
+  {
+   "kind": "rename",
+   "start_ms": [
+    0,
+    1500
+   ],
+   "params": {
+    "images_only": true,
+    "threads": [
+     1,
+     4
+    ]
+   }
+  }
+ ],
+ "background": {
+  "user_edits": [
+   0,
+   2
+  ],
+  "duration_ms": [
+   15000,
+   100000
+  ]
+ },
+ "proc": {
+  "age_s": [
+   0,
+   86400
+  ],
+  "signed": [
+   0,
+   1
+  ],
+  "loc": [
+   0,
+   6
+  ]
+ },
+ "_comment": "사진 정리 도구는 같은 확장자로 대량 개명한다."
+}
