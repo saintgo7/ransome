@@ -5,6 +5,9 @@
 변화를 일찍 알아채고 다음 조치를 화면으로 알려 줍니다. 경고만 합니다.
 랜섬웨어를 스스로 멈추거나 치료하거나 파일을 되돌리지는 않습니다.
 
+[시험판] 실제 Windows PC 에서는 아직 검증하지 않았습니다. 무해한 모의 행위로만
+시험했습니다. 일하는 PC 에 넣기 전에 다른 PC 에서 먼저 써 보세요.
+
 USB 나 CD 에서 시작하기
 -----------------------
 1. USB 메모리나 CD 를 넣고 RANSOME 폴더를 엽니다.
@@ -45,6 +48,9 @@ What it does
 This program watches old Windows PCs that are not on the Internet. It looks
 for file changes that look like ransomware and shows what to do next. It only
 warns. It does not stop ransomware by itself, remove it, or restore files.
+
+[Test version] It has not been verified on real Windows PCs yet, only with
+harmless simulated behaviour. Try it on a spare PC before a working one.
 
 Starting from USB or CD
 -----------------------
