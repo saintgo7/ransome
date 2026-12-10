@@ -335,23 +335,14 @@ def remove_dir(root, rel):
 
 
 def rename_no_replace(root, src_rel, dst_rel):
-    """대상이 없을 때만 이름을 바꾼다. 빈 자리 표시를 먼저 만들어 덮어쓰기를 막는다."""
+    """대상이 없을 때만 이름을 바꾼다."""
     src = resolve_inside(root, src_rel)
     dst = resolve_inside(root, dst_rel)
+    # 자리를 미리 만들어 두지 않는다. 감시 쪽에 실제와 다른 '만들기' 신호가 하나 더 보이기 때문이다.
+    # 윈도의 os.rename 은 대상이 있으면 스스로 실패한다.
     if os.path.lexists(dst):
         raise SafetyError("이름을 바꿀 대상이 이미 있습니다: %s" % (dst_rel,))
-    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0)
-    fd = os.open(dst, flags, 0o600)
-    os.close(fd)
-    try:
-        os.replace(src, dst)
-    except Exception:
-        try:
-            if os.path.lexists(dst):
-                os.remove(dst)
-        except OSError:
-            pass
-        raise
+    os.rename(src, dst)
 
 
 def sha256_bytes(data):

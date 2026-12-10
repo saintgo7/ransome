@@ -178,7 +178,7 @@ class SafetyTests(unittest.TestCase):
         self.assertEqual(foreign.read_bytes(), payload)
         self.assertEqual(nested_file.read_bytes(), "사용자 자료\n".encode("utf-8"))
 
-    def test_file_changed_after_init_is_skipped_by_run_and_restored(self):
+    def test_file_changed_by_user_is_never_overwritten(self):
         box = self.make_box()
         manifest = self.read_manifest(box)
         entry = manifest["files"][0]
@@ -189,8 +189,10 @@ class SafetyTests(unittest.TestCase):
         self.assertFalse(safety.entry_matches(str(box), entry))
         ransim.run_sandbox(str(box), load_profile("head_only"), rate=0)
         self.assertEqual(target.read_bytes(), changed)
+        self.assertEqual(ransim.restore_sandbox(str(box)), 1)
+        self.assertEqual(target.read_bytes(), changed)
+        target.write_bytes(original)
         self.assertEqual(ransim.restore_sandbox(str(box)), 0)
-        self.assertEqual(target.read_bytes(), original)
         self.assertEqual(ransim.verify_sandbox(str(box)), 0)
 
     def test_registry_is_required(self):
