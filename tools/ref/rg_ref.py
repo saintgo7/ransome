@@ -119,6 +119,9 @@ def split_path(path: str) -> tuple[str, str, str, str]:
     return parent, name, stem, ext
 
 
+TMP_HASH = fnv1a(normalize_path("tmp"))
+
+
 def path_hashes(path: str) -> tuple[int, int, int, int]:
     """C1 의 dir_hash, name_hash, stem_hash, ext_hash."""
     parent, name, stem, ext = split_path(path)
@@ -655,7 +658,8 @@ class Ref:
                 if kind in (KIND_CREATE, KIND_RENAME) and (flags & F_DOUBLE_EXT):
                     dblext_60 += 1
                 if kind in (KIND_CREATE, KIND_RENAME) and ev.ext_id == 0 \
-                        and ev.ext_hash != 0:
+                        and ev.ext_hash != 0 \
+                        and not (kind == KIND_CREATE and ev.ext_hash == TMP_HASH):  # 저장하는 동안 잠깐 생기는 파일
                     newext_bins[ev.ext_hash % 16] += 1
                 if kind == KIND_RENAME and d and ev.ext_id == 0:
                     ren_doc2unk_60 += 1
@@ -792,14 +796,10 @@ def score_families(feat: Sequence[int], have_model: int,
         f3 = 0
 
     f4 = 0
-    if feat[19] >= 20:
-        f4 = max(f4, 40)
-    elif feat[19] >= 5:
-        f4 = max(f4, 25)
     if feat[15] >= 5:  # 헌 문서가 함께 바뀔 때만
-        if feat[20] >= 20:
+        if feat[19] >= 20 or feat[20] >= 20:
             f4 = max(f4, 40)
-        elif feat[20] >= 5:
+        elif feat[19] >= 5 or feat[20] >= 5:
             f4 = max(f4, 25)
     if feat[21] >= 5:
         f4 = max(f4, 30)

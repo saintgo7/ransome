@@ -32,7 +32,7 @@
 | 17 | ent_head_avg_60 | SAMPLED·U 의 ent_head 평균(Q8.8), 없으면 0 | 2048 |
 | 18 | tail_bad_60 | BAD 규칙 · TAIL_BAD · U, W60 | 65535 |
 | 19 | dblext_60 | DOUBLE_EXT·U·{CREATE,RENAME} | 65535 |
-| 20 | newext_top_60 | {CREATE,RENAME}·U·ext_id=0·ext_hash≠0 을 ext_hash mod 16 칸에 세어 60초 합의 최댓값 | 65535 |
+| 20 | newext_top_60 | {CREATE,RENAME}·U·ext_id=0·ext_hash≠0(확장자가 `tmp` 인 CREATE 는 뺀다. 문서를 저장하는 동안 잠깐 생기는 파일) 을 ext_hash mod 16 칸에 세어 60초 합의 최댓값 | 65535 |
 | 21 | ren_doc2unk_60 | RENAME·U·D·ext_id=0 | 65535 |
 | 22 | cdpair_60 | 새 파일 사건·U(ext_id=0 또는 DOUBLE_EXT)와 DELETE·D·U 가 (dir_hash, stem_hash)=(dir_hash, name_hash) 로 짝이 된 수. 뒤에 온 사건의 시각에 센다 | 65535 |
 | 23 | canary_hit_600 | CANARY 이고 (MODIFY·CANARY_BAD 또는 RENAME), W600 | 65535 |

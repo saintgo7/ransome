@@ -90,7 +90,7 @@
       on(v('note_max_60') >= 70 && v('note_dirs_600') >= 3, 50) ||
         most([on(v('note_max_60') >= 70, 30), on(v('note_dirs_600') >= 3, 25)]),
       most([
-        on(v('dblext_60') >= 5, 25), on(v('dblext_60') >= 20, 40),
+        on(v('dblext_60') >= 5 && v('preexist_60') >= 5, 25), on(v('dblext_60') >= 20 && v('preexist_60') >= 5, 40),
         on(v('newext_top_60') >= 5 && v('preexist_60') >= 5, 25), on(v('newext_top_60') >= 20 && v('preexist_60') >= 5, 40),
         on(v('ren_doc2unk_60') >= 5, 30), on(v('cdpair_60') >= 5, 30)
       ]),
