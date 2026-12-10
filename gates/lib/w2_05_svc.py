@@ -124,10 +124,23 @@ for raw in [p.read_bytes() for p in records()] + [b for _, _, b in got[-1:]]:
     ck(len(j["cmds"]) == 1 and "%U%\\a b.exe" in j["cmds"][0] and "홍길동전.txt" in j["cmds"][0], f"명령줄 {j['cmds']}")
     ck([t["level"] for t in j["timeline"]] == [1, 2, 3] and abs(j["wall"] / 1000 - time.time()) < 100, f"시간표 {j['timeline']} {j['wall']}")
 keep = len(records())
+pk = b"PK"
+DECOY = pk + b"\3\4" + bytes((i * 31 + 7) % 251 for i in range(4, 6122)) + pk + b"\5\6" + bytes(18)
+user = next(p for p in (C / "users").iterdir() if p.name not in ("Public", "공용"))
+docs = user / "Documents"
+docs = docs if docs.is_dir() and not docs.is_symlink() else None
+ours = [C / "!000_예산.xlsx", C / "힣_보관_2.docx"] + ([docs / "힣_보관.docx"] if docs else [])
+other = C / "!000_예산_2.xlsx"
+for q in ours:
+    q.write_bytes(DECOY)
+other.write_bytes(DECOY[:-1] + b"x")
 rc, out = w(str(exe), "--uninstall", "--pin", PIN, "--quiet")
 ck(rc == 0 and not (D / "rgagent.exe").exists(), f"제거 {rc} {out[-200:]}")
 ck("--resident" not in w("reg", "query", RUN)[1], "Run 값이 남음")
 ck(w("sc", "query", "RansomeGuard")[0] != 0, "서비스가 남음")
 ck(len(records()) == keep, "사건 기록을 지움")
+ck(not any(q.exists() for q in ours), f"제거 뒤에도 미끼가 남음 {[str(q) for q in ours if q.exists()]}")
+ck(other.exists(), "내용이 다른 사용자 파일을 지움")
+other.unlink(missing_ok=True)
 print("\n".join(err) or "svc ok")
 sys.exit(bool(err))

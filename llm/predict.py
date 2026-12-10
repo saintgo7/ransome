@@ -16,6 +16,7 @@ from tokenizers.models import BPE
 from tokenizers.pre_tokenizers import ByteLevel
 from transformers import AutoModelForCausalLM, AutoTokenizer, PreTrainedTokenizerFast
 
+from .guard import GpuGuard
 from .prompt import build_messages, render_chat
 from .util import json_dumps, read_jsonl
 
@@ -79,6 +80,7 @@ def load_for_inference(
     model_path: str,
     adapter: str | None,
     cpu: bool,
+    gpu: int = 1,
 ) -> tuple[Any, PreTrainedTokenizerFast]:
     use_cuda = torch.cuda.is_available() and not cpu
     dtype = torch.bfloat16 if use_cuda else torch.float32
@@ -96,7 +98,7 @@ def load_for_inference(
 
         model = PeftModel.from_pretrained(model, adapter, is_trainable=False)
     if use_cuda:
-        model = model.to(torch.device("cuda"))  # type: ignore[arg-type]
+        model = model.to(torch.device(f"cuda:{gpu}"))  # type: ignore[arg-type]
     model.eval()
     return model, tokenizer
 
@@ -127,7 +129,18 @@ def predict(
     limit: int | None = None,
     batch_size: int = 4,
     max_new_tokens: int = 512,
+    gpu: int = 1,
+    mem_fraction: float | None = None,
 ) -> int:
+    if not cpu:
+        if gpu not in (1, 2, 3):
+            raise ValueError("GPU 는 1, 2, 3 가운데 하나여야 한다")
+        if mem_fraction is None or not 0.0 < mem_fraction <= 0.40:
+            raise ValueError("메모리 상한은 0 보다 크고 0.40 이하여야 한다")
+        if not torch.cuda.is_available():
+            raise ValueError("CUDA 를 쓸 수 없다")
+        torch.cuda.set_device(gpu)
+        torch.cuda.set_per_process_memory_fraction(mem_fraction, gpu)
     rows = read_jsonl(data)
     done = _existing_ids(out)
     target = len(rows) if limit is None else min(limit, len(rows))
@@ -138,12 +151,14 @@ def predict(
     pending = pending[: max(0, target - done_in_data)]
     if not pending:
         return 0
-    model, tokenizer = load_for_inference(model_path, adapter, cpu)
+    model, tokenizer = load_for_inference(model_path, adapter, cpu, gpu)
+    guard = GpuGuard(enabled=not cpu, gpu_index=gpu, log=lambda entry: print(json_dumps(entry), flush=True))
     device = next(model.parameters()).device
     out.parent.mkdir(parents=True, exist_ok=True)
     written = 0
     with out.open("a", encoding="utf-8", newline="\n") as handle:
         for start in range(0, len(pending), batch_size):
+            guard.wait_if_busy()
             batch = pending[start : start + batch_size]
             prompts = [
                 render_chat(build_messages(row["input"]))  # type: ignore[arg-type]
@@ -187,6 +202,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--batch", type=int, default=4)
     parser.add_argument("--max-new-tokens", type=int, default=512)
     parser.add_argument("--cpu", action="store_true")
+    parser.add_argument("--gpu", type=int, default=1)
+    parser.add_argument("--mem-fraction", type=float)
     args = parser.parse_args(argv)
     predict(
         args.data,
@@ -197,6 +214,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         limit=args.limit,
         batch_size=args.batch,
         max_new_tokens=args.max_new_tokens,
+        gpu=args.gpu,
+        mem_fraction=args.mem_fraction,
     )
     return 0
 

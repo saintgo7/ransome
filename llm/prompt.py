@@ -116,7 +116,9 @@ def render_chat(messages: Sequence[dict[str, str]]) -> str:
         role = message.get("role", "")
         content = message.get("content", "")
         parts.append(f"<|im_start|>{role}\n{content}<|im_end|>\n")
-    parts.append("<|im_start|>assistant\n")
+    # 모델 원래 양식에서 생각 과정을 껐을 때(enable_thinking=false)와 같은 글.
+    # 학습, 평가, 콘솔이 부르는 서버가 모두 이 모양이어야 한다
+    parts.append("<|im_start|>assistant\n<think>\n\n</think>\n\n")
     return "".join(parts)
 
 
