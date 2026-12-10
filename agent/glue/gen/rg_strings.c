@@ -41,6 +41,9 @@ static const wchar_t *const ko[RGS_COUNT] = {
   L"설치하려면 관리자 권한이 필요합니다.",
   L"랜섬 경보기를 제거했습니다. 사건 기록은 남겨 두었습니다.",
   L"PIN 이 맞지 않아 제거하지 않았습니다.",
+  L"확인한 파일 %d개에서 이상한 점을 찾지 못했습니다.",
+  L"확인한 파일 %d개 가운데 %d개가 수상합니다.\\n열지 말고 담당자에게 보여 주세요.",
+  L"문서 %d개 가운데 %d개의 속이 망가진 것으로 보입니다.\\n이 저장 장치를 다른 PC 에 꽂지 마세요.",
 };
 static const wchar_t *const en[RGS_COUNT] = {
   L"Ransom Alarm",
@@ -82,6 +85,9 @@ static const wchar_t *const en[RGS_COUNT] = {
   L"Administrator rights are needed to install.",
   L"Ransom Alarm has been removed. Incident records were kept.",
   L"The PIN is wrong. Nothing was removed.",
+  L"Checked %d files. Nothing suspicious was found.",
+  L"%d files checked, %d look suspicious.\\nDo not open them. Show your contact.",
+  L"%d documents checked, %d look damaged.\\nDo not plug this drive into another PC.",
 };
 const wchar_t *rg_str(int id, int lang_en) {
   if (id < 0 || id >= RGS_COUNT) return L"";
