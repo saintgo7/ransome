@@ -12,6 +12,12 @@ USB 나 CD 에서 시작하기
 3. 내 문서와 바탕 화면을 감시하며 휴대 실행으로 시작합니다.
    rg.ini 에 담당자 이름과 전화번호를 적어 두면 경고 화면에 함께 나옵니다.
 
+USB 나 폴더를 한 번 점검하기
+----------------------------
+CHECK.bat 에 폴더나 드라이브를 끌어다 놓습니다. 두 번 누르고 드라이브 글자
+(예: E)를 적어도 됩니다. 망가진 문서, 협박문, 문서인 척하는 실행 파일을 찾아
+알려 줍니다. 보기만 하고 아무것도 지우거나 고치지 않습니다.
+
 설치하기
 --------
 관리자 권한으로 명령 창을 열고 RANSOME 폴더에서 다음을 실행합니다.
@@ -47,6 +53,12 @@ Starting from USB or CD
 2. Double-click START.bat. No administrator rights are needed.
 3. It starts in portable mode and watches your Documents and Desktop folders.
    Put the contact name and phone number in rg.ini so they appear on warnings.
+
+Checking a USB drive or folder once
+-----------------------------------
+Drop a folder or drive on CHECK.bat, or double-click it and type the drive
+letter (for example E). It looks for damaged documents, ransom notes and
+programs dressed up as documents. It only looks; nothing is deleted or changed.
 
 Installing
 ----------

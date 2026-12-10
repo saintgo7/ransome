@@ -150,7 +150,7 @@ def _verify_signature(manifest: Path, sig: Path, public_hex: str, folder: Path) 
 def test_build_layout_and_templates(bundle: Bundle, key_info: KeyInfo) -> None:
     root = bundle.root
     expected = [
-        "rgagent.exe", "rg.ini", "START.bat", "MANIFEST.txt", "MANIFEST.sig",
+        "rgagent.exe", "rg.ini", "START.bat", "CHECK.bat", "MANIFEST.txt", "MANIFEST.sig",
         "guide/guide.html", "guide/print.html", "README.txt",
     ]
     for rel in expected:
@@ -170,7 +170,7 @@ def test_build_layout_and_templates(bundle: Bundle, key_info: KeyInfo) -> None:
     assert "Personal" in text and "Desktop" in text
     assert "%USERPROFILE%" in text
 
-    ini = (root / "rg.ini").read_text(encoding="utf-8")
+    ini = (root / "rg.ini").read_text(encoding="utf-8-sig")
     assert "[ransome]" in ini
     lines = ini.splitlines()
     for key in KEYS:
@@ -328,7 +328,7 @@ def test_signed_path_rules(bundle: Bundle, key_info: KeyInfo, tmp_path: Path) ->
     _resign_tree(dotted, key_info.key)
     manifest = dotted / "MANIFEST.txt"
     text = manifest.read_text(encoding="utf-8")
-    text = text.replace(" README.txt\n", " ./README.txt\n")
+    text = text.replace(" CHECK.bat\n", " ./CHECK.bat\n")
     _sign_manifest(dotted, key_info.key, text)
     assert _verify(dotted, key_info.pubs).returncode == 0
 
@@ -441,7 +441,7 @@ def test_iso_contents(bundle: Bundle) -> None:
     )
     assert result.returncode == 0
     for rel in (
-        "./RANSOME/rgagent.exe", "./RANSOME/rg.ini", "./RANSOME/START.bat",
+        "./RANSOME/rgagent.exe", "./RANSOME/rg.ini", "./RANSOME/START.bat", "./RANSOME/CHECK.bat",
         "./RANSOME/guide/guide.html", "./RANSOME/guide/print.html",
         "./RANSOME/README.txt", "./autorun.inf/KEEP.TXT",
     ):
