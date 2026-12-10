@@ -1,0 +1,74 @@
+{
+ "family": "install_tree",
+ "label": 0,
+ "files": [
+  100,
+  1200
+ ],
+ "dirs": [
+  1,
+  8
+ ],
+ "rate": [
+  20,
+  300
+ ],
+ "ext_mix": {
+  "exe": 20,
+  "dll": 20,
+  "sys": 5,
+  "msi": 5,
+  "ini": 10,
+  "log": 10,
+  "json": 8,
+  "xml": 6,
+  "txt": 8,
+  "dat": 5,
+  "bin": 3
+ },
+ "actors": [
+  {
+   "kind": "install",
+   "start_ms": [
+    0,
+    1000
+   ],
+   "params": {
+    "style": "install",
+    "count": [
+     100,
+     900
+    ],
+    "threads": [
+     1,
+     8
+    ]
+   }
+  }
+ ],
+ "background": {
+  "update_writes": [
+   0,
+   3
+  ],
+  "duration_ms": [
+   10000,
+   90000
+  ]
+ },
+ "proc": {
+  "age_s": [
+   0,
+   86400
+  ],
+  "signed": [
+   0,
+   1
+  ],
+  "loc": [
+   0,
+   6
+  ]
+ },
+ "_comment": "설치도 많은 파일을 빠르게 만든다. 파일 수·속도가 공격과 겹친다."
+}

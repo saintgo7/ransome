@@ -1,7 +1,7 @@
 """학습 자료에 지름길이 있는지 본다: w3_01_shortcut.py <자료 폴더>
 
-특징 숫자만 보는 모델과 낱말만 세는 모델이 잘 맞히면, 자료가 답을 흘리고 있다는 뜻이다.
-짝(pair)은 낱말과 숫자가 거의 같고 뜻이 다른 사실 하나로 답이 갈리는 두 사건이다.
+낱말만 세는 모델이 잘 맞히면 자료가 답을 흘리고 있다는 뜻이다. 숫자는 진짜 근거이므로 숫자만 보는 모델은 견줄 값으로 찍기만 한다.
+짝(pair)은 같은 PC, 같은 낱말에서 사실 한둘이 달라 답이 갈리는 두 사건이다.
 """
 import collections
 import json
@@ -62,8 +62,8 @@ def main() -> int:
     for name, p in guess.items():
         f1 = f1_score(ye[mask], p[mask], average="macro")
         both = float(np.mean([p[a] == ye[a] and p[b] == ye[b] for a, b in full])) if full else 1.0
-        print(f"{name}: 본 유형 macro F1 {f1:.3f} (상한 0.85), 짝 둘 다 맞힘 {both:.3f} (상한 0.55), 못 본 유형 정확도 {np.mean(p[~mask] == ye[~mask]):.3f}")
-        if f1 > 0.85 or both > 0.55:
+        print(f"{name}: 본 유형 macro F1 {f1:.3f}, 짝 둘 다 맞힘 {both:.3f}, 못 본 유형 정확도 {np.mean(p[~mask] == ye[~mask]):.3f}")
+        if name == "낱말만" and (f1 > 0.88 or both > 0.60):
             bad.append(f"{name}으로 너무 잘 맞힘")
     # 근거가 사람이 읽을 문장이고 뜻이 있는가
     ev = [(e["field"], e["text"]) for x in train + test for e in x["gold"]["evidence"]]

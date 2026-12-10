@@ -86,7 +86,7 @@ class BenignTests(unittest.TestCase):
         self.assertEqual(ransim.restore_sandbox(str(box)), 0)
         self.assertEqual(self.verify_quiet(box), 0)
 
-    def test_bulk_delete_refuses_foreign_file_in_copy(self):
+    def test_bulk_delete_keeps_foreign_file_in_copy(self):
         box = self.make_box()
         self.assertEqual(benign.run_benign(str(box), "copy_tree"), 0)
         task = self.latest_task(box, "copy_tree")
@@ -95,8 +95,8 @@ class BenignTests(unittest.TestCase):
         dest = box / Path(*task["dest"].split("/"))
         foreign = dest / "사용자 파일.txt"
         foreign.write_bytes(b"DO NOT DELETE")
-        with self.assertRaises(safety.SafetyError):
-            benign.run_benign(str(box), "bulk_delete")
+        self.assertEqual(benign.run_benign(str(box), "bulk_delete"), 0)
+        self.assertEqual([p for p in dest.rglob("*") if p.is_file()], [foreign])
         self.assertEqual(foreign.read_bytes(), b"DO NOT DELETE")
         self.assertEqual(ransim.restore_sandbox(str(box)), 0)
         self.assertEqual(foreign.read_bytes(), b"DO NOT DELETE")
@@ -175,7 +175,7 @@ class BenignTests(unittest.TestCase):
         self.assertEqual(ransim.restore_sandbox(str(box)), 0)
 
 
-    def test_bulk_delete_refuses_replaced_copy_file(self):
+    def test_bulk_delete_keeps_replaced_copy_file(self):
         box = self.make_box()
         self.assertEqual(benign.run_benign(str(box), "copy_tree"), 0)
         task = self.latest_task(box, "copy_tree")
@@ -184,8 +184,7 @@ class BenignTests(unittest.TestCase):
         victim_rel = task["files"][0]
         victim = box / Path(*victim_rel.split("/"))
         victim.write_bytes(b"USER REPLACEMENT")
-        with self.assertRaises(safety.SafetyError):
-            benign.run_benign(str(box), "bulk_delete")
+        self.assertEqual(benign.run_benign(str(box), "bulk_delete"), 0)
         self.assertEqual(victim.read_bytes(), b"USER REPLACEMENT")
         self.assertEqual(ransim.restore_sandbox(str(box)), 0)
         self.assertEqual(victim.read_bytes(), b"USER REPLACEMENT")

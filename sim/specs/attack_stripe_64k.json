@@ -1,0 +1,77 @@
+{
+ "family": "stripe_64k",
+ "label": 1,
+ "files": [
+  30,
+  600
+ ],
+ "dirs": [
+  1,
+  10
+ ],
+ "rate": [
+  2,
+  80
+ ],
+ "ext_mix": {
+  "docx": 30,
+  "xlsx": 20,
+  "hwp": 10,
+  "pdf": 15,
+  "jpg": 10,
+  "png": 8,
+  "txt": 5,
+  "csv": 2
+ },
+ "actors": [
+  {
+   "kind": "encrypt",
+   "start_ms": [
+    0,
+    1500
+   ],
+   "params": {
+    "mode": "stripe",
+    "bytes": [
+     512,
+     8192
+    ],
+    "stride": [
+     32768,
+     131072
+    ],
+    "order": "walk",
+    "rename": {
+     "mode": "after",
+     "ext": ".locked"
+    },
+    "note": "each_dir"
+   }
+  }
+ ],
+ "background": {
+  "user_edits": [
+   0,
+   3
+  ],
+  "duration_ms": [
+   20000,
+   120000
+  ]
+ },
+ "proc": {
+  "age_s": [
+   0,
+   86400
+  ],
+  "signed": [
+   0,
+   1
+  ],
+  "loc": [
+   0,
+   6
+  ]
+ },
+ "_comment": "간헐 암호화. 조각마다 엔트로피가 달라진다."
+}

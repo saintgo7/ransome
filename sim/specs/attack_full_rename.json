@@ -1,0 +1,73 @@
+{
+ "family": "full_rename",
+ "label": 1,
+ "files": [
+  30,
+  500
+ ],
+ "dirs": [
+  1,
+  10
+ ],
+ "rate": [
+  3,
+  90
+ ],
+ "ext_mix": {
+  "docx": 30,
+  "xlsx": 20,
+  "hwp": 10,
+  "pdf": 15,
+  "jpg": 10,
+  "png": 8,
+  "txt": 5,
+  "csv": 2
+ },
+ "actors": [
+  {
+   "kind": "encrypt",
+   "start_ms": [
+    0,
+    1500
+   ],
+   "params": {
+    "mode": "overwrite",
+    "order": "walk",
+    "rename": {
+     "mode": "after",
+     "ext": ".locked"
+    },
+    "note": "each_dir"
+   }
+  }
+ ],
+ "background": {
+  "user_edits": [
+   0,
+   3
+  ],
+  "browser_downloads": [
+   0,
+   2
+  ],
+  "duration_ms": [
+   20000,
+   120000
+  ]
+ },
+ "proc": {
+  "age_s": [
+   0,
+   86400
+  ],
+  "signed": [
+   0,
+   1
+  ],
+  "loc": [
+   0,
+   6
+  ]
+ },
+ "_comment": "속도·문서 비중은 정상 백업과 겹친다."
+}

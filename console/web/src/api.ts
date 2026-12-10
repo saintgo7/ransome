@@ -47,7 +47,7 @@ const yes = (v: unknown): boolean => v === true || v === 1;
 const lvl = (v: unknown): number => Math.min(3, int(v));
 const maskFams = (m: number): number[] => [1, 2, 3, 4, 5, 6, 7, 8, 9].filter((f) => (m >> (f - 1)) & 1);
 
-const OS: Record<string, string> = { '51': 'XP', '61': '7', '62': '8', '63': '8.1', '100': '10 / 11' };
+const OS: Record<string, string> = { '51': 'XP', '60': 'Vista', '61': '7', '62': '8', '63': '8.1', '100': '10 / 11' };
 const osName = (v: unknown): string => {
   const s = str(v);
   return OS[s] ?? (s === '0' ? '' : s.replace(/^Windows\s+/i, ''));

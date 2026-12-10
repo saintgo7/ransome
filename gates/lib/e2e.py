@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """끝까지 시험: wine 의 에이전트가 모의 행위를 얼마나 빨리 알아채는지, 정상 작업에 경고하지 않는지 잰다.
 
-e2e.py <에이전트.exe> --out <결과.json> [--profiles a,b] [--benign a,b] [--rate 20] [--files 240] [--decoys 0|1] [--seed N]
+e2e.py <에이전트.exe> --out <결과.json> [--profiles a,b] [--benign a,b] [--rate 20] [--files 240] [--decoys 0|1] [--agent-decoys 0|1] [--seed N]
 손실 = 첫 경고(2단계) 시각까지 망가진 파일 수. 모의기의 정답 줄과 에이전트의 벽시계로 계산한다.
 """
 import argparse
@@ -48,7 +48,7 @@ def one(exe: str, kind: str, name: str, o: argparse.Namespace) -> "dict[str, obj
         sys.exit(f"{before} 실패")
     roots = [str(box)] + [str(p) for p in sorted(box.rglob("*")) if p.is_dir()]
     time.sleep(1.5)
-    ag = Agent(exe, roots[:32], "--ini", "Z:" + str(ini).replace("/", "\\"), "--dry-stop", "--run-ms", "600000", cwd=str(base))
+    ag = Agent(exe, roots[:32], "--ini", "Z:" + str(ini).replace("/", "\\"), "--dry-stop", "--run-ms", "600000", *([] if o.agent_decoys else ["--no-canary"]), cwd=str(base))
     if not ag.wait("RG READY", 60):
         print("\n".join(s for _, s in ag.lines[-20:]))
         sys.exit("에이전트가 준비되지 않음")
@@ -98,6 +98,8 @@ def main() -> int:
     a.add_argument("--rate", type=float, default=20)
     a.add_argument("--files", type=int, default=240)
     a.add_argument("--decoys", type=int, default=0)
+    # wine 에서는 폴더마다 뿌리로 주므로 켜면 폴더마다 미끼가 생긴다. 실제 PC 에는 드라이브 맨 위에만 있으므로 기본은 끈다.
+    a.add_argument("--agent-decoys", type=int, default=0)
     a.add_argument("--seed", type=int, default=1)
     a.add_argument("--max-loss", type=int, default=25)
     o = a.parse_args()
