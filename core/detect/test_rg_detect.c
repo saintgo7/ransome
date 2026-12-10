@@ -471,6 +471,32 @@ static void test_cdpair(void) {
   CK(o[22] == 0);
 }
 
+/* 초당 700개를 복사 후 삭제. DELETE 는 바로, CREATE 는 500ms 뒤에 온다 */
+static void test_fast_pairs(void) {
+  static rg_feat f;
+  int32_t v[RG_NFEAT];
+  char a[64], b[64];
+  uint32_t i;
+  rg_event e;
+  rg_feat_init(&f);
+  for (i = 0; i < 1000u; i++) {
+    sprintf(a, "C:\\d\\r%u.docx", (unsigned)i);
+    e = mk(1000u + i * 10u / 7u, RG_EV_DELETE);
+    path(&e, a, NULL, 0);
+    e.flags |= RG_F_PREEXIST;
+    push(&f, &e);
+    if (i < 350u) continue;
+    sprintf(b, "C:\\d\\r%u.docx.locked", (unsigned)(i - 350u));
+    e = mk(1000u + i * 10u / 7u, RG_EV_CREATE);
+    path(&e, b, NULL, 1);
+    e.flags |= RG_F_SAMPLED | RG_F_MAGIC_BAD;
+    e.ent_head = e.ent_max = 2040;
+    push(&f, &e);
+  }
+  vec(&f, 2500u, v);
+  CK(v[22] == 650); /* 짝이 되는 650개를 하나도 놓치지 않는다 */
+}
+
 static void test_canary_note(void) {
   rg_feat f;
   int32_t o[RG_NFEAT];
@@ -1120,6 +1146,7 @@ int main(void) {
   test_sampled_preexist_ent();
   test_name_features();
   test_cdpair();
+  test_fast_pairs();
   test_canary_note();
   test_proc_ctx_misc();
   test_window_expiry();

@@ -350,11 +350,11 @@ static int init(rg_host *h) {
 static void on_verdict(rg_host *h, const rg_verdict *v, const int32_t feat[RG_NFEAT]) {
   const rg_incident *inc = rg_host_incident(h);
   char line[16] = "RG UI 0";
-  int was = g.level, fresh = v->level > 0 && inc->id != g.id, rose;
+  int was = g.level, fresh = v->level > 0 && inc->id != g.id, rose, changed = 0;
   (void)feat;
   rose = v->level > was || fresh;
   if (v->level > 0 && inc->keep_on != g.keep_on) { /* 권하는 행동이 바뀌면, 답했거나 작게 줄였어도 다시 알린다 */
-    rose = 1;
+    rose = changed = 1;
     g.acked = 0;
     if (inc->keep_on && inc->id != g.drawn) g.shown = 0; /* 끝난 사건의 경고가 지금의 안내를 가리지 않게 */
   }
@@ -371,7 +371,7 @@ static void on_verdict(rg_host *h, const rg_verdict *v, const int32_t feat[RG_NF
   else if (v->level == 0 && g.shown == 1 && !(g.mode && g.view.ask == ASK_LOCK)) g.shown = 0; /* 2단계와 잠금 안내는 조용해져도 사람이 닫을 때까지 둔다 */
   if (g.shown == 0) { if (g.mode) hide(); return; }
 
-  if (rose && v->level >= 2) {
+  if (rose && (v->level >= 2 || (changed && g.shown >= 2))) {
     g.pressed = 0;
     refresh(2);
     show(VIEW_FULL);

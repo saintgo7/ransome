@@ -80,6 +80,9 @@ int rg_main(int argc, wchar_t **argv) {
   H.inc.keep_on = 0; H.inc.fam[0] = 35; ticks(2, 2);
   check(g.mode == VIEW_FULL && g.view.stop, "a change of advice brings the warning back");
   over(); g.shown = 0; hide();
+  incident(0x3334, 0, 0, 40, 2, 1); ticks(2, 3); click(HIT_HIDE); ticks(1, 2); H.inc.keep_on = 0; H.inc.fam[0] = 35; ticks(1, 2);
+  check(g.mode == VIEW_FULL && g.view.stop, "so does a change after the level has dropped");
+  over(); g.shown = 0; hide();
 
   incident(0x4444, 0, 0, 40, 0, 1); ticks(1, 3); over();
   check(g.mode == VIEW_ASK, "the lock question stays until someone answers");

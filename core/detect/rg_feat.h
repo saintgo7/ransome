@@ -10,6 +10,8 @@
 #define RG_FEAT_D24_N 24u
 #define RG_FEAT_NEWEXT_N 16u
 #define RG_FEAT_RING_N 64u
+/* 새 파일과 DELETE 를 짝짓는 고리. DELETE 는 바로, CREATE 는 300~1000ms 뒤에 오므로 64칸은 초당 213개를 넘으면 짝이 되기 전에 밀려난다 */
+#define RG_FEAT_PAIR_N 512u
 #define RG_FEAT_NOTE_N 4u
 
 /* 1초 칸 하나. 칸 번호는 첫 호출부터의 경과 ms / 1000 */
@@ -103,10 +105,10 @@ typedef struct {
   rg_feat_w600 w600[RG_FEAT_W600_N];
   rg_feat_d24 d24[RG_FEAT_D24_N];
 
-  rg_feat_nf nf[RG_FEAT_RING_N];
-  uint8_t nf_head;
-  rg_feat_del del[RG_FEAT_RING_N];
-  uint8_t del_head;
+  rg_feat_nf nf[RG_FEAT_PAIR_N];
+  uint16_t nf_head;
+  rg_feat_del del[RG_FEAT_PAIR_N];
+  uint16_t del_head;
   rg_feat_key dedupe[3][RG_FEAT_RING_N];
   uint8_t dedupe_head[3];
 

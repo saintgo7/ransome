@@ -150,15 +150,17 @@ static int rg_is_zip_head(const uint8_t *p, size_t n)
 }
 
 /*
- * Text that a program exported under an Office name: markup, RTF, UTF-16 or a
- * delimited table.  Plain text alone does not count, because armoured
- * ciphertext (certutil -encode, gpg --armor, a hex dump) is text as well.
+ * Text that a program exported under an Office name: markup, RTF, a web
+ * archive, SYLK, UTF-16, a delimited table, or text in a language that needs
+ * more than ASCII.  Plain ASCII alone does not count, because armoured
+ * ciphertext (certutil -encode, gpg --armor) looks like that as well.
  */
 static int rg_is_export_text(const uint8_t *p, size_t n)
 {
     size_t i;
     size_t start = 0;
     int cells = 0;
+    int wide = 0;
 
     if (p[0] == 0xFF && p[1] == 0xFE) {
         return 1;
@@ -178,14 +180,22 @@ static int rg_is_export_text(const uint8_t *p, size_t n)
         if ((c < 0x20 && c != 0x09 && c != 0x0A && c != 0x0D) || c == 0x7F) {
             return 0;
         }
-        if (c == 0x09 || c == ',') {
+        if (c == 0x09 || c == ',' || c == ';' || c == '|') {
             cells = 1;
+        }
+        if (c >= 0x80) {
+            wide = 1;
         }
     }
     if (start == n) {
         return 1;
     }
-    if (p[start] == '<' || (n - start >= 5 && memcmp(p + start, "{\\rtf", 5) == 0)) {
+    if (p[start] == '<' || (n - start >= 5 && memcmp(p + start, "{\\rtf", 5) == 0) ||
+        (n - start >= 13 && memcmp(p + start, "MIME-Version:", 13) == 0)) {
+        return 1;
+    }
+    /* 64 random bytes hold a control byte 99.9 % of the time, so this is text */
+    if (wide && n - start >= 64) {
         return 1;
     }
     return cells && p[start] != '-' && p[start] != '{' && p[start] != '[';

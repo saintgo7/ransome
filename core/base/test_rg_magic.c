@@ -109,6 +109,9 @@ static void test_office_variants(void)
     static const char html[] = "\xEF\xBB\xBF<html xmlns:x=\"urn:schemas-microsoft-com:office:excel\"><table>";
     static const char tsv[] = "\xC0\xCC\xB8\xA7\t\xB1\xDD\xBE\xD7\r\n\xB1\xE8\t100\r\n"; /* CP949 */
     static const char b64[] = "U2FsdGVkX1+vupppZksvRf5pq5g5XjFRlipRkwB0K1Y96Qsv2Lm+31cmzaAILwyt\r\nU2FsdGVkX1+v";
+    static const char kor[] = "\xEC\x9A\xB4\xEC\x98\x81 \xED\x9A\x8C\xEC\x9D\x98 \xEA\xB2\xB0\xEA\xB3\xBC\r\n"
+                              "\xEC\xB0\xB8\xEC\x84\x9D \xEC\x9D\xB8\xEC\x9B\x90 \xEB\xAA\x85\xEB\x8B\xA8 "
+                              "\xEC\x97\xB4 \xEB\xAA\x85 \xEB\x8B\xA4\xEC\x9D\x8C \xEC\xA3\xBC \xEC\x98\xA4\xED\x9B\x84";
     static const uint8_t zeros[16] = {0};
     static const uint8_t utf16[8] = {0xFF, 0xFE, 'a', 0, '\t', 0, 'b', 0};
     static const uint8_t noise[16] = {0x8F, 0x13, 0xA2, 0x77, 0x01, 0xEE, 0x3C, 0x90, 0x2C, 0x7F, 0x05, 0xB6, 0x44, 0xD1, 0x1B, 0x09};
@@ -131,6 +134,11 @@ static void test_office_variants(void)
     CHECK(rg_ext_mismatch("a.xls", (const uint8_t *)"\r\n <?xml version=\"1.0\"?>", 24) == -1);
     CHECK(rg_ext_mismatch("a.xls", (const uint8_t *)"No\tName\tTotal\r\n1\tKim\t30\r\n", 25) == -1);
     CHECK(rg_ext_mismatch("a.xls", (const uint8_t *)"\xEB\xA7\xA4\xEC\xB6\x9C,2026,30\r\n", 16) == -1);
+    CHECK(rg_ext_mismatch("a.doc", (const uint8_t *)"MIME-Version: 1.0\r\nX: 1", 23) == -1);
+    CHECK(rg_ext_mismatch("a.xls", (const uint8_t *)"ID;PWXL;N;E\r\nP;PGeneral", 23) == -1);
+    CHECK(rg_ext_mismatch("a.xls", (const uint8_t *)"name|total\r\nkim|30\r\n", 20) == -1);
+    CHECK(rg_ext_mismatch("a.doc", (const uint8_t *)kor, sizeof(kor) - 1) == -1);
+    CHECK(rg_ext_mismatch("a.doc", (const uint8_t *)kor, 60) == 1);
     CHECK(rg_ext_mismatch("a.xls", (const uint8_t *)"-----BEGIN CERTIFICATE-----\r\nMIIB", 33) == 1);
     CHECK(rg_ext_mismatch("a.doc", (const uint8_t *)"-----BEGIN PGP MESSAGE-----\nComment: a, b\n", 42) == 1);
     CHECK(rg_ext_mismatch("a.xls", (const uint8_t *)"8f 3a 01 c4 55 0e 9b 77", 23) == 1);

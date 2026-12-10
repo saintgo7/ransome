@@ -127,6 +127,20 @@ time.sleep(3)
 check(top(ag) == 3, "이름부터 바꾸고 빠르게 덮어쓰는 공격이 위험 단계에 이른다", ag)
 ag.p.kill()
 
+# 아주 빠른 복사 후 삭제: 삭제는 바로, 새 파일은 늦게 들어와도 짝을 잃지 않는다
+d = base / "빠름"
+f = docs(d, 1400)
+time.sleep(1.5)
+ag = start([d])
+t = time.time()
+for i, p in enumerate(f):
+    p.with_name(p.name + ".locked").write_bytes(os.urandom(3026))
+    p.unlink()
+    time.sleep(max(0.0, t + (i + 1) / 300 - time.time()))
+hit = [int(s.split("wall=")[1].split()[0]) / 1000 - t for _, s in ag.lines if s.startswith("RG LEVEL") and int(s.split()[2]) >= 2]
+check(bool(hit) and hit[0] < 2, f"초당 300개의 복사 후 삭제에 2초 안에 경고한다({hit[0] if hit else -1:.1f}초)", ag)
+ag.p.kill()
+
 # 강제로 끝난 실행이 남긴 미끼는 다음 실행이 치우고, 이름만 같은 사용자 파일은 건드리지 않는다
 d = base / "미끼" / "a"
 u = base / "미끼" / "b"

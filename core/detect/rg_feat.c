@@ -273,8 +273,8 @@ static int find_del_bad(rg_feat *f, const rg_feat_nf *nf) {
   uint32_t idx;
   const rg_feat_del *d;
 
-  for (i = 0; i < RG_FEAT_RING_N; i++) {
-    idx = ((uint32_t)f->del_head + RG_FEAT_RING_N - 1u - i) % RG_FEAT_RING_N;
+  for (i = 0; i < RG_FEAT_PAIR_N; i++) {
+    idx = ((uint32_t)f->del_head + RG_FEAT_PAIR_N - 1u - i) % RG_FEAT_PAIR_N;
     d = &f->del[idx];
     if (d->valid == 0u || d->paired_bad != 0u) continue;
     if (d->dir_hash != nf->dir_hash) continue;
@@ -291,8 +291,8 @@ static int find_del_cd(rg_feat *f, const rg_feat_nf *nf) {
   const rg_feat_del *d;
 
   if (nf->ext_id != 0u && nf->dbl_ext == 0u) return -1;
-  for (i = 0; i < RG_FEAT_RING_N; i++) {
-    idx = ((uint32_t)f->del_head + RG_FEAT_RING_N - 1u - i) % RG_FEAT_RING_N;
+  for (i = 0; i < RG_FEAT_PAIR_N; i++) {
+    idx = ((uint32_t)f->del_head + RG_FEAT_PAIR_N - 1u - i) % RG_FEAT_PAIR_N;
     d = &f->del[idx];
     if (d->valid == 0u || d->paired_cd != 0u) continue;
     if (d->dir_hash != nf->dir_hash) continue;
@@ -308,8 +308,8 @@ static int find_nf_bad(rg_feat *f, const rg_feat_del *d) {
   uint32_t idx;
   const rg_feat_nf *nf;
 
-  for (i = 0; i < RG_FEAT_RING_N; i++) {
-    idx = ((uint32_t)f->nf_head + RG_FEAT_RING_N - 1u - i) % RG_FEAT_RING_N;
+  for (i = 0; i < RG_FEAT_PAIR_N; i++) {
+    idx = ((uint32_t)f->nf_head + RG_FEAT_PAIR_N - 1u - i) % RG_FEAT_PAIR_N;
     nf = &f->nf[idx];
     if (nf->valid == 0u || nf->u == 0u || nf->paired_bad != 0u) continue;
     if (nf->dir_hash != d->dir_hash) continue;
@@ -325,8 +325,8 @@ static int find_nf_cd(rg_feat *f, const rg_feat_del *d) {
   uint32_t idx;
   const rg_feat_nf *nf;
 
-  for (i = 0; i < RG_FEAT_RING_N; i++) {
-    idx = ((uint32_t)f->nf_head + RG_FEAT_RING_N - 1u - i) % RG_FEAT_RING_N;
+  for (i = 0; i < RG_FEAT_PAIR_N; i++) {
+    idx = ((uint32_t)f->nf_head + RG_FEAT_PAIR_N - 1u - i) % RG_FEAT_PAIR_N;
     nf = &f->nf[idx];
     if (nf->valid == 0u || nf->u == 0u || nf->paired_cd != 0u) continue;
     if (nf->ext_id != 0u && nf->dbl_ext == 0u) continue;
@@ -342,7 +342,7 @@ static void new_file_event(rg_feat *f, const rg_event *e, const rg_when *w, int 
   rg_feat_nf *nf = &f->nf[f->nf_head];
   int idx;
 
-  f->nf_head = (uint8_t)((f->nf_head + 1u) % RG_FEAT_RING_N);
+  f->nf_head = (uint16_t)((f->nf_head + 1u) % RG_FEAT_PAIR_N);
   nf->dir_hash = e->dir_hash;
   nf->name_hash = e->name_hash;
   nf->stem_hash = e->stem_hash;
@@ -377,7 +377,7 @@ static void delete_event(rg_feat *f, const rg_event *e, const rg_when *w) {
   rg_feat_del *d = &f->del[f->del_head];
   int idx;
 
-  f->del_head = (uint8_t)((f->del_head + 1u) % RG_FEAT_RING_N);
+  f->del_head = (uint16_t)((f->del_head + 1u) % RG_FEAT_PAIR_N);
   d->dir_hash = e->dir_hash;
   d->name_hash = e->name_hash;
   d->t = event_time(f, w);
@@ -405,8 +405,8 @@ static void resample_event(rg_feat *f, const rg_event *e, uint8_t cond) {
   uint32_t idx;
   rg_feat_nf *nf;
 
-  for (i = 0; i < RG_FEAT_RING_N; i++) {
-    idx = ((uint32_t)f->nf_head + RG_FEAT_RING_N - 1u - i) % RG_FEAT_RING_N;
+  for (i = 0; i < RG_FEAT_PAIR_N; i++) {
+    idx = ((uint32_t)f->nf_head + RG_FEAT_PAIR_N - 1u - i) % RG_FEAT_PAIR_N;
     nf = &f->nf[idx];
     if (nf->valid == 0u) continue;
     if (nf->dir_hash == e->dir_hash && nf->name_hash == e->name_hash) {
