@@ -26,7 +26,9 @@ typedef struct {
   uint32_t network_drives;
 } rg_sense_dirs;
 
-/* 복구 방해 명령 번호 1..14. 아니면 0. 15 는 남겨 둔다. */
+#define RG_CMD_DISK_LOCK 15 /* rg_event.h 와 같은 값 */
+
+/* 복구 방해 명령 번호 1..15. 아니면 0. 15 는 디스크를 잠그거나 안전 모드로 시작하게 하는 명령. */
 int rg_cmd_inhibit(const uint16_t *cmdline);
 
 /* 위치 0..6 에 스크립트 호스트·LLM 런타임 비트를 더한 값. */

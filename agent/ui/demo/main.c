@@ -50,6 +50,8 @@ static int fixture(const wchar_t *f) {
   if (is(f, L"poweroff")) { c->stop_action = 1; return 1; }
   if (is(f, L"unplug")) { c->unplug_first = 1; return 1; }
   if (is(f, L"zero")) { i->files_est = 0; return 1; }
+  if (is(f, L"cmd")) { memset(i->fam, 0, sizeof i->fam); i->fam[4] = 40; i->files_est = 0; return 1; }
+  if (is(f, L"lock")) { memset(i->fam, 0, sizeof i->fam); i->fam[4] = 40; i->files_est = 0; i->keep_on = 1; return 1; }
   if (is(f, L"record")) { c->record_only = 1; return 1; }
   return 0;
 }
@@ -59,12 +61,12 @@ static int clear_of(const RECT *a, const RECT *b) { return a->right <= b->left |
 /* 화면 크기 × 자료 × 언어마다 자리만 계산해 잘림과 겹침이 없는지 본다 */
 static int check(void) {
   static const short SIZE_LIST[][2] = { { 800, 600 }, { 1024, 600 }, { 1024, 768 }, { 1152, 864 }, { 1280, 720 }, { 1280, 1024 }, { 1366, 768 }, { 1440, 900 }, { 1600, 900 }, { 1680, 1050 }, { 1920, 1080 }, { 768, 1024 } };
-  static const wchar_t *const FIX[] = { L"normal", L"longpc", L"nocontact", L"nopower", L"unplug", L"zero" };
+  static const wchar_t *const FIX[] = { L"normal", L"longpc", L"nocontact", L"nopower", L"unplug", L"zero", L"lock" };
   static rg_ui_view v;
   HDC dc = CreateCompatibleDC(NULL);
   int bad = 0, lowest = 1000;
   rg_ui_font_init();
-  for (int f = 0; f < 6; f++) for (int s = 0; s < 12; s++) for (int k = 0; k < 8; k++) {
+  for (int f = 0; f < 7; f++) for (int s = 0; s < 12; s++) for (int k = 0; k < 10; k++) {
     char line[160];
     rg_ui_rects r;
     SIZE z;
@@ -72,7 +74,8 @@ static int check(void) {
     int ok;
     fixture(FIX[f]);
     H.cfg.lang_en = k & 1;
-    rg_ui_make_view(&H.cfg, &H.inc, k & 2 ? 3 : 2, k >> 2, &v);
+    rg_ui_make_view(&H.cfg, &H.inc, k & 2 ? 3 : 2, k >> 2 == 1, &v);
+    v.sure = k >= 8;
     cv.scale = rg_ui_fit(dc, cv.w, cv.h, &v, 1000);
     ok = rg_ui_render(&cv, VIEW_FULL, &v, &r, &z);
     ok = ok && clear_of(&r.body, &r.side) && clear_of(&r.body, &r.foot) && clear_of(&r.side, &r.foot) && clear_of(&r.band, &r.body) && clear_of(&r.band, &r.side);
@@ -91,7 +94,7 @@ static int check(void) {
 
 /* 호스트처럼 250ms 마다 판정을 넘긴다 */
 int rg_main(int argc, wchar_t **argv) {
-  int level = 2, rise = 0, run_ms = 0, shown = 0, en = 0, code = 2;
+  int level = 2, rise = 0, fall = 0, run_ms = 0, shown = 0, en = 0, code = 2;
   const wchar_t *fix = L"normal";
   rg_verdict v;
   int32_t feat[RG_NFEAT];
@@ -101,6 +104,7 @@ int rg_main(int argc, wchar_t **argv) {
     if (i + 1 >= argc) return code;
     if (is(argv[i], L"--level")) level = number(argv[++i]);
     else if (is(argv[i], L"--rise")) rise = number(argv[++i]); /* 3초 뒤 이 단계로 */
+    else if (is(argv[i], L"--fall")) fall = number(argv[++i]); /* 이 시간(ms) 뒤 0 단계. 호스트처럼 사건도 지운다 */
     else if (is(argv[i], L"--fixture")) fix = argv[++i];
     else if (is(argv[i], L"--lang")) en = is(argv[++i], L"en");
     else if (is(argv[i], L"--run-ms")) run_ms = number(argv[++i]);
@@ -116,6 +120,7 @@ int rg_main(int argc, wchar_t **argv) {
     if (now - last >= RG_EVAL_MS) {
       last = now;
       v.level = H.inc.level = rise && now - t0 >= 3000 ? rise : level;
+      if (fall && now - t0 >= (DWORD)fall) { memset(&H.inc, 0, sizeof H.inc); v.level = 0; }
       rg_mod_ui.on_verdict(&H, &v, feat);
       rg_mod_ui.tick(&H, now);
       if (!shown++) rg_host_log(&H, "RG DEMO shown");

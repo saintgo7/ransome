@@ -1,4 +1,5 @@
 #include "agent.h"
+#include "rg_twin.h"
 #include <psapi.h>
 #include <powrprof.h>
 #include <shlobj.h>
@@ -18,6 +19,7 @@ static wchar_t exe_path[4096] RG_BSS;
 static wchar_t exe_dir[4096] RG_BSS;
 static wchar_t ini_path[MAX_PATH] RG_BSS;
 static HANDLE g_mutex RG_BSS;
+static int g_squat RG_BSS; /* 이름표는 있는데 그 주인이 에이전트가 아니다 */
 
 static struct {
   int portable, log_stdout, record_only, dry_stop, no_canary;
@@ -232,6 +234,7 @@ static void do_tick(rg_host *h, uint32_t now) {
     incident_level(h, h->verdict.level, now);
     if (h->ready) rg_out_level(h, now);
   }
+  incident_advice(h);
   if (h->ready) {
     for (i = 0; rg_modules[i] != NULL && i < 16; i++) {
       if (!g_mod_ok[i]) continue;
@@ -258,6 +261,7 @@ static void wait_once(rg_host *h, uint32_t now, uint32_t next_tick) {
   HANDLE hw[RG_WAIT_MAX];
   uint8_t kind[RG_WAIT_MAX];
   uint8_t idx[RG_WAIT_MAX];
+  static uint32_t first_root;
   int n = 0, i;
   int32_t remain = (int32_t)(next_tick - now);
   DWORD timeout;
@@ -266,11 +270,13 @@ static void wait_once(rg_host *h, uint32_t now, uint32_t next_tick) {
   if (remain > 250) remain = 250;
   if (h->initial_pending > 0 && remain > 10) remain = 10;
   timeout = (DWORD)remain;
-  for (i = 0; i < h->nroots && n < RG_WAIT_MAX; i++) {
-    if (!h->roots[i].active) continue;
-    hw[n] = h->roots[i].ev;
+  first_root++;
+  for (i = 0; i < h->nroots && n < RG_WAIT_MAX; i++) { /* 앞 번호만 계속 처리되지 않게 시작 자리를 돌린다 */
+    int k = (int)((first_root + (uint32_t)i) % (uint32_t)h->nroots);
+    if (!h->roots[k].active) continue;
+    hw[n] = h->roots[k].ev;
     kind[n] = 0;
-    idx[n] = (uint8_t)i;
+    idx[n] = (uint8_t)k;
     n++;
   }
   if (h->post_ev && n < RG_WAIT_MAX) { hw[n] = h->post_ev; kind[n] = 1; idx[n] = 0; n++; }
@@ -291,6 +297,7 @@ static void wait_once(rg_host *h, uint32_t now, uint32_t next_tick) {
   } else if (r == WAIT_FAILED) {
     Sleep(10);
   }
+  pump_messages(h); /* 파일 소식이 쏟아지는 동안에도 경고 창이 눌리게 */
 }
 
 static uint32_t crc32_selftest(const uint8_t *p, size_t n) {
@@ -417,7 +424,7 @@ void rg_host_set_suspects(rg_host *h, const rg_suspect *s, int n) {
     h->susp_loc = s[0].loc;
   } else {
     h->susp_wr = 0;
-    h->susp_age = 0;
+    h->susp_age = 86400; /* 모를 때의 값(C2 의 32번) */
     h->susp_loc = 0;
   }
 }
@@ -453,7 +460,7 @@ int rg_host_stop_action(rg_host *h, int dry) {
   const char *name;
   char line[64];
   int p = 0;
-  if (h->cfg.no_poweroff || h->cfg.stop_action == 2) {
+  if (h->cfg.no_poweroff || h->cfg.stop_action == 2 || h->inc.keep_on) {
     rg_out_line(h, "RG STOP none", 0);
     return -1;
   }
@@ -472,6 +479,23 @@ int rg_host_stop_action(rg_host *h, int dry) {
   return 0;
 }
 
+/* 로그오프나 종료로 끝날 때도 휴대 실행이 놓은 미끼를 치운다 */
+static LRESULT CALLBACK session_proc(HWND w, UINT m, WPARAM wp, LPARAM lp) {
+  if (m == WM_ENDSESSION && wp) { canary_shutdown(&g_host); return 0; }
+  return DefWindowProcW(w, m, wp, lp);
+}
+
+static void session_window(void) {
+  WNDCLASSEXW c;
+  memset(&c, 0, sizeof c);
+  c.cbSize = sizeof c;
+  c.lpfnWndProc = session_proc;
+  c.hInstance = GetModuleHandleW(NULL);
+  c.lpszClassName = L"RgSession";
+  if (RegisterClassExW(&c)) CreateWindowExW(0, c.lpszClassName, L"", WS_POPUP, 0, 0, 0, 0, NULL, NULL, c.hInstance, NULL);
+}
+
+/* 이 세션을 맡은 다른 에이전트가 없으면 1 */
 static int resident_lock(void) {
   DWORD sess = 0;
   wchar_t name[80];
@@ -481,7 +505,8 @@ static int resident_lock(void) {
   if (g_mutex && GetLastError() == ERROR_ALREADY_EXISTS) {
     CloseHandle(g_mutex);
     g_mutex = NULL;
-    return 0;
+    if (rg_twin_running(sess)) return 0;
+    g_squat = 1;
   }
   return 1;
 }
@@ -516,11 +541,13 @@ int rg_main(int argc, wchar_t **argv) {
   if (A.version) { rg_out_line(h, "RG VERSION 0.1.0.0", 1); return 0; }
   if (A.selftest) return selftest();
   if (A.resident && !resident_lock()) return 0;
-  if (argc <= 1) {
-    if (!resident_lock()) return 0;   /* 상주 에이전트가 이미 이 화면을 맡고 있다 */
-    if (g_mutex) CloseHandle(g_mutex); /* 나중에 설치해도 상주 에이전트가 뜰 수 있게 바로 놓는다 */
+  if (!A.resident) {
+    int alone = resident_lock();
+    if (argc <= 1 && !alone) return 0; /* 상주 에이전트가 이미 이 화면을 맡고 있다 */
+    if (g_mutex) CloseHandle(g_mutex);  /* 나중에 설치해도 상주 에이전트가 뜰 수 있게 바로 놓는다 */
     g_mutex = NULL;
-    default_roots();
+    h->adopt_decoys = alone;
+    if (argc <= 1) default_roots();
   }
 
   cfg_defaults(h);
@@ -561,6 +588,7 @@ int rg_main(int argc, wchar_t **argv) {
   scan_init(h);
   incident_init(h);
   h->caps = 0;
+  h->susp_age = 86400;
   h->elevated = is_elevated();
   InitializeCriticalSection(&h->post_cs);
   h->post_ev = CreateEventW(NULL, FALSE, FALSE, NULL);
@@ -590,8 +618,8 @@ int rg_main(int argc, wchar_t **argv) {
     canary_shutdown(h);
     return 3;
   }
-  h->start_wall_sec = rg_wall_sec();
-  if (A.restarted) {
+  session_window();
+  if (A.restarted || g_squat) {
     rg_event e;
     uint8_t raw[RG_EVENT_SIZE];
     memset(&e, 0, sizeof e);

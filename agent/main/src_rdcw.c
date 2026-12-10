@@ -299,9 +299,7 @@ void rd_service(rg_host *h, int idx) {
   if (!r->active) return;
   now = GetTickCount();
   if (!GetOverlappedResult(r->dir, &r->ov, &bytes, FALSE)) {
-    DWORD err = GetLastError();
-    if (err == ERROR_OPERATION_ABORTED) return;
-    rd_close_root(h, idx, 1);
+    rd_close_root(h, idx, 1); /* 저장 장치가 빠지는 중이면 취소로 오기도 한다. 30초 뒤 다시 연다 */
     return;
   }
   if (bytes == 0) {

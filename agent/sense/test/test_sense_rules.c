@@ -90,6 +90,29 @@ static void test_cmd(void) {
   CHECK(rg_cmd_inhibit(U("schtasks /change /tn \"\\Microsoft\\Windows\\SystemRestore\\SR\" /disable")) == 14);
   CHECK(rg_cmd_inhibit(U("schtasks /query /tn \"\\Microsoft\\Windows\\SystemRestore\\SR\"")) == 0);
 
+  CHECK(rg_cmd_inhibit(U("manage-bde -on C: -RecoveryPassword -SkipHardwareTest")) == 15);
+  CHECK(rg_cmd_inhibit(U("C:\\Windows\\System32\\manage-bde.exe -protectors -delete C:")) == 15);
+  CHECK(rg_cmd_inhibit(U("manage-bde -lock D: -ForceDismount")) == 15);
+  CHECK(rg_cmd_inhibit(U("MANAGE-BDE.EXE /ChangePassword C:")) == 15);
+  CHECK(rg_cmd_inhibit(U("manage-bde -forcerecovery C:")) == 15);
+  CHECK(rg_cmd_inhibit(U("cmd /c \"manage-bde -protectors -delete C: -type TPM\"")) == 15);
+  CHECK(rg_cmd_inhibit(U("cscript C:\\Windows\\System32\\manage-bde.wsf -on C:")) == 15);
+  CHECK(rg_cmd_inhibit(U("powershell -Command \"Enable-BitLocker -MountPoint C: -PasswordProtector\"")) == 15);
+  CHECK(rg_cmd_inhibit(U("powershell Remove-BitLockerKeyProtector -MountPoint C:")) == 15);
+  CHECK(rg_cmd_inhibit(U("powershell \"(gwmi -ns root/cimv2/security/microsoftvolumeencryption Win32_EncryptableVolume).ProtectKeyWithPassphrase(1)\"")) == 15);
+  CHECK(rg_cmd_inhibit(U("bcdedit /set {default} safeboot network")) == 15);
+  CHECK(rg_cmd_inhibit(U("bcdedit /deletevalue {default} safeboot")) == 0);
+  CHECK(rg_cmd_inhibit(U("manage-bde -status")) == 0);
+  CHECK(rg_cmd_inhibit(U("manage-bde -off C:")) == 0);
+  CHECK(rg_cmd_inhibit(U("manage-bde -unlock D: -RecoveryPassword 1")) == 0);
+  CHECK(rg_cmd_inhibit(U("manage-bde -protectors -disable C: -RebootCount 1")) == 0);
+  CHECK(rg_cmd_inhibit(U("manage-bde -protectors -add C: -RecoveryPassword")) == 0);
+  CHECK(rg_cmd_inhibit(U("manage-bde -protectors -get C:")) == 0);
+  CHECK(rg_cmd_inhibit(U("powershell Get-BitLockerVolume")) == 0);
+  CHECK(rg_cmd_inhibit(U("powershell Suspend-BitLocker -MountPoint C:")) == 0);
+  CHECK(rg_cmd_inhibit(U("powershell gwmi Win32_EncryptableVolume")) == 0);
+  CHECK(rg_cmd_inhibit(U("notepad manage-bde -on.txt")) == 0);
+
   CHECK(rg_cmd_inhibit(U("notepad.exe \"vssadmin delete shadows.txt\"")) == 0);
   CHECK(rg_cmd_inhibit(U("C:\\Windows\\notepad.exe \"C:\\Users\\kim\\vssadmin delete shadows.txt\"")) == 0);
   CHECK(rg_cmd_inhibit(U("cmd /c notepad.exe \"vssadmin delete shadows.txt\"")) == 0);

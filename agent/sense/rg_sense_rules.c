@@ -264,7 +264,7 @@ int rg_llm_port(uint16_t port) {
 static int looks_like_command(const uint16_t *s) {
   static const char *const names[] = {
     "vssadmin", "wmic", "wbadmin", "bcdedit", "diskshadow", "wevtutil", "fsutil",
-    "cipher", "net", "net1", "sc", "taskkill", "reagentc", "schtasks", "cmd",
+    "cipher", "manage-bde", "net", "net1", "sc", "taskkill", "reagentc", "schtasks", "cmd",
     "powershell", "pwsh", "wscript", "cscript", "mshta", "python", "pythonw", "node"
   };
   uint16_t first[80];
@@ -278,6 +278,21 @@ static int looks_like_command(const uint16_t *s) {
     if (eq_lit(first, names[i]) || eq_lit(base, names[i])) return 1;
   }
   return 0;
+}
+
+/* BitLocker 로 잠그는 일만. 조회(-status), 풀기(-off), 바이오스 갱신 앞의 일시 중지(-protectors -disable),
+   복구 열쇠 더하기(-protectors -add)는 제조사 도구와 관리자가 늘 하는 일이라 세지 않는다 */
+static int locks_disk(const rg_tok *t, int n) {
+  static const char *const act[] = { "on", "lock", "changekey", "changepassword", "changepin", "forcerecovery", "fr" };
+  int i, k, prot = 0, del = 0;
+  for (i = 1; i < n; i++) {
+    const uint16_t *s = t[i].s;
+    if (s[0] != (uint16_t)'-' && s[0] != (uint16_t)'/') continue;
+    for (k = 0; k < (int)(sizeof act / sizeof act[0]); k++) if (eq_lit(s + 1, act[k])) return 1;
+    if (eq_lit(s + 1, "protectors")) prot = 1;
+    if (eq_lit(s + 1, "delete")) del = 1;
+  }
+  return prot && del;
 }
 
 static int dispatch(const rg_tok *t, int n) {
@@ -304,9 +319,16 @@ static int dispatch(const rg_tok *t, int n) {
   if (eq_lit(prog, "bcdedit")) {
     if (has_tok(t, n, "recoveryenabled") && has_tok(t, n, "no")) return 5;
     if (has_tok(t, n, "bootstatuspolicy") && has_tok(t, n, "ignoreallfailures")) return 6;
+    if (has_tok(t, n, "safeboot") && !has_tok(t, n, "/deletevalue")) return RG_CMD_DISK_LOCK;
     return 0;
   }
+  if (eq_lit(prog, "manage-bde")) return locks_disk(t, n) ? RG_CMD_DISK_LOCK : 0;
   if (is_script_host(prog)) {
+    if (has_sub_tok(t, n, "enable-bitlocker") || has_sub_tok(t, n, "lock-bitlocker") ||
+        has_sub_tok(t, n, "remove-bitlockerkeyprotector") ||
+        (has_sub_tok(t, n, "win32_encryptablevolume") &&
+         (has_sub_tok(t, n, "protectkeywith") || has_sub_tok(t, n, "deletekeyprotector"))) ||
+        (has_sub_tok(t, n, "manage-bde") && locks_disk(t, n))) return RG_CMD_DISK_LOCK;
     if (has_sub_tok(t, n, "win32_shadowcopy") &&
         (has_sub_tok(t, n, "delete") || has_sub_tok(t, n, "remove"))) return 7;
     return 0;

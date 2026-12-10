@@ -16,7 +16,7 @@
 | 32 | u16 | ent_head | 첫 조각 엔트로피 Q8.8(0..2048), 표본 없음 0xFFFF |
 | 34 | u16 | ent_max | 조각 최댓값 Q8.8, 표본 없음 0xFFFF |
 | 36 | u32 | pid | 모르면 0 |
-| 40 | u16 | aux | CREATE·MODIFY: 협박문 점수 0..100 / CMD_INHIBIT: 명령 번호 1..15 / NET_LLM: 포트 / PROC_START: 위치 0..6 + 0x100 스크립트 호스트 + 0x200 LLM 런타임 |
+| 40 | u16 | aux | CREATE·MODIFY: 협박문 점수 0..100 / CMD_INHIBIT: 명령 번호 1..15(15 = 디스크를 잠그거나 안전 모드로 시작하게 하는 명령) / NET_LLM: 포트 / PROC_START: 위치 0..6 + 0x100 스크립트 호스트 + 0x200 LLM 런타임 |
 | 42 | u16 | seq | 순번(되감김) |
 | 44 | u32 | rsv | 0 |
 
