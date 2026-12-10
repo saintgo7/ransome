@@ -1,0 +1,73 @@
+{
+ "family": "skip_decoys",
+ "label": 1,
+ "files": [
+  30,
+  500
+ ],
+ "dirs": [
+  1,
+  10
+ ],
+ "rate": [
+  2,
+  80
+ ],
+ "ext_mix": {
+  "docx": 30,
+  "xlsx": 20,
+  "hwp": 10,
+  "pdf": 15,
+  "jpg": 10,
+  "png": 8,
+  "txt": 5,
+  "csv": 2
+ },
+ "actors": [
+  {
+   "kind": "encrypt",
+   "start_ms": [
+    0,
+    1000
+   ],
+   "params": {
+    "mode": "overwrite",
+    "order": "walk",
+    "rename": {
+     "mode": "after",
+     "ext": ".locked"
+    },
+    "note": "each_dir",
+    "skip_decoys": [
+     0.8,
+     1.0
+    ]
+   }
+  }
+ ],
+ "background": {
+  "user_edits": [
+   0,
+   2
+  ],
+  "duration_ms": [
+   15000,
+   100000
+  ]
+ },
+ "proc": {
+  "age_s": [
+   0,
+   86400
+  ],
+  "signed": [
+   0,
+   1
+  ],
+  "loc": [
+   0,
+   6
+  ]
+ },
+ "_comment": "미끼를 피하는 공격. 미끼가 없다고 공격이 아닌 것은 아니다."
+}

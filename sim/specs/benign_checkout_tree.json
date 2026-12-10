@@ -1,0 +1,74 @@
+{
+ "family": "checkout_tree",
+ "label": 0,
+ "files": [
+  50,
+  900
+ ],
+ "dirs": [
+  1,
+  8
+ ],
+ "rate": [
+  10,
+  150
+ ],
+ "ext_mix": {
+  "c": 15,
+  "h": 10,
+  "py": 15,
+  "js": 10,
+  "json": 10,
+  "md": 8,
+  "txt": 8,
+  "yml": 6,
+  "html": 8,
+  "css": 5,
+  "sql": 5
+ },
+ "actors": [
+  {
+   "kind": "install",
+   "start_ms": [
+    0,
+    1500
+   ],
+   "params": {
+    "style": "checkout",
+    "count": [
+     50,
+     700
+    ],
+    "threads": [
+     1,
+     8
+    ]
+   }
+  }
+ ],
+ "background": {
+  "user_edits": [
+   0,
+   2
+  ],
+  "duration_ms": [
+   15000,
+   120000
+  ]
+ },
+ "proc": {
+  "age_s": [
+   0,
+   86400
+  ],
+  "signed": [
+   0,
+   1
+  ],
+  "loc": [
+   0,
+   6
+  ]
+ },
+ "_comment": "소스 체크아웃은 작은 글자 파일을 많이 만든다."
+}

@@ -1,0 +1,71 @@
+{
+ "family": "save_dance",
+ "label": 0,
+ "files": [
+  5,
+  60
+ ],
+ "dirs": [
+  1,
+  5
+ ],
+ "rate": [
+  0.2,
+  4
+ ],
+ "ext_mix": {
+  "docx": 30,
+  "xlsx": 20,
+  "hwp": 10,
+  "pdf": 15,
+  "jpg": 10,
+  "png": 8,
+  "txt": 5,
+  "csv": 2
+ },
+ "actors": [
+  {
+   "kind": "edit",
+   "start_ms": [
+    0,
+    2000
+   ],
+   "params": {
+    "count": [
+     3,
+     20
+    ],
+    "pause_ms": [
+     200,
+     3000
+    ],
+    "dance": true
+   }
+  }
+ ],
+ "background": {
+  "user_edits": [
+   0,
+   2
+  ],
+  "duration_ms": [
+   20000,
+   180000
+  ]
+ },
+ "proc": {
+  "age_s": [
+   0,
+   86400
+  ],
+  "signed": [
+   0,
+   1
+  ],
+  "loc": [
+   0,
+   6
+  ]
+ },
+ "_comment": "임시 파일·백업·바꿔치기 순서가 나는 정상 저장."
+}
