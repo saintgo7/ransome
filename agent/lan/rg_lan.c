@@ -150,6 +150,7 @@ static uint8_t get_os_code(void) {
   v.dwOSVersionInfoSize = sizeof(v);
   if (!GetVersionExW(&v)) return 0;
   if (v.dwMajorVersion == 5u && v.dwMinorVersion >= 1u) code = 51;
+  else if (v.dwMajorVersion == 6u && v.dwMinorVersion == 0u) code = 60;
   else if (v.dwMajorVersion == 6u && v.dwMinorVersion == 1u) code = 61;
   else if (v.dwMajorVersion == 6u && v.dwMinorVersion == 2u) code = 62;
   else if (v.dwMajorVersion == 6u && v.dwMinorVersion == 3u) code = 63;
