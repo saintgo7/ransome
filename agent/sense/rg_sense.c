@@ -724,7 +724,10 @@ static int sense_init(rg_host *h) {
 }
 
 static void sense_tick(rg_host *h, uint32_t now) {
+  /* 조용할 때는 절반만 본다. 구형 PC 에서 쉬는 동안 쓰는 CPU 를 줄인다 */
+  uint32_t calm;
   if (!Sp) return;
+  calm = rg_host_incident(h)->level == 0 ? 2u : 1u;
   if (!S.baseline_done) {
     if (snapshot(h, now, 1) == 0) {
       S.baseline_done = 1;
@@ -733,7 +736,7 @@ static void sense_tick(rg_host *h, uint32_t now) {
         S.caps_snap = 1;
       }
     }
-  } else if (now - S.last_snap >= 250u) {
+  } else if (now - S.last_snap >= 250u * calm) {
     S.last_snap = now;
     if (snapshot(h, now, 0) == 0 && !S.caps_snap) {
       rg_host_add_caps(h, 32);
@@ -743,11 +746,11 @@ static void sense_tick(rg_host *h, uint32_t now) {
 
   retry_cmds(h, now);
 
-  if (now - S.last_io >= 1000u) {
+  if (now - S.last_io >= 1000u * calm) {
     S.last_io = now;
     io_poll(h, now);
   }
-  if (now - S.last_tcp >= 2000u) {
+  if (now - S.last_tcp >= 2000u * calm) {
     S.last_tcp = now;
     tcp_poll(h, now);
   }
