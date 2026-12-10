@@ -12,6 +12,7 @@ from .ransim import (
     Journal,
     TruthWriter,
     _entry_ext,
+    _entry_key,
     _join_rel,
     _safe_rel_dir,
     generate_document,
@@ -79,6 +80,7 @@ def _task_zip_make(root, manifest, journal, truth):
     rel = _unique_file(root, "문서 모음.zip")
     journal.append({"op": "b_task", "task": "zip_make", "path": rel, "files": [rel], "dirs": []})
     journal.append({"op": "b_create", "task": "zip_make", "path": rel, "dir": False})
+    journal.created(rel)
     data = _zip_bytes(root, entries)
     safety.write_new(root, rel, data)
     digest = safety.sha256_bytes(data)
@@ -150,8 +152,10 @@ def _task_unzip(root, journal, truth, records):
                 )
                 for directory in dirs:
                     journal.append({"op": "b_mkdir", "path": directory})
+                    journal.created(directory, directory=True)
                 for rel in file_rels:
                     journal.append({"op": "b_create", "task": "unzip", "path": rel, "dir": False})
+                    journal.created(rel)
                 for directory in dirs:
                     safety.make_dir(root, directory)
                 for (_rel, info), out_rel in zip(members, file_rels):
@@ -186,8 +190,10 @@ def _task_copy_tree(root, manifest, journal, truth):
     )
     for directory in dirs:
         journal.append({"op": "b_mkdir", "path": directory})
+        journal.created(directory, directory=True)
     for rel in file_rels:
         journal.append({"op": "b_create", "task": "copy_tree", "path": rel, "dir": False})
+        journal.created(rel)
     for directory in dirs:
         safety.make_dir(root, directory)
     for entry, out_rel in zip(entries, file_rels):
@@ -238,10 +244,21 @@ def _task_bulk_delete(root, journal, truth, records):
         raise safety.SafetyError("복사본 기록이 잘못되었습니다")
     planned_files = {p for p in planned_files_list if isinstance(p, str)}
     planned_dirs = {p for p in planned_dirs_list if isinstance(p, str)}
+    created_sha = {}
+    for record in records:
+        if record.get("op") in ("b_created", "created_done"):
+            path = record.get("path")
+            sha = record.get("sha")
+            if isinstance(path, str) and isinstance(sha, str):
+                created_sha[path] = sha
     files, dirs = _tree_contents(root, dest)
     for rel in files:
         if rel not in planned_files:
             raise safety.SafetyError("복사본 폴더에 모르는 파일이 있어 지우지 않습니다: %s" % rel)
+        if rel not in created_sha:
+            raise safety.SafetyError("만든 기록이 없는 파일은 지우지 않습니다: %s" % rel)
+        if safety.sha256_file(root, rel) != created_sha[rel]:
+            raise safety.SafetyError("바뀐 파일은 지우지 않습니다: %s" % rel)
     for rel in dirs:
         if rel not in planned_dirs:
             raise safety.SafetyError("복사본 폴더에 모르는 폴더가 있어 지우지 않습니다: %s" % rel)
@@ -275,7 +292,7 @@ def _task_edit_docs(root, manifest, journal, truth):
         ext = _entry_ext(rel)
         if ext == "jpeg":
             ext = "jpg"
-        key = hashlib.sha256(bytes.fromhex(entry["key"]) + b"edit").digest()
+        key = hashlib.sha256(_entry_key(entry, manifest) + b"edit").digest()
         data = generate_document(ext, entry["size"], key)
         post = safety.sha256_bytes(data)
         directory = _safe_rel_dir(rel)
@@ -292,7 +309,9 @@ def _task_edit_docs(root, manifest, journal, truth):
         if tmp_rel is None:
             raise safety.SafetyError("임시 파일 이름을 찾지 못했습니다")
         journal.append({"op": "edit", "path": rel, "tmp": tmp_rel, "post": post})
+        journal.created(tmp_rel)
         safety.write_new(root, tmp_rel, data)
+        journal.created_done(tmp_rel, post)
         if not safety.entry_matches(root, entry):
             try:
                 safety.remove_file(root, tmp_rel)
@@ -314,7 +333,7 @@ def run_benign(folder, task, truth_path=None):
     journal = Journal(root)
     truth = TruthWriter(truth_path)
     try:
-        records = read_journal(root)
+        records = read_journal(root, manifest.get("marker"))
         if task == "zip_make":
             _task_zip_make(root, manifest, journal, truth)
         elif task == "unzip":
