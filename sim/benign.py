@@ -252,16 +252,17 @@ def _task_bulk_delete(root, journal, truth, records):
             if isinstance(path, str) and isinstance(sha, str):
                 created_sha[path] = sha
     files, dirs = _tree_contents(root, dest)
-    for rel in files:
-        if rel not in planned_files:
-            raise safety.SafetyError("복사본 폴더에 모르는 파일이 있어 지우지 않습니다: %s" % rel)
-        if rel not in created_sha:
-            raise safety.SafetyError("만든 기록이 없는 파일은 지우지 않습니다: %s" % rel)
-        if safety.sha256_file(root, rel) != created_sha[rel]:
-            raise safety.SafetyError("바뀐 파일은 지우지 않습니다: %s" % rel)
-    for rel in dirs:
-        if rel not in planned_dirs:
-            raise safety.SafetyError("복사본 폴더에 모르는 폴더가 있어 지우지 않습니다: %s" % rel)
+    # 우리가 만든 그대로인 것만 지운다. 남이 놓은 파일과 바뀐 파일은 그대로 두고 지나간다.
+    files = [
+        rel
+        for rel in files
+        if rel in planned_files
+        and rel in created_sha
+        and safety.sha256_file(root, rel) == created_sha[rel]
+    ]
+    dirs = [rel for rel in dirs if rel in planned_dirs]
+    if not files:
+        raise safety.SafetyError("지울 복사본이 없습니다")
     journal.append({"op": "b_delete", "task": "bulk_delete", "paths": files})
     for rel in files:
         safety.remove_file(root, rel)
