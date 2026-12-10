@@ -74,6 +74,8 @@ static void test_cmd(void) {
   CHECK(rg_cmd_inhibit(U("net stop vss")) == 12);
   CHECK(rg_cmd_inhibit(U("net stop \"SQL Server (MSSQLSERVER)\"")) == 12);
   CHECK(rg_cmd_inhibit(U("sc stop VeeamBackupSvc")) == 12);
+  CHECK(rg_cmd_inhibit(U("sc config vss start= disabled")) == 12);
+  CHECK(rg_cmd_inhibit(U("sc config vss start= auto")) == 0);
   CHECK(rg_cmd_inhibit(U("taskkill /f /im sqlservr.exe")) == 12);
   CHECK(rg_cmd_inhibit(U("taskkill /im Veeam.Backup.Service.exe")) == 12);
   CHECK(rg_cmd_inhibit(U("net start vss")) == 0);

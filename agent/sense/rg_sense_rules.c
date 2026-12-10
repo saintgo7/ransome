@@ -334,7 +334,7 @@ static int dispatch(const rg_tok *t, int n) {
     if (eq_lit(prog, "taskkill")) {
       action = has_tok(t, n, "/im") || has_tok(t, n, "/pid") || has_tok(t, n, "/fi");
     } else {
-      action = has_tok(t, n, "stop");
+      action = has_tok(t, n, "stop") || (has_tok(t, n, "config") && (has_tok(t, n, "disabled") || has_tok(t, n, "start=disabled")));
     }
     if (!action) return 0;
     for (i = 1; i < n; i++) {
