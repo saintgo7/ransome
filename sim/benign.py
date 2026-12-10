@@ -34,6 +34,8 @@ TASKS = (
     "checkout_tree",
     "per_file_backup",
     "drm_header",
+    "office_password",
+    "report_export",
     "transcode",
     "mass_rename",
     "move_tree",
@@ -598,35 +600,73 @@ def _state_known(root, rel, known):
     return current in known.get(rel, set())
 
 
-def _task_drm_header(root, manifest, journal, truth, records):
+def _rewrite_in_place(root, manifest, journal, truth, records, exts, header_of, body_of):
+    """우리가 만든 문서의 내용을 그 자리에서 바꾼다. 원래 내용은 저널에 남겨 되돌릴 수 있다."""
     known = _known_hashes(manifest, records)
     done = 0
     for entry in manifest["files"]:
         rel = entry["path"]
+        if exts and _entry_ext(rel) not in exts:
+            continue
         if not _state_known(root, rel, known):
             # 앞에서 우리가 만든 상태가 아니면 사람이 고친 것이다.
             continue
         current = safety.read_bytes(root, rel)
-        current_sha = safety.sha256_bytes(current)
-        header = b"RGDRM01\x00" + hashlib.sha256(
-            _entry_key(entry, manifest) + b"drm"
-        ).digest()[:24]
-        post_bytes = header + current
-        record = {
-            "op": "drm",
-            "path": rel,
-            "header": header.hex(),
-            "pre": base64.b64encode(current).decode("ascii"),
-            "pre_sha": current_sha,
-            "post": safety.sha256_bytes(post_bytes),
-        }
-        journal.append(record)
+        header = header_of(entry)
+        post_bytes = header + body_of(entry, current)
+        journal.append(
+            {
+                "op": "drm",
+                "path": rel,
+                "header": header.hex(),
+                "pre": base64.b64encode(current).decode("ascii"),
+                "pre_sha": safety.sha256_bytes(current),
+                "post": safety.sha256_bytes(post_bytes),
+            }
+        )
         safety.overwrite_bytes(root, rel, post_bytes)
         truth.emit("destroy", rel)
         done += 1
     if not done:
-        raise safety.SafetyError("문서보안 머리를 붙일 문서가 없습니다")
+        raise safety.SafetyError("내용을 바꿀 문서가 없습니다")
     return done
+
+
+def _task_drm_header(root, manifest, journal, truth, records):
+    """문서보안 제품이 모든 문서의 머리를 바꾼다."""
+    return _rewrite_in_place(
+        root, manifest, journal, truth, records, None,
+        lambda entry: b"RGDRM01\x00"
+        + hashlib.sha256(_entry_key(entry, manifest) + b"drm").digest()[:24],
+        lambda entry, current: current,
+    )
+
+
+def _task_office_password(root, manifest, journal, truth, records):
+    """새 형식 오피스 문서에 한꺼번에 암호를 건다. 속은 복합 문서 머리와 암호화된 내용이 된다."""
+    return _rewrite_in_place(
+        root, manifest, journal, truth, records, ("docx", "xlsx", "pptx", "hwpx"),
+        lambda entry: bytes.fromhex("d0cf11e0a1b11ae1") + bytes(504),
+        lambda entry, current: transform_bytes(
+            current, _entry_key(entry, manifest), "overwrite"
+        ),
+    )
+
+
+def _task_report_export(root, manifest, journal, truth):
+    """업무 프로그램이 지난 보고서 40개를 내보낸다. 이름은 xls 인데 속은 HTML 표이다."""
+    base = _unique_dir(root, "보고서 내보내기")
+    rels = [_join_rel(base, "매출 보고서 %02d.xls" % i) for i in range(1, 41)]
+    journal.append({"op": "b_task", "task": "report_export", "files": rels, "dirs": [base]})
+    _make_dirs(root, journal, [base])
+    for number, rel in enumerate(rels):
+        rows = "".join(
+            "<tr><td>2026-12</td><td>매출</td><td>%d</td></tr>\n" % (number * 1000 + i)
+            for i in range(200)
+        )
+        data = ("<html><meta charset=utf-8><table>\n%s</table></html>" % rows).encode("utf-8")
+        _write_created(root, journal, truth, rel, data, "report_export")
+    return base
 
 
 def _avi_bytes(index):
@@ -851,6 +891,10 @@ def run_benign(folder, task, truth_path=None):
             _task_per_file_backup(root, manifest, journal, truth, records)
         elif task == "drm_header":
             _task_drm_header(root, manifest, journal, truth, records)
+        elif task == "office_password":
+            _task_office_password(root, manifest, journal, truth, records)
+        elif task == "report_export":
+            _task_report_export(root, manifest, journal, truth)
         elif task == "transcode":
             _task_transcode(root, manifest, journal, truth)
         elif task == "mass_rename":

@@ -9,6 +9,7 @@ import argparse
 import json
 import os
 import pathlib
+import random
 import shutil
 import subprocess
 import sys
@@ -57,7 +58,8 @@ def one(exe: str, kind: str, name: str, o: argparse.Namespace) -> "dict[str, obj
     if not ag.wait("RG READY", 60):
         print("\n".join(s for _, s in ag.lines[-20:]))
         sys.exit("에이전트가 준비되지 않음")
-    time.sleep(2)
+    # 에이전트의 계산 주기와 시작이 맞물려 늘 같은 값이 나오지 않게 흔든다. 같은 seed 면 같은 만큼이다
+    time.sleep(2 + random.Random(f"{name} {o.seed} {o.rate}").random())
     truth = base / "truth.jsonl"
     res: "dict[str, object]" = {"kind": kind, "name": name, "rate": o.rate, "files": o.files}
     if kind == "attack":
