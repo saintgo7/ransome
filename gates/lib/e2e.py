@@ -43,6 +43,9 @@ def one(exe: str, kind: str, name: str, o: argparse.Namespace) -> "dict[str, obj
         sys.exit("init 실패: " + r.stderr)
     ini = base / "rg.ini"
     ini.write_text("[ransome]\npreexist_sec=1\ncontact_name=전산 담당\ncontact_phone=031-000-0000\n", encoding="utf-8")
+    before = {"unzip": "zip_make", "bulk_delete": "copy_tree"}.get(name)  # 앞 단계가 있어야 하는 정상 작업
+    if before and sim("benign", box, "--task", before, env=env).returncode:
+        sys.exit(f"{before} 실패")
     roots = [str(box)] + [str(p) for p in sorted(box.rglob("*")) if p.is_dir()]
     time.sleep(1.5)
     ag = Agent(exe, roots[:32], "--ini", "Z:" + str(ini).replace("/", "\\"), "--dry-stop", "--run-ms", "600000", cwd=str(base))
@@ -71,6 +74,8 @@ def one(exe: str, kind: str, name: str, o: argparse.Namespace) -> "dict[str, obj
     else:
         r = sim("benign", box, "--task", name, env=env)
         res["sim_rc"] = r.returncode
+        if r.returncode:
+            sys.exit(f"{name} 실패: " + r.stderr)
         time.sleep(5)
     lv = levels(ag)
     res["max_level"] = max([x for _, x, _ in lv], default=0)
