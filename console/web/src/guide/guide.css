@@ -1,0 +1,76 @@
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; color: #16362f; background: #fff; font: 17px/1.6 "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", "Malgun Gothic", sans-serif; word-break: keep-all; overflow-wrap: break-word; overflow-wrap: anywhere; }
+[hidden] { display: none !important; }
+h1, h2, p, ol, ul, dl, dd { margin: 0; padding: 0; }
+h1, h2 { line-height: 1.3; letter-spacing: -0.02em; font-weight: 800; }
+h1 { font-size: 31px; letter-spacing: -0.035em; }
+h2 { margin: 34px 0 8px; font-size: 21px; }
+input, button { font: inherit; color: inherit; }
+/* 언어: 자바스크립트 없이 라디오 단추로 바꾼다 */
+#lang-ko:checked ~ .page [lang=en], #lang-en:checked ~ .page [lang=ko] { display: none; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.page { max-width: 640px; margin: 0 auto; padding: 12px 16px 48px; }
+header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.brand { display: flex; align-items: center; font-weight: 800; }
+.brand svg { margin-right: 9px; }
+.to { padding: 5px 12px; border: 1.5px solid #a9c4ba; border-radius: 5px; font-size: 15px; cursor: pointer; }
+#lang-ko:focus-visible ~ .page .to, #lang-en:focus-visible ~ .page .to, .btn:focus-within, :focus-visible { outline: 3px solid #16362f; outline-offset: 2px; }
+#result:focus { outline: none; }
+.btn { display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 9px 16px; border: 2px solid #1f5a50; border-radius: 6px; color: #fff; background: #1f5a50; font-weight: 700; line-height: 1.3; text-align: center; text-decoration: none; cursor: pointer; }
+.btn svg { flex: none; margin-right: 8px; }
+.btn.quiet { color: #1f5a50; background: #fff; }
+
+.photo { margin: 14px -16px 0; padding: 14px 16px; border-top: 10px solid #1f5a50; background: #cfe3da; }
+.photo p { font-size: 15px; line-height: 1.5; }
+.picks { display: flex; gap: 8px; margin-bottom: 10px; }
+.picks .btn { position: relative; flex: 1 1 50%; }
+#busy { margin-top: 12px; font-weight: 700; }
+progress { display: block; width: 100%; height: 10px; margin-top: 4px; accent-color: #1f5a50; }
+#typed { margin-top: 12px; padding: 12px 14px; border-radius: 6px; background: #fff; }
+#why { margin-bottom: 8px; font-weight: 700; }
+#typed label { font-size: 15px; }
+.typed { display: flex; gap: 8px; margin-top: 6px; }
+.typed input { flex: 1; min-width: 0; padding: 8px 12px; border: 2px solid #1f5a50; border-radius: 6px; background: #fff; font-family: Menlo, Consolas, monospace; font-size: 20px; letter-spacing: 0.08em; text-transform: uppercase; }
+.typed input::placeholder { color: #7d968e; }
+#id-bad:not(:empty) { margin-top: 6px; font-weight: 700; }
+
+/* 읽은 결과: 경고 화면과 같은 색 띠 */
+#result { margin: 16px 0 0; border: 2px solid #16362f; border-radius: 6px; overflow: hidden; scroll-margin-top: 8px; }
+.level { padding: 8px 14px; font-size: 22px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.3; }
+.lv0 { background: #cfe3da; }
+.lv1 { color: #000; background: #ffc61a; }
+.lv2 { color: #000; background: #f59a1b; }
+.lv3 { color: #fff; background: #c4161c; }
+.in { padding: 10px 14px 14px; }
+.in > p { margin-top: 6px; }
+.in .host { margin: 0 0 8px; font-size: 21px; font-weight: 800; line-height: 1.35; }
+.big-id { font-family: Menlo, Consolas, "Noto Sans Mono CJK KR", monospace; font-size: 25px; font-weight: 700; letter-spacing: 0.08em; }
+dl > div { padding: 6px 0; border-top: 1px solid #a9c4ba; }
+dt { color: #45635b; font-size: 14px; }
+dd { font-weight: 700; }
+dd ul { padding-left: 1.1em; font-weight: 400; }
+.ok { color: #1f5a50; font-size: 15px; font-weight: 700; }
+.badcrc { margin: 0; padding: 10px 14px; border-bottom: 2px solid #16362f; background: #fff; font-weight: 700; }
+.badcrc b { display: block; font-size: 20px; }
+.call { min-height: 62px; margin-top: 12px; font-size: 21px; }
+.in .call small { display: block; font-size: 14px; font-weight: 400; }
+
+.steps { margin-top: 18px; list-style: none; counter-reset: step; }
+.steps li { counter-increment: step; border-top: 2px solid #1f5a50; }
+.steps label { display: flex; align-items: flex-start; padding: 14px 0; cursor: pointer; }
+.steps label::before { content: counter(step); flex: none; width: 24px; font-size: 38px; font-weight: 800; line-height: 56px; }
+.steps svg { flex: none; width: 56px; height: 56px; margin: 0 12px 0 4px; }
+.steps input { flex: none; order: 9; width: 26px; height: 26px; margin: 2px 0 0 10px; accent-color: #1f5a50; }
+.say { flex: 1; min-width: 0; }
+.say b { display: block; font-size: 18px; line-height: 1.4; }
+.say small { display: block; margin-top: 3px; font-size: 15px; line-height: 1.5; }
+.steps input:checked ~ .say { color: #45635b; text-decoration: line-through; }
+.steps input:checked ~ svg { opacity: 0.5; }
+.dont { padding: 12px 14px; color: #fff; background: #c4161c; font-size: 18px; font-weight: 800; line-height: 1.45; }
+.more ol, .more ul { padding-left: 1.3em; }
+.more li { margin-bottom: 5px; }
+.keep { margin: 30px 0 8px; }
+.soft { color: #45635b; font-size: 15px; }
+@media (max-width: 340px) { .picks { flex-direction: column; } h1 { font-size: 26px; } }
+@media print { .photo, .to, .keep { display: none; } .dont { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
