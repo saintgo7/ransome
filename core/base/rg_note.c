@@ -11,370 +11,709 @@
 #define RG_GROUP_D 0x04u
 #define RG_GROUP_E 0x08u
 
+#define RG_KW_STRONG 0x01u
+#define RG_KW_VICTIM 0x02u
+#define RG_KW_CRYPT 0x04u
+#define RG_KW_TRAINING 0x08u
+#define RG_KW_PROTECT 0x10u
+#define RG_KW_BENIGN 0x20u
+
+#define RG_VICTIM_WINDOW_BYTES 56u
+#define RG_VICTIM_WINDOW_U16 112u
+
 typedef struct {
     const char *ascii;     /* ASCII keyword, or NULL for a Korean keyword */
     const uint8_t *utf8;   /* UTF-8 bytes for a Korean keyword */
     const uint8_t *cp949;  /* CP949 bytes for a Korean keyword */
-    const uint16_t *u16;   /* UTF-16LE code units for a Korean keyword */
+    const uint8_t *u16le;  /* UTF-16LE bytes for a Korean keyword */
     uint8_t len;           /* ASCII length, or UTF-8 length */
     uint8_t cp949_len;
     uint8_t u16_len;
     uint8_t group;         /* group bit mask for content keywords */
+    uint8_t flags;         /* RG_KW_STRONG, RG_KW_VICTIM, RG_KW_CRYPT */
 } rg_keyword_t;
 
-#define RG_ASCII_KW(g, s) \
-    { (s), NULL, NULL, NULL, (uint8_t)(sizeof(s) - 1u), 0u, 0u, (g) }
+#define RG_KW_ASCII(g, fl, s)                                              \
+    { (s), NULL, NULL, NULL, (uint8_t)(sizeof(s) - 1u), 0u, 0u, (g), (fl) }
 
-#define RG_KOREAN_KW(g, u8, cp, u16a)                                    \
-    { NULL, (u8), (cp), (u16a), (uint8_t)(sizeof(u8) - 1u),              \
-      (uint8_t)(sizeof(cp) - 1u),                                        \
-      (uint8_t)(sizeof(u16a) / sizeof((u16a)[0])), (g) }
+#define RG_KW_KO(g, fl, u8s, cps, u16s)                                    \
+    { NULL, (const uint8_t *)(u8s), (const uint8_t *)(cps),                \
+      (const uint8_t *)(u16s), (uint8_t)(sizeof(u8s) - 1u),                \
+      (uint8_t)(sizeof(cps) - 1u), (uint8_t)(sizeof(u16s) - 1u), (g), (fl) }
 
-/* Korean keyword bytes: UTF-8, CP949, and UTF-16LE code units. */
-static const uint8_t rg_u8_bokgu[] = "\xEB\xB3\xB5\xEA\xB5\xAC";
-static const uint8_t rg_cp_bokgu[] = "\xBA\xB9\xB1\xB8";
-static const uint16_t rg_u16_bokgu[] = { 0xBCF5, 0xAD6C };
-
-static const uint8_t rg_u8_haedok[] = "\xED\x95\xB4\xEB\x8F\x85";
-static const uint8_t rg_cp_haedok[] = "\xC7\xD8\xB5\xB6";
-static const uint16_t rg_u16_haedok[] = { 0xD574, 0xB3C5 };
-
-static const uint8_t rg_u8_pail[] = "\xED\x8C\x8C\xEC\x9D\xBC";
-static const uint8_t rg_cp_pail[] = "\xC6\xC4\xC0\xCF";
-static const uint16_t rg_u16_pail[] = { 0xD30C, 0xC77C };
-
-static const uint8_t rg_u8_bangbeop[] = "\xEB\xB0\xA9\xEB\xB2\x95";
-static const uint8_t rg_cp_bangbeop[] = "\xB9\xE6\xB9\xFD";
-static const uint16_t rg_u16_bangbeop[] = { 0xBC29, 0xBC95 };
-
-static const uint8_t rg_u8_deiteo[] = "\xEB\x8D\xB0\xEC\x9D\xB4\xED\x84\xB0";
-static const uint8_t rg_cp_deiteo[] = "\xB5\xA5\xC0\xCC\xC5\xCD";
-static const uint16_t rg_u16_deiteo[] = { 0xB370, 0xC774, 0xD130 };
-
-static const uint8_t rg_u8_amho_full[] =
-    "\xEC\x95\x94\xED\x98\xB8\xED\x99\x94\xEB\x90\x98\xEC\x97\x88"
-    "\xEC\x8A\xB5\xEB\x8B\x88\xEB\x8B\xA4";
-static const uint8_t rg_cp_amho_full[] =
-    "\xBE\xCF\xC8\xA3\xC8\xAD\xB5\xC7\xBE\xFA\xBD\xC0\xB4\xCF\xB4\xD9";
-static const uint16_t rg_u16_amho_full[] = {
-    0xC554, 0xD638, 0xD654, 0xB418, 0xC5C8, 0xC2B5, 0xB2C8, 0xB2E4
-};
-
-static const uint8_t rg_u8_amho_doeot[] =
-    "\xEC\x95\x94\xED\x98\xB8\xED\x99\x94\xEB\x90\x98\xEC\x97\x88";
-static const uint8_t rg_cp_amho_doeot[] =
-    "\xBE\xCF\xC8\xA3\xC8\xAD\xB5\xC7\xBE\xFA";
-static const uint16_t rg_u16_amho_doeot[] = {
-    0xC554, 0xD638, 0xD654, 0xB418, 0xC5C8
-};
-
-static const uint8_t rg_u8_amho_doeeo[] =
-    "\xEC\x95\x94\xED\x98\xB8\xED\x99\x94\xEB\x90\x98\xEC\x96\xB4";
-static const uint8_t rg_cp_amho_doeeo[] =
-    "\xBE\xCF\xC8\xA3\xC8\xAD\xB5\xC7\xBE\xEE";
-static const uint16_t rg_u16_amho_doeeo[] = {
-    0xC554, 0xD638, 0xD654, 0xB418, 0xC5B4
-};
-
-static const uint8_t rg_u8_amho_doem[] =
-    "\xEC\x95\x94\xED\x98\xB8\xED\x99\x94\xEB\x90\xA8";
-static const uint8_t rg_cp_amho_doem[] =
-    "\xBE\xCF\xC8\xA3\xC8\xAD\xB5\xCA";
-static const uint16_t rg_u16_amho_doem[] = {
-    0xC554, 0xD638, 0xD654, 0xB428
-};
-
-static const uint8_t rg_u8_amho_haet[] =
-    "\xEC\x95\x94\xED\x98\xB8\xED\x99\x94\xED\x96\x88";
-static const uint8_t rg_cp_amho_haet[] =
-    "\xBE\xCF\xC8\xA3\xC8\xAD\xC7\xDF";
-static const uint16_t rg_u16_amho_haet[] = {
-    0xC554, 0xD638, 0xD654, 0xD588
-};
-
-static const uint8_t rg_u8_amho_hayeot[] =
-    "\xEC\x95\x94\xED\x98\xB8\xED\x99\x94\xED\x95\x98\xEC\x98\x80";
-static const uint8_t rg_cp_amho_hayeot[] =
-    "\xBE\xCF\xC8\xA3\xC8\xAD\xC7\xCF\xBF\xB4";
-static const uint16_t rg_u16_amho_hayeot[] = {
-    0xC554, 0xD638, 0xD654, 0xD558, 0xC600
-};
-
-static const uint8_t rg_u8_pail_i_amho[] =
-    "\xED\x8C\x8C\xEC\x9D\xBC\xEC\x9D\xB4\x20\xEC\x95\x94\xED\x98\xB8"
-    "\xED\x99\x94";
-static const uint8_t rg_cp_pail_i_amho[] =
-    "\xC6\xC4\xC0\xCF\xC0\xCC\x20\xBE\xCF\xC8\xA3\xC8\xAD";
-static const uint16_t rg_u16_pail_i_amho[] = {
-    0xD30C, 0xC77C, 0xC774, 0x0020, 0xC554, 0xD638, 0xD654
-};
-
-static const uint8_t rg_u8_pail_eul_amho[] =
-    "\xED\x8C\x8C\xEC\x9D\xBC\xEC\x9D\x84\x20\xEC\x95\x94\xED\x98\xB8"
-    "\xED\x99\x94";
-static const uint8_t rg_cp_pail_eul_amho[] =
-    "\xC6\xC4\xC0\xCF\xC0\xBB\x20\xBE\xCF\xC8\xA3\xC8\xAD";
-static const uint16_t rg_u16_pail_eul_amho[] = {
-    0xD30C, 0xC77C, 0xC744, 0x0020, 0xC554, 0xD638, 0xD654
-};
-
-static const uint8_t rg_u8_pail_eun_amho[] =
-    "\xED\x8C\x8C\xEC\x9D\xBC\xEC\x9D\x80\x20\xEC\x95\x94\xED\x98\xB8"
-    "\xED\x99\x94";
-static const uint8_t rg_cp_pail_eun_amho[] =
-    "\xC6\xC4\xC0\xCF\xC0\xBA\x20\xBE\xCF\xC8\xA3\xC8\xAD";
-static const uint16_t rg_u16_pail_eun_amho[] = {
-    0xD30C, 0xC77C, 0xC740, 0x0020, 0xC554, 0xD638, 0xD654
-};
-
-static const uint8_t rg_u8_jamgyeot[] =
-    "\xEC\x9E\xA0\xEA\xB2\xBC\xEC\x8A\xB5\xEB\x8B\x88\xEB\x8B\xA4";
-static const uint8_t rg_cp_jamgyeot[] =
-    "\xC0\xE1\xB0\xE5\xBD\xC0\xB4\xCF\xB4\xD9";
-static const uint16_t rg_u16_jamgyeot[] = {
-    0xC7A0, 0xACBC, 0xC2B5, 0xB2C8, 0xB2E4
-};
-
-static const uint8_t rg_u8_jamgyeo_it[] =
-    "\xEC\x9E\xA0\xEA\xB2\xA8\x20\xEC\x9E\x88\xEC\x8A\xB5\xEB\x8B\x88"
-    "\xEB\x8B\xA4";
-static const uint8_t rg_cp_jamgyeo_it[] =
-    "\xC0\xE1\xB0\xDC\x20\xC0\xD6\xBD\xC0\xB4\xCF\xB4\xD9";
-static const uint16_t rg_u16_jamgyeo_it[] = {
-    0xC7A0, 0xACA8, 0x0020, 0xC788, 0xC2B5, 0xB2C8, 0xB2E4
-};
-
-static const uint8_t rg_u8_jamgeum_doeot[] =
-    "\xEC\x9E\xA0\xEA\xB8\x88\xEB\x90\x98\xEC\x97\x88\xEC\x8A\xB5"
-    "\xEB\x8B\x88\xEB\x8B\xA4";
-static const uint8_t rg_cp_jamgeum_doeot[] =
-    "\xC0\xE1\xB1\xDD\xB5\xC7\xBE\xFA\xBD\xC0\xB4\xCF\xB4\xD9";
-static const uint16_t rg_u16_jamgeum_doeot[] = {
-    0xC7A0, 0xAE08, 0xB418, 0xC5C8, 0xC2B5, 0xB2C8, 0xB2E4
-};
-
-static const uint8_t rg_u8_pail_i_jamgeum[] =
-    "\xED\x8C\x8C\xEC\x9D\xBC\xEC\x9D\xB4\x20\xEC\x9E\xA0\xEA\xB8\x88";
-static const uint8_t rg_cp_pail_i_jamgeum[] =
-    "\xC6\xC4\xC0\xCF\xC0\xCC\x20\xC0\xE1\xB1\xDD";
-static const uint16_t rg_u16_pail_i_jamgeum[] = {
-    0xD30C, 0xC77C, 0xC774, 0x0020, 0xC7A0, 0xAE08
-};
-
-static const uint8_t rg_u8_bitcoin_kr[] =
-    "\xEB\xB9\x84\xED\x8A\xB8\xEC\xBD\x94\xEC\x9D\xB8";
-static const uint8_t rg_cp_bitcoin_kr[] =
-    "\xBA\xF1\xC6\xAE\xC4\xDA\xC0\xCE";
-static const uint16_t rg_u16_bitcoin_kr[] = {
-    0xBE44, 0xD2B8, 0xCF54, 0xC778
-};
-
-static const uint8_t rg_u8_jigap[] = "\xEC\xA7\x80\xEA\xB0\x91";
-static const uint8_t rg_cp_jigap[] = "\xC1\xF6\xB0\xA9";
-static const uint16_t rg_u16_jigap[] = { 0xC9C0, 0xAC11 };
-
-static const uint8_t rg_u8_songgeum[] = "\xEC\x86\xA1\xEA\xB8\x88";
-static const uint8_t rg_cp_songgeum[] = "\xBC\xDB\xB1\xDD";
-static const uint16_t rg_u16_songgeum[] = { 0xC1A1, 0xAE08 };
-
-static const uint8_t rg_u8_toreureu[] = "\xED\x86\xA0\xEB\xA5\xB4";
-static const uint8_t rg_cp_toreureu[] = "\xC5\xE4\xB8\xA3";
-static const uint16_t rg_u16_toreureu[] = { 0xD1A0, 0xB974 };
-
-static const uint8_t rg_u8_sakje_doemnida[] =
-    "\xEC\x82\xAD\xEC\xA0\x9C\xEB\x90\xA9\xEB\x8B\x88\xEB\x8B\xA4";
-static const uint8_t rg_cp_sakje_doemnida[] =
-    "\xBB\xE8\xC1\xA6\xB5\xCB\xB4\xCF\xB4\xD9";
-static const uint16_t rg_u16_sakje_doemnida[] = {
-    0xC0AD, 0xC81C, 0xB429, 0xB2C8, 0xB2E4
-};
-
-static const uint8_t rg_u8_sakje_doel[] =
-    "\xEC\x82\xAD\xEC\xA0\x9C\xEB\x90\xA0\x20\xEA\xB2\x83\xEC\x9E\x85"
-    "\xEB\x8B\x88\xEB\x8B\xA4";
-static const uint8_t rg_cp_sakje_doel[] =
-    "\xBB\xE8\xC1\xA6\xB5\xC9\x20\xB0\xCD\xC0\xD4\xB4\xCF\xB4\xD9";
-static const uint16_t rg_u16_sakje_doel[] = {
-    0xC0AD, 0xC81C, 0xB420, 0x0020, 0xAC83, 0xC785, 0xB2C8, 0xB2E4
-};
-
-static const uint8_t rg_u8_sigan_inae[] =
-    "\xEC\x8B\x9C\xEA\xB0\x84\x20\xEC\x9D\xB4\xEB\x82\xB4";
-static const uint8_t rg_cp_sigan_inae[] =
-    "\xBD\xC3\xB0\xA3\x20\xC0\xCC\xB3\xBB";
-static const uint16_t rg_u16_sigan_inae[] = {
-    0xC2DC, 0xAC04, 0x0020, 0xC774, 0xB0B4
-};
-
-static const uint8_t rg_u8_gonggae_doemnida[] =
-    "\xEA\xB3\xB5\xEA\xB0\x9C\xEB\x90\xA9\xEB\x8B\x88\xEB\x8B\xA4";
-static const uint8_t rg_cp_gonggae_doemnida[] =
-    "\xB0\xF8\xB0\xB3\xB5\xCB\xB4\xCF\xB4\xD9";
-static const uint16_t rg_u16_gonggae_doemnida[] = {
-    0xACF5, 0xAC1C, 0xB429, 0xB2C8, 0xB2E4
-};
-
-static const uint8_t rg_u8_yuchul_doemnida[] =
-    "\xEC\x9C\xA0\xEC\xB6\x9C\xEB\x90\xA9\xEB\x8B\x88\xEB\x8B\xA4";
-static const uint8_t rg_cp_yuchul_doemnida[] =
-    "\xC0\xAF\xC3\xE2\xB5\xCB\xB4\xCF\xB4\xD9";
-static const uint16_t rg_u16_yuchul_doemnida[] = {
-    0xC720, 0xCD9C, 0xB429, 0xB2C8, 0xB2E4
-};
+typedef struct {
+    unsigned int groups;
+    unsigned int strong;
+    size_t last_victim;
+    size_t last_crypt_strong;
+    int victim_seen;
+    int crypt_strong_seen;
+    int training;
+    int protective;
+    int benign;
+} rg_evidence_t;
 
 /* File-name tokens for evidence group (a). */
 static const rg_keyword_t rg_name_tokens[] = {
-    RG_ASCII_KW(0u, "readme"),
-    RG_ASCII_KW(0u, "read_me"),
-    RG_ASCII_KW(0u, "read-me"),
-    RG_ASCII_KW(0u, "how_to"),
-    RG_ASCII_KW(0u, "how-to"),
-    RG_ASCII_KW(0u, "howto"),
-    RG_ASCII_KW(0u, "how to"),
-    RG_ASCII_KW(0u, "recover"),
-    RG_ASCII_KW(0u, "restore"),
-    RG_ASCII_KW(0u, "decrypt"),
-    RG_KOREAN_KW(0u, rg_u8_bokgu, rg_cp_bokgu, rg_u16_bokgu),
-    RG_KOREAN_KW(0u, rg_u8_haedok, rg_cp_haedok, rg_u16_haedok)
+    RG_KW_ASCII(0u, 0u, "readme"),
+    RG_KW_ASCII(0u, 0u, "read_me"),
+    RG_KW_ASCII(0u, 0u, "read-me"),
+    RG_KW_ASCII(0u, 0u, "how_to"),
+    RG_KW_ASCII(0u, 0u, "how-to"),
+    RG_KW_ASCII(0u, 0u, "howto"),
+    RG_KW_ASCII(0u, 0u, "how to"),
+    RG_KW_ASCII(0u, 0u, "recover"),
+    RG_KW_ASCII(0u, 0u, "restore"),
+    RG_KW_ASCII(0u, 0u, "decrypt"),
+    RG_KW_KO(0u, 0u, "\xEB\xB3\xB5\xEA\xB5\xAC", "\xBA\xB9\xB1\xB8", "\xF5\xBC\x6C\xAD"),
+    RG_KW_KO(0u, 0u, "\xED\x95\xB4\xEB\x8F\x85", "\xC7\xD8\xB5\xB6", "\x74\xD5\xC5\xB3"),
 };
 
 static const rg_keyword_t rg_target_tokens[] = {
-    RG_ASCII_KW(0u, "files"),
-    RG_ASCII_KW(0u, "file"),
-    RG_ASCII_KW(0u, "data"),
-    RG_ASCII_KW(0u, "instructions"),
-    RG_ASCII_KW(0u, "instruction"),
-    RG_KOREAN_KW(0u, rg_u8_pail, rg_cp_pail, rg_u16_pail),
-    RG_KOREAN_KW(0u, rg_u8_bangbeop, rg_cp_bangbeop, rg_u16_bangbeop),
-    RG_KOREAN_KW(0u, rg_u8_deiteo, rg_cp_deiteo, rg_u16_deiteo)
+    RG_KW_ASCII(0u, 0u, "files"),
+    RG_KW_ASCII(0u, 0u, "file"),
+    RG_KW_ASCII(0u, 0u, "data"),
+    RG_KW_ASCII(0u, 0u, "instructions"),
+    RG_KW_ASCII(0u, 0u, "instruction"),
+    RG_KW_KO(0u, 0u, "\xED\x8C\x8C\xEC\x9D\xBC", "\xC6\xC4\xC0\xCF", "\x0C\xD3\x7C\xC7"),
+    RG_KW_KO(0u, 0u, "\xEB\xB0\xA9\xEB\xB2\x95", "\xB9\xE6\xB9\xFD", "\x29\xBC\x95\xBC"),
+    RG_KW_KO(0u, 0u, "\xEB\x8D\xB0\xEC\x9D\xB4\xED\x84\xB0", "\xB5\xA5\xC0\xCC\xC5\xCD", "\x70\xB3\x74\xC7\x30\xD1"),
 };
 
 /* Content keywords for evidence groups (b) through (e). */
 static const rg_keyword_t rg_content_keywords[] = {
-    /* (b) statement that files were encrypted or locked */
-    RG_ASCII_KW(RG_GROUP_B, "your files"),
-    RG_ASCII_KW(RG_GROUP_B, "your data"),
-    RG_ASCII_KW(RG_GROUP_B, "your documents"),
-    RG_ASCII_KW(RG_GROUP_B, "your photos"),
-    RG_ASCII_KW(RG_GROUP_B, "your computer"),
-    RG_ASCII_KW(RG_GROUP_B, "your system"),
-    RG_ASCII_KW(RG_GROUP_B, "all your files"),
-    RG_ASCII_KW(RG_GROUP_B, "all files"),
-    RG_ASCII_KW(RG_GROUP_B, "all data"),
-    RG_ASCII_KW(RG_GROUP_B, "files are encrypted"),
-    RG_ASCII_KW(RG_GROUP_B, "files were encrypted"),
-    RG_ASCII_KW(RG_GROUP_B, "files have been encrypted"),
-    RG_ASCII_KW(RG_GROUP_B, "files had been encrypted"),
-    RG_ASCII_KW(RG_GROUP_B, "files are locked"),
-    RG_ASCII_KW(RG_GROUP_B, "files were locked"),
-    RG_ASCII_KW(RG_GROUP_B, "files have been locked"),
-    RG_ASCII_KW(RG_GROUP_B, "file is encrypted"),
-    RG_ASCII_KW(RG_GROUP_B, "file was encrypted"),
-    RG_ASCII_KW(RG_GROUP_B, "file has been encrypted"),
-    RG_ASCII_KW(RG_GROUP_B, "data is encrypted"),
-    RG_ASCII_KW(RG_GROUP_B, "data was encrypted"),
-    RG_ASCII_KW(RG_GROUP_B, "data has been encrypted"),
-    RG_ASCII_KW(RG_GROUP_B, "data have been encrypted"),
-    RG_ASCII_KW(RG_GROUP_B, "documents are encrypted"),
-    RG_ASCII_KW(RG_GROUP_B, "documents were encrypted"),
-    RG_ASCII_KW(RG_GROUP_B, "documents have been encrypted"),
-    RG_ASCII_KW(RG_GROUP_B, "is encrypted"),
-    RG_ASCII_KW(RG_GROUP_B, "are encrypted"),
-    RG_ASCII_KW(RG_GROUP_B, "was encrypted"),
-    RG_ASCII_KW(RG_GROUP_B, "were encrypted"),
-    RG_ASCII_KW(RG_GROUP_B, "has been encrypted"),
-    RG_ASCII_KW(RG_GROUP_B, "have been encrypted"),
-    RG_ASCII_KW(RG_GROUP_B, "had been encrypted"),
-    RG_ASCII_KW(RG_GROUP_B, "is locked"),
-    RG_ASCII_KW(RG_GROUP_B, "are locked"),
-    RG_ASCII_KW(RG_GROUP_B, "was locked"),
-    RG_ASCII_KW(RG_GROUP_B, "were locked"),
-    RG_ASCII_KW(RG_GROUP_B, "has been locked"),
-    RG_ASCII_KW(RG_GROUP_B, "have been locked"),
-    RG_ASCII_KW(RG_GROUP_B, "computer is locked"),
-    RG_ASCII_KW(RG_GROUP_B, "computer has been locked"),
-    RG_ASCII_KW(RG_GROUP_B, "system is locked"),
-    RG_ASCII_KW(RG_GROUP_B, "system has been locked"),
-    RG_ASCII_KW(RG_GROUP_B, "everything is encrypted"),
-    RG_ASCII_KW(RG_GROUP_B, "everything was encrypted"),
-    RG_ASCII_KW(RG_GROUP_B, "everything has been encrypted"),
-    RG_ASCII_KW(RG_GROUP_B, "encrypted"),
-    RG_ASCII_KW(RG_GROUP_B, "locked"),
-    RG_KOREAN_KW(RG_GROUP_B, rg_u8_amho_full, rg_cp_amho_full,
-                 rg_u16_amho_full),
-    RG_KOREAN_KW(RG_GROUP_B, rg_u8_amho_doeot, rg_cp_amho_doeot,
-                 rg_u16_amho_doeot),
-    RG_KOREAN_KW(RG_GROUP_B, rg_u8_amho_doeeo, rg_cp_amho_doeeo,
-                 rg_u16_amho_doeeo),
-    RG_KOREAN_KW(RG_GROUP_B, rg_u8_amho_doem, rg_cp_amho_doem,
-                 rg_u16_amho_doem),
-    RG_KOREAN_KW(RG_GROUP_B, rg_u8_amho_haet, rg_cp_amho_haet,
-                 rg_u16_amho_haet),
-    RG_KOREAN_KW(RG_GROUP_B, rg_u8_amho_hayeot, rg_cp_amho_hayeot,
-                 rg_u16_amho_hayeot),
-    RG_KOREAN_KW(RG_GROUP_B, rg_u8_pail_i_amho, rg_cp_pail_i_amho,
-                 rg_u16_pail_i_amho),
-    RG_KOREAN_KW(RG_GROUP_B, rg_u8_pail_eul_amho, rg_cp_pail_eul_amho,
-                 rg_u16_pail_eul_amho),
-    RG_KOREAN_KW(RG_GROUP_B, rg_u8_pail_eun_amho, rg_cp_pail_eun_amho,
-                 rg_u16_pail_eun_amho),
-    RG_KOREAN_KW(RG_GROUP_B, rg_u8_jamgyeot, rg_cp_jamgyeot,
-                 rg_u16_jamgyeot),
-    RG_KOREAN_KW(RG_GROUP_B, rg_u8_jamgyeo_it, rg_cp_jamgyeo_it,
-                 rg_u16_jamgyeo_it),
-    RG_KOREAN_KW(RG_GROUP_B, rg_u8_jamgeum_doeot, rg_cp_jamgeum_doeot,
-                 rg_u16_jamgeum_doeot),
-    RG_KOREAN_KW(RG_GROUP_B, rg_u8_pail_i_jamgeum, rg_cp_pail_i_jamgeum,
-                 rg_u16_pail_i_jamgeum),
+    /* (b) victim references; proximity to a completed encryption word */
+    RG_KW_ASCII(0u, RG_KW_VICTIM, "your files"),
+    RG_KW_ASCII(0u, RG_KW_VICTIM, "your file"),
+    RG_KW_ASCII(0u, RG_KW_VICTIM, "your documents"),
+    RG_KW_ASCII(0u, RG_KW_VICTIM, "your document"),
+    RG_KW_ASCII(0u, RG_KW_VICTIM, "your photos"),
+    RG_KW_ASCII(0u, RG_KW_VICTIM, "your photo"),
+    RG_KW_ASCII(0u, RG_KW_VICTIM, "your pictures"),
+    RG_KW_ASCII(0u, RG_KW_VICTIM, "your picture"),
+    RG_KW_ASCII(0u, RG_KW_VICTIM, "your databases"),
+    RG_KW_ASCII(0u, RG_KW_VICTIM, "your database"),
+    RG_KW_ASCII(0u, RG_KW_VICTIM, "your computer"),
+    RG_KW_ASCII(0u, RG_KW_VICTIM, "your system"),
+    RG_KW_ASCII(0u, RG_KW_VICTIM, "your backups"),
+    RG_KW_ASCII(0u, RG_KW_VICTIM, "your backup"),
+    RG_KW_ASCII(0u, RG_KW_VICTIM, "your important files"),
+    RG_KW_ASCII(0u, RG_KW_VICTIM, "your valuable files"),
+    RG_KW_ASCII(0u, RG_KW_VICTIM, "your personal files"),
+    RG_KW_ASCII(0u, RG_KW_VICTIM, "your private files"),
+    RG_KW_ASCII(0u, RG_KW_VICTIM, "all files"),
+    RG_KW_ASCII(0u, RG_KW_VICTIM, "all file"),
+    RG_KW_ASCII(0u, RG_KW_VICTIM, "all documents"),
+    RG_KW_ASCII(0u, RG_KW_VICTIM, "all document"),
+    RG_KW_ASCII(0u, RG_KW_VICTIM, "all databases"),
+    RG_KW_ASCII(0u, RG_KW_VICTIM, "all database"),
+    RG_KW_ASCII(0u, RG_KW_VICTIM, "all your"),
+    RG_KW_ASCII(0u, RG_KW_VICTIM, "everything"),
+    RG_KW_ASCII(0u, RG_KW_VICTIM, "every file"),
+    RG_KW_ASCII(0u, RG_KW_VICTIM, "every document"),
+    RG_KW_ASCII(0u, RG_KW_VICTIM, "every computer"),
+    RG_KW_ASCII(0u, RG_KW_VICTIM, "every system"),
+    /* Korean victim references */
+    RG_KW_KO(0u, RG_KW_VICTIM, "\xED\x8C\x8C\xEC\x9D\xBC", "\xC6\xC4\xC0\xCF", "\x0C\xD3\x7C\xC7"),
+    RG_KW_KO(0u, RG_KW_VICTIM, "\xEB\x8D\xB0\xEC\x9D\xB4\xED\x84\xB0", "\xB5\xA5\xC0\xCC\xC5\xCD", "\x70\xB3\x74\xC7\x30\xD1"),
+    RG_KW_KO(0u, RG_KW_VICTIM, "\xEC\x9E\x90\xEB\xA3\x8C", "\xC0\xDA\xB7\xE1", "\x90\xC7\xCC\xB8"),
+    RG_KW_KO(0u, RG_KW_VICTIM, "\xEB\xAC\xB8\xEC\x84\x9C", "\xB9\xAE\xBC\xAD", "\x38\xBB\x1C\xC1"),
+    RG_KW_KO(0u, RG_KW_VICTIM, "\xEC\x82\xAC\xEC\xA7\x84", "\xBB\xE7\xC1\xF8", "\xAC\xC0\xC4\xC9"),
+    RG_KW_KO(0u, RG_KW_VICTIM, "\xEC\xBB\xB4\xED\x93\xA8\xED\x84\xB0", "\xC4\xC4\xC7\xBB\xC5\xCD", "\xF4\xCE\xE8\xD4\x30\xD1"),
+    RG_KW_KO(0u, RG_KW_VICTIM, "\xEC\x8B\x9C\xEC\x8A\xA4\xED\x85\x9C", "\xBD\xC3\xBD\xBA\xC5\xDB", "\xDC\xC2\xA4\xC2\x5C\xD1"),
+    RG_KW_KO(0u, RG_KW_VICTIM, "\xEA\xB0\x9C\xEC\x9D\xB8\xEC\xA0\x95\xEB\xB3\xB4", "\xB0\xB3\xC0\xCE\xC1\xA4\xBA\xB8", "\x1C\xAC\x78\xC7\x15\xC8\xF4\xBC"),
+    RG_KW_KO(0u, RG_KW_VICTIM, "\xEA\xB7\x80\xED\x95\x98", "\xB1\xCD\xC7\xCF", "\xC0\xAD\x58\xD5"),
+    RG_KW_KO(0u, RG_KW_VICTIM, "\xEB\x8B\xB9\xEC\x8B\xA0", "\xB4\xE7\xBD\xC5", "\xF9\xB2\xE0\xC2"),
+    RG_KW_KO(0u, RG_KW_VICTIM, "\xEB\xAA\xA8\xEB\x93\xA0", "\xB8\xF0\xB5\xE7", "\xA8\xBA\xE0\xB4"),
+    RG_KW_KO(0u, RG_KW_VICTIM, "\xEC\x86\x8C\xEC\xA4\x91\xED\x95\x9C", "\xBC\xD2\xC1\xDF\xC7\xD1", "\x8C\xC1\x11\xC9\x5C\xD5"),
+    RG_KW_KO(0u, RG_KW_VICTIM, "\xEC\xA4\x91\xEC\x9A\x94\xED\x95\x9C", "\xC1\xDF\xBF\xE4\xC7\xD1", "\x11\xC9\x94\xC6\x5C\xD5"),
+    RG_KW_KO(0u, RG_KW_VICTIM, "\xEC\x84\x9C\xEB\xB2\x84", "\xBC\xAD\xB9\xF6", "\x1C\xC1\x84\xBC"),
+    RG_KW_KO(0u, RG_KW_VICTIM, "\xEB\xB0\xB1\xEC\x97\x85", "\xB9\xE9\xBE\xF7", "\x31\xBC\xC5\xC5"),
+    RG_KW_KO(0u, RG_KW_VICTIM, "\xEB\x8D\xB0\xEC\x9D\xB4\xED\x84\xB0\xEB\xB2\xA0\xEC\x9D\xB4\xEC\x8A\xA4", "\xB5\xA5\xC0\xCC\xC5\xCD\xBA\xA3\xC0\xCC\xBD\xBA", "\x70\xB3\x74\xC7\x30\xD1\xA0\xBC\x74\xC7\xA4\xC2"),
+    RG_KW_KO(0u, RG_KW_VICTIM, "\xEC\xA0\x95\xEB\xB3\xB4", "\xC1\xA4\xBA\xB8", "\x15\xC8\xF4\xBC"),
+    RG_KW_KO(0u, RG_KW_VICTIM, "\xEA\xB3\x84\xEC\xA0\x95", "\xB0\xE8\xC1\xA4", "\xC4\xAC\x15\xC8"),
+    RG_KW_KO(0u, RG_KW_VICTIM, "\xED\x95\x98\xEB\x93\x9C\xEB\x94\x94\xEC\x8A\xA4\xED\x81\xAC", "\xC7\xCF\xB5\xE5\xB5\xF0\xBD\xBA\xC5\xA9", "\x58\xD5\xDC\xB4\x14\xB5\xA4\xC2\x6C\xD0"),
+    RG_KW_KO(0u, RG_KW_VICTIM, "\xEB\x94\x94\xEC\x8A\xA4\xED\x81\xAC", "\xB5\xF0\xBD\xBA\xC5\xA9", "\x14\xB5\xA4\xC2\x6C\xD0"),
+
+    /* (b) encryption/lock words; completed forms are strong evidence */
+    RG_KW_ASCII(0u, RG_KW_CRYPT, "encrypt"),
+    RG_KW_ASCII(0u, RG_KW_CRYPT, "encrypts"),
+    RG_KW_ASCII(0u, RG_KW_CRYPT, "encryption"),
+    RG_KW_ASCII(0u, RG_KW_CRYPT, "lock"),
+    RG_KW_ASCII(0u, RG_KW_CRYPT, "locks"),
+    RG_KW_ASCII(0u, RG_KW_CRYPT, "unlock"),
+    RG_KW_ASCII(0u, RG_KW_CRYPT, "unlocking"),
+    RG_KW_ASCII(0u, RG_KW_CRYPT, "decrypt"),
+    RG_KW_ASCII(0u, RG_KW_CRYPT, "decryption"),
+    RG_KW_ASCII(0u, RG_KW_CRYPT, "decrypting"),
+    RG_KW_ASCII(0u, RG_KW_CRYPT | RG_KW_STRONG, "encrypted"),
+    RG_KW_ASCII(0u, RG_KW_CRYPT | RG_KW_STRONG, "locked"),
+    RG_KW_ASCII(0u, RG_KW_CRYPT | RG_KW_STRONG, "encrypting"),
+    RG_KW_ASCII(0u, RG_KW_CRYPT | RG_KW_STRONG, "locking"),
+    /* Korean encryption/lock words (general) */
+    RG_KW_KO(0u, RG_KW_CRYPT, "\xEC\x95\x94\xED\x98\xB8\xED\x99\x94\xED\x95\x98", "\xBE\xCF\xC8\xA3\xC8\xAD\xC7\xCF", "\x54\xC5\x38\xD6\x54\xD6\x58\xD5"),
+    RG_KW_KO(0u, RG_KW_CRYPT, "\xEC\x95\x94\xED\x98\xB8\xED\x99\x94\xEB\x90\x98", "\xBE\xCF\xC8\xA3\xC8\xAD\xB5\xC7", "\x54\xC5\x38\xD6\x54\xD6\x18\xB4"),
+    RG_KW_KO(0u, RG_KW_CRYPT, "\xEC\x95\x94\xED\x98\xB8\xED\x99\x94\xEB\x90\xA9", "\xBE\xCF\xC8\xA3\xC8\xAD\xB5\xCB", "\x54\xC5\x38\xD6\x54\xD6\x29\xB4"),
+    RG_KW_KO(0u, RG_KW_CRYPT, "\xEC\x95\x94\xED\x98\xB8\xED\x99\x94\xED\x95\xA9", "\xBE\xCF\xC8\xA3\xC8\xAD\xC7\xD5", "\x54\xC5\x38\xD6\x54\xD6\x69\xD5"),
+    RG_KW_KO(0u, RG_KW_CRYPT, "\xEC\x95\x94\xED\x98\xB8\xED\x99\x94\xEB\xA5\xBC", "\xBE\xCF\xC8\xA3\xC8\xAD\xB8\xA6", "\x54\xC5\x38\xD6\x54\xD6\x7C\xB9"),
+    RG_KW_KO(0u, RG_KW_CRYPT, "\xEC\x95\x94\xED\x98\xB8\xED\x99\x94\xEB\x8A\x94", "\xBE\xCF\xC8\xA3\xC8\xAD\xB4\xC2", "\x54\xC5\x38\xD6\x54\xD6\x94\xB2"),
+    RG_KW_KO(0u, RG_KW_CRYPT, "\xEC\x95\x94\xED\x98\xB8\xED\x99\x94\xEA\xB0\x80", "\xBE\xCF\xC8\xA3\xC8\xAD\xB0\xA1", "\x54\xC5\x38\xD6\x54\xD6\x00\xAC"),
+    RG_KW_KO(0u, RG_KW_CRYPT, "\xEC\x95\x94\xED\x98\xB8\xED\x99\x94\xEB\xA1\x9C", "\xBE\xCF\xC8\xA3\xC8\xAD\xB7\xCE", "\x54\xC5\x38\xD6\x54\xD6\x5C\xB8"),
+    RG_KW_KO(0u, RG_KW_CRYPT, "\xEC\x95\x94\xED\x98\xB8\xED\x99\x94\x20\xEC\x8B\x9C", "\xBE\xCF\xC8\xA3\xC8\xAD\x20\xBD\xC3", "\x54\xC5\x38\xD6\x54\xD6\x20\x00\xDC\xC2"),
+    RG_KW_KO(0u, RG_KW_CRYPT, "\xEC\x95\x94\xED\x98\xB8\xED\x99\x94\x20\xED\x9B\x84", "\xBE\xCF\xC8\xA3\xC8\xAD\x20\xC8\xC4", "\x54\xC5\x38\xD6\x54\xD6\x20\x00\xC4\xD6"),
+    RG_KW_KO(0u, RG_KW_CRYPT, "\xEC\x95\x94\xED\x98\xB8\xED\x99\x94\x20\xEC\xA4\x91", "\xBE\xCF\xC8\xA3\xC8\xAD\x20\xC1\xDF", "\x54\xC5\x38\xD6\x54\xD6\x20\x00\x11\xC9"),
+    RG_KW_KO(0u, RG_KW_CRYPT, "\xEC\x95\x94\xED\x98\xB8\xED\x99\x94\x20\xEC\x83\x81", "\xBE\xCF\xC8\xA3\xC8\xAD\x20\xBB\xF3", "\x54\xC5\x38\xD6\x54\xD6\x20\x00\xC1\xC0"),
+    RG_KW_KO(0u, RG_KW_CRYPT, "\xEC\x95\x94\xED\x98\xB8\xED\x99\x94\x20\xEB\x90\x98", "\xBE\xCF\xC8\xA3\xC8\xAD\x20\xB5\xC7", "\x54\xC5\x38\xD6\x54\xD6\x20\x00\x18\xB4"),
+    RG_KW_KO(0u, RG_KW_CRYPT, "\xEC\x95\x94\xED\x98\xB8\xED\x99\x94\x20\xED\x95\x98", "\xBE\xCF\xC8\xA3\xC8\xAD\x20\xC7\xCF", "\x54\xC5\x38\xD6\x54\xD6\x20\x00\x58\xD5"),
+    RG_KW_KO(0u, RG_KW_CRYPT, "\xEC\x95\x94\xED\x98\xB8\xED\x99\x94\x20\xED\x95\xA9", "\xBE\xCF\xC8\xA3\xC8\xAD\x20\xC7\xD5", "\x54\xC5\x38\xD6\x54\xD6\x20\x00\x69\xD5"),
+    RG_KW_KO(0u, RG_KW_CRYPT, "\xEC\x95\x94\xED\x98\xB8\xED\x99\x94\x20\xEB\x90\xA9", "\xBE\xCF\xC8\xA3\xC8\xAD\x20\xB5\xCB", "\x54\xC5\x38\xD6\x54\xD6\x20\x00\x29\xB4"),
+    RG_KW_KO(0u, RG_KW_CRYPT, "\xEC\x95\x94\xED\x98\xB8\xED\x99\x94", "\xBE\xCF\xC8\xA3\xC8\xAD", "\x54\xC5\x38\xD6\x54\xD6"),
+    RG_KW_KO(0u, RG_KW_CRYPT, "\xEC\x9E\xA0\xEA\xB8\x88", "\xC0\xE1\xB1\xDD", "\xA0\xC7\x08\xAE"),
+    RG_KW_KO(0u, RG_KW_CRYPT, "\xEC\x9E\xA0\xEA\xB7\xB8", "\xC0\xE1\xB1\xD7", "\xA0\xC7\xF8\xAD"),
+    RG_KW_KO(0u, RG_KW_CRYPT, "\xEC\x9E\xA0\xEA\xB8\x80", "\xC0\xE1\xB1\xDB", "\xA0\xC7\x00\xAE"),
+    /* Korean encryption/lock words (completed) */
+    RG_KW_KO(0u, RG_KW_CRYPT | RG_KW_STRONG, "\xEC\x95\x94\xED\x98\xB8\xED\x99\x94\xEB\x90\x98\xEC\x97\x88", "\xBE\xCF\xC8\xA3\xC8\xAD\xB5\xC7\xBE\xFA", "\x54\xC5\x38\xD6\x54\xD6\x18\xB4\xC8\xC5"),
+    RG_KW_KO(0u, RG_KW_CRYPT | RG_KW_STRONG, "\xEC\x95\x94\xED\x98\xB8\xED\x99\x94\xEB\x90\x90", "\xBE\xCF\xC8\xA3\xC8\xAD\xB5\xC6", "\x54\xC5\x38\xD6\x54\xD6\x10\xB4"),
+    RG_KW_KO(0u, RG_KW_CRYPT | RG_KW_STRONG, "\xEC\x95\x94\xED\x98\xB8\xED\x99\x94\xEB\x90\xA8", "\xBE\xCF\xC8\xA3\xC8\xAD\xB5\xCA", "\x54\xC5\x38\xD6\x54\xD6\x28\xB4"),
+    RG_KW_KO(0u, RG_KW_CRYPT | RG_KW_STRONG, "\xEC\x95\x94\xED\x98\xB8\xED\x99\x94\xED\x96\x88", "\xBE\xCF\xC8\xA3\xC8\xAD\xC7\xDF", "\x54\xC5\x38\xD6\x54\xD6\x88\xD5"),
+    RG_KW_KO(0u, RG_KW_CRYPT | RG_KW_STRONG, "\xEC\x95\x94\xED\x98\xB8\xED\x99\x94\xED\x95\x98\xEC\x98\x80", "\xBE\xCF\xC8\xA3\xC8\xAD\xC7\xCF\xBF\xB4", "\x54\xC5\x38\xD6\x54\xD6\x58\xD5\x00\xC6"),
+    RG_KW_KO(0u, RG_KW_CRYPT | RG_KW_STRONG, "\xEC\x95\x94\xED\x98\xB8\xED\x99\x94\xEC\x8B\x9C\xEC\xBC\xB0", "\xBE\xCF\xC8\xA3\xC8\xAD\xBD\xC3\xC4\xD7", "\x54\xC5\x38\xD6\x54\xD6\xDC\xC2\x30\xCF"),
+    RG_KW_KO(0u, RG_KW_CRYPT | RG_KW_STRONG, "\xEC\x95\x94\xED\x98\xB8\xED\x99\x94\x20\xEC\x8B\x9C\xEC\xBC\xB0", "\xBE\xCF\xC8\xA3\xC8\xAD\x20\xBD\xC3\xC4\xD7", "\x54\xC5\x38\xD6\x54\xD6\x20\x00\xDC\xC2\x30\xCF"),
+    RG_KW_KO(0u, RG_KW_CRYPT | RG_KW_STRONG, "\xEC\x95\x94\xED\x98\xB8\xED\x99\x94\xED\x95\xB4\xEB\xB2\x84", "\xBE\xCF\xC8\xA3\xC8\xAD\xC7\xD8\xB9\xF6", "\x54\xC5\x38\xD6\x54\xD6\x74\xD5\x84\xBC"),
+    RG_KW_KO(0u, RG_KW_CRYPT | RG_KW_STRONG, "\xEC\x95\x94\xED\x98\xB8\xED\x99\x94\xED\x95\xB4\xEB\xB2\x84\xEB\xA0\xB8", "\xBE\xCF\xC8\xA3\xC8\xAD\xC7\xD8\xB9\xF6\xB7\xC8", "\x54\xC5\x38\xD6\x54\xD6\x74\xD5\x84\xBC\x38\xB8"),
+    RG_KW_KO(0u, RG_KW_CRYPT | RG_KW_STRONG, "\xEC\x95\x94\xED\x98\xB8\xED\x99\x94\x20\xEB\x90\x98\xEC\x97\x88", "\xBE\xCF\xC8\xA3\xC8\xAD\x20\xB5\xC7\xBE\xFA", "\x54\xC5\x38\xD6\x54\xD6\x20\x00\x18\xB4\xC8\xC5"),
+    RG_KW_KO(0u, RG_KW_CRYPT | RG_KW_STRONG, "\xEC\x95\x94\xED\x98\xB8\xED\x99\x94\x20\xEB\x90\x90\xEB\x8B\xA4", "\xBE\xCF\xC8\xA3\xC8\xAD\x20\xB5\xC6\xB4\xD9", "\x54\xC5\x38\xD6\x54\xD6\x20\x00\x10\xB4\xE4\xB2"),
+    RG_KW_KO(0u, RG_KW_CRYPT | RG_KW_STRONG, "\xEC\x95\x94\xED\x98\xB8\xED\x99\x94\x20\xED\x96\x88\xEB\x8B\xA4", "\xBE\xCF\xC8\xA3\xC8\xAD\x20\xC7\xDF\xB4\xD9", "\x54\xC5\x38\xD6\x54\xD6\x20\x00\x88\xD5\xE4\xB2"),
+    RG_KW_KO(0u, RG_KW_CRYPT | RG_KW_STRONG, "\xEC\x95\x94\xED\x98\xB8\xED\x99\x94\x20\xED\x95\x98\xEC\x98\x80\xEB\x8B\xA4", "\xBE\xCF\xC8\xA3\xC8\xAD\x20\xC7\xCF\xBF\xB4\xB4\xD9", "\x54\xC5\x38\xD6\x54\xD6\x20\x00\x58\xD5\x00\xC6\xE4\xB2"),
+    RG_KW_KO(0u, RG_KW_CRYPT | RG_KW_STRONG, "\xEC\x9E\xA0\xEA\xB8\x88\xEB\x90\x98\xEC\x97\x88", "\xC0\xE1\xB1\xDD\xB5\xC7\xBE\xFA", "\xA0\xC7\x08\xAE\x18\xB4\xC8\xC5"),
+    RG_KW_KO(0u, RG_KW_CRYPT | RG_KW_STRONG, "\xEC\x9E\xA0\xEA\xB8\x88\xEB\x90\x90", "\xC0\xE1\xB1\xDD\xB5\xC6", "\xA0\xC7\x08\xAE\x10\xB4"),
+    RG_KW_KO(0u, RG_KW_CRYPT | RG_KW_STRONG, "\xEC\x9E\xA0\xEA\xB8\x88\xEB\x90\xA8", "\xC0\xE1\xB1\xDD\xB5\xCA", "\xA0\xC7\x08\xAE\x28\xB4"),
+    RG_KW_KO(0u, RG_KW_CRYPT | RG_KW_STRONG, "\xEC\x9E\xA0\xEA\xB8\x88\xEB\x90\x98", "\xC0\xE1\xB1\xDD\xB5\xC7", "\xA0\xC7\x08\xAE\x18\xB4"),
+    RG_KW_KO(0u, RG_KW_CRYPT | RG_KW_STRONG, "\xEC\x9E\xA0\xEA\xB8\x88\x20\xEB\x90\x98\xEC\x97\x88", "\xC0\xE1\xB1\xDD\x20\xB5\xC7\xBE\xFA", "\xA0\xC7\x08\xAE\x20\x00\x18\xB4\xC8\xC5"),
+    RG_KW_KO(0u, RG_KW_CRYPT | RG_KW_STRONG, "\xEC\x9E\xA0\xEA\xB2\xA8", "\xC0\xE1\xB0\xDC", "\xA0\xC7\xA8\xAC"),
+    RG_KW_KO(0u, RG_KW_CRYPT | RG_KW_STRONG, "\xEC\x9E\xA0\xEA\xB2\xBC", "\xC0\xE1\xB0\xE5", "\xA0\xC7\xBC\xAC"),
+    RG_KW_KO(0u, RG_KW_CRYPT | RG_KW_STRONG, "\xEC\x9E\xA0\xEA\xB0\x94", "\xC0\xE1\xB0\xAC", "\xA0\xC7\x14\xAC"),
+    RG_KW_KO(0u, RG_KW_CRYPT | RG_KW_STRONG, "\xEC\x9E\xA0\xEA\xB6\x9C", "\xC0\xE1\xB1\xC9", "\xA0\xC7\x9C\xAD"),
+    RG_KW_KO(0u, RG_KW_CRYPT | RG_KW_STRONG, "\xEC\x9E\xA0\xEA\xB0\x80", "\xC0\xE1\xB0\xA1", "\xA0\xC7\x00\xAC"),
+    RG_KW_KO(0u, RG_KW_CRYPT | RG_KW_STRONG, "\xEC\x9E\xA0\xEA\xB0\x80\xEB\xB2\x84", "\xC0\xE1\xB0\xA1\xB9\xF6", "\xA0\xC7\x00\xAC\x84\xBC"),
+    RG_KW_KO(0u, RG_KW_CRYPT | RG_KW_STRONG, "\xEC\x9E\xA0\xEA\xB0\x80\x20\xEB\xB2\x84", "\xC0\xE1\xB0\xA1\x20\xB9\xF6", "\xA0\xC7\x00\xAC\x20\x00\x84\xBC"),
+
+    /* (b) direct victim statements about data/information */
+    RG_KW_ASCII(RG_GROUP_B, RG_KW_STRONG, "your data has been encrypted"),
+    RG_KW_ASCII(RG_GROUP_B, RG_KW_STRONG, "your data was encrypted"),
+    RG_KW_ASCII(RG_GROUP_B, RG_KW_STRONG, "your data have been encrypted"),
+    RG_KW_ASCII(RG_GROUP_B, RG_KW_STRONG, "your data had been encrypted"),
+    RG_KW_ASCII(RG_GROUP_B, RG_KW_STRONG, "your data are encrypted"),
+    RG_KW_ASCII(RG_GROUP_B, RG_KW_STRONG, "your data is locked"),
+    RG_KW_ASCII(RG_GROUP_B, RG_KW_STRONG, "your data are locked"),
+    RG_KW_ASCII(RG_GROUP_B, RG_KW_STRONG, "your data was locked"),
+    RG_KW_ASCII(RG_GROUP_B, RG_KW_STRONG, "your data has been locked"),
+    RG_KW_ASCII(RG_GROUP_B, RG_KW_STRONG, "your data have been locked"),
+    RG_KW_ASCII(RG_GROUP_B, RG_KW_STRONG, "your data had been locked"),
+    RG_KW_ASCII(RG_GROUP_B, RG_KW_STRONG, "your data got encrypted"),
+    RG_KW_ASCII(RG_GROUP_B, RG_KW_STRONG, "your data got locked"),
+    RG_KW_ASCII(RG_GROUP_B, RG_KW_STRONG, "your data will be encrypted"),
+    RG_KW_ASCII(RG_GROUP_B, RG_KW_STRONG, "your data will be locked"),
+    RG_KW_ASCII(RG_GROUP_B, RG_KW_STRONG,
+                "your information has been encrypted"),
+    RG_KW_ASCII(RG_GROUP_B, RG_KW_STRONG, "your information was encrypted"),
+    RG_KW_ASCII(RG_GROUP_B, RG_KW_STRONG, "your information is locked"),
+    RG_KW_ASCII(RG_GROUP_B, RG_KW_STRONG,
+                "your information has been locked"),
+    RG_KW_ASCII(RG_GROUP_B, RG_KW_STRONG, "your information was locked"),
+    RG_KW_ASCII(RG_GROUP_B, RG_KW_STRONG, "your information got encrypted"),
+    RG_KW_ASCII(RG_GROUP_B, RG_KW_STRONG, "your information got locked"),
+    RG_KW_ASCII(RG_GROUP_B, RG_KW_STRONG,
+                "your information will be encrypted"),
+    RG_KW_ASCII(RG_GROUP_B, RG_KW_STRONG, "your information will be locked"),
+    RG_KW_ASCII(RG_GROUP_B, RG_KW_STRONG, "all data has been encrypted"),
+    RG_KW_ASCII(RG_GROUP_B, RG_KW_STRONG, "all data was encrypted"),
+    RG_KW_ASCII(RG_GROUP_B, RG_KW_STRONG, "all data were encrypted"),
+    RG_KW_ASCII(RG_GROUP_B, RG_KW_STRONG, "all data had been encrypted"),
+    RG_KW_ASCII(RG_GROUP_B, RG_KW_STRONG, "all data are encrypted"),
+    RG_KW_ASCII(RG_GROUP_B, RG_KW_STRONG, "all data is locked"),
+    RG_KW_ASCII(RG_GROUP_B, RG_KW_STRONG, "all data are locked"),
+    RG_KW_ASCII(RG_GROUP_B, RG_KW_STRONG, "all data will be encrypted"),
+    RG_KW_ASCII(RG_GROUP_B, RG_KW_STRONG, "all data will be locked"),
+    RG_KW_ASCII(RG_GROUP_B, RG_KW_STRONG, "all data got encrypted"),
+    RG_KW_ASCII(RG_GROUP_B, RG_KW_STRONG, "all data got locked"),
 
     /* (c) payment demand */
-    RG_ASCII_KW(RG_GROUP_C, "bitcoin"),
-    RG_ASCII_KW(RG_GROUP_C, "btc"),
-    RG_ASCII_KW(RG_GROUP_C, "monero"),
-    RG_ASCII_KW(RG_GROUP_C, "wallet"),
-    RG_ASCII_KW(RG_GROUP_C, "xmr"),
-    RG_KOREAN_KW(RG_GROUP_C, rg_u8_bitcoin_kr, rg_cp_bitcoin_kr,
-                 rg_u16_bitcoin_kr),
-    RG_KOREAN_KW(RG_GROUP_C, rg_u8_jigap, rg_cp_jigap, rg_u16_jigap),
-    RG_KOREAN_KW(RG_GROUP_C, rg_u8_songgeum, rg_cp_songgeum,
-                 rg_u16_songgeum),
+    RG_KW_ASCII(RG_GROUP_C, RG_KW_STRONG, "bitcoin"),
+    RG_KW_ASCII(RG_GROUP_C, RG_KW_STRONG, "btc"),
+    RG_KW_ASCII(RG_GROUP_C, RG_KW_STRONG, "monero"),
+    RG_KW_ASCII(RG_GROUP_C, RG_KW_STRONG, "xmr"),
+    RG_KW_ASCII(RG_GROUP_C, RG_KW_STRONG, "wallet"),
+    RG_KW_ASCII(RG_GROUP_C, RG_KW_STRONG, "ethereum"),
+    RG_KW_ASCII(RG_GROUP_C, RG_KW_STRONG, "ether"),
+    RG_KW_ASCII(RG_GROUP_C, RG_KW_STRONG, "litecoin"),
+    RG_KW_ASCII(RG_GROUP_C, RG_KW_STRONG, "ltc"),
+    RG_KW_ASCII(RG_GROUP_C, RG_KW_STRONG, "dogecoin"),
+    RG_KW_ASCII(RG_GROUP_C, RG_KW_STRONG, "doge"),
+    RG_KW_ASCII(RG_GROUP_C, RG_KW_STRONG, "tether"),
+    RG_KW_ASCII(RG_GROUP_C, RG_KW_STRONG, "usdt"),
+    RG_KW_ASCII(RG_GROUP_C, RG_KW_STRONG, "ripple"),
+    RG_KW_ASCII(RG_GROUP_C, RG_KW_STRONG, "xrp"),
+    RG_KW_ASCII(RG_GROUP_C, RG_KW_STRONG, "tron"),
+    RG_KW_ASCII(RG_GROUP_C, RG_KW_STRONG, "trx"),
+    RG_KW_ASCII(RG_GROUP_C, RG_KW_STRONG, "bnb"),
+    RG_KW_ASCII(RG_GROUP_C, RG_KW_STRONG, "remit"),
+    RG_KW_ASCII(RG_GROUP_C, RG_KW_STRONG, "remittance"),
+    RG_KW_ASCII(RG_GROUP_C, RG_KW_STRONG, "wire transfer"),
+    RG_KW_ASCII(RG_GROUP_C, RG_KW_STRONG, "bank transfer"),
+    RG_KW_ASCII(RG_GROUP_C, RG_KW_STRONG, "western union"),
+    RG_KW_ASCII(RG_GROUP_C, RG_KW_STRONG, "moneygram"),
+    RG_KW_ASCII(RG_GROUP_C, RG_KW_STRONG, "payment is required"),
+    RG_KW_ASCII(RG_GROUP_C, RG_KW_STRONG, "payment required"),
+    RG_KW_ASCII(RG_GROUP_C, RG_KW_STRONG, "you must pay"),
+    RG_KW_ASCII(RG_GROUP_C, RG_KW_STRONG, "you have to pay"),
+    RG_KW_ASCII(RG_GROUP_C, RG_KW_STRONG, "you need to pay"),
+    RG_KW_ASCII(RG_GROUP_C, RG_KW_STRONG, "pay now"),
+    RG_KW_ASCII(RG_GROUP_C, RG_KW_STRONG, "make payment"),
+    RG_KW_ASCII(RG_GROUP_C, RG_KW_STRONG, "make the payment"),
+    RG_KW_ASCII(RG_GROUP_C, RG_KW_STRONG, "make a payment"),
+    RG_KW_ASCII(RG_GROUP_C, RG_KW_STRONG, "send payment"),
+    RG_KW_ASCII(RG_GROUP_C, RG_KW_STRONG, "send the payment"),
+    RG_KW_ASCII(RG_GROUP_C, RG_KW_STRONG, "send money"),
+    RG_KW_ASCII(RG_GROUP_C, RG_KW_STRONG, "send the money"),
+    RG_KW_ASCII(RG_GROUP_C, RG_KW_STRONG, "send funds"),
+    RG_KW_ASCII(RG_GROUP_C, RG_KW_STRONG, "send the funds"),
+    RG_KW_ASCII(RG_GROUP_C, RG_KW_STRONG, "pay to account"),
+    RG_KW_ASCII(RG_GROUP_C, RG_KW_STRONG, "pay into account"),
+    RG_KW_ASCII(RG_GROUP_C, RG_KW_STRONG, "pay to our account"),
+    RG_KW_ASCII(RG_GROUP_C, RG_KW_STRONG, "pay into our account"),
+    RG_KW_ASCII(RG_GROUP_C, RG_KW_STRONG, "pay to the account"),
+    RG_KW_ASCII(RG_GROUP_C, RG_KW_STRONG, "pay into the account"),
+    RG_KW_ASCII(RG_GROUP_C, RG_KW_STRONG, "account number"),
+    RG_KW_ASCII(RG_GROUP_C, RG_KW_STRONG, "transfer to account"),
+    RG_KW_ASCII(RG_GROUP_C, RG_KW_STRONG, "transfer into account"),
+    RG_KW_ASCII(RG_GROUP_C, RG_KW_STRONG, "transfer funds"),
+    RG_KW_ASCII(RG_GROUP_C, RG_KW_STRONG, "transfer the funds"),
+    RG_KW_ASCII(RG_GROUP_C, RG_KW_STRONG, "deposit to account"),
+    RG_KW_ASCII(RG_GROUP_C, RG_KW_STRONG, "deposit into account"),
+    RG_KW_ASCII(RG_GROUP_C, RG_KW_STRONG, "deposit funds"),
+    RG_KW_ASCII(RG_GROUP_C, RG_KW_STRONG, "deposit the funds"),
+    RG_KW_ASCII(RG_GROUP_C, RG_KW_STRONG, "send to account"),
+    RG_KW_ASCII(RG_GROUP_C, RG_KW_STRONG, "send into account"),
+    RG_KW_ASCII(RG_GROUP_C, RG_KW_STRONG, "send to our account"),
+    RG_KW_ASCII(RG_GROUP_C, RG_KW_STRONG, "send to the account"),
+    RG_KW_ASCII(RG_GROUP_C, 0u, "transfer"),
+    RG_KW_ASCII(RG_GROUP_C, 0u, "wire"),
+    RG_KW_ASCII(RG_GROUP_C, 0u, "account"),
+    RG_KW_ASCII(RG_GROUP_C, 0u, "payment"),
+    RG_KW_ASCII(RG_GROUP_C, 0u, "pay"),
+    RG_KW_ASCII(RG_GROUP_C, 0u, "deposit"),
+    RG_KW_ASCII(RG_GROUP_C, 0u, "invoice"),
+    RG_KW_ASCII(RG_GROUP_C, 0u, "billing"),
+    RG_KW_ASCII(RG_GROUP_C, 0u, "bill"),
+    RG_KW_ASCII(RG_GROUP_C, 0u, "amount"),
+    RG_KW_ASCII(RG_GROUP_C, 0u, "fee"),
+    RG_KW_ASCII(RG_GROUP_C, 0u, "usd"),
+    RG_KW_ASCII(RG_GROUP_C, 0u, "eur"),
+    RG_KW_ASCII(RG_GROUP_C, 0u, "krw"),
+    RG_KW_ASCII(RG_GROUP_C, 0u, "dollar"),
+    RG_KW_ASCII(RG_GROUP_C, 0u, "dollars"),
+    RG_KW_ASCII(RG_GROUP_C, 0u, "bank"),
+    RG_KW_ASCII(RG_GROUP_C, 0u, "cash"),
+    RG_KW_ASCII(RG_GROUP_C, 0u, "paypal"),
+    RG_KW_ASCII(RG_GROUP_C, 0u, "venmo"),
+    RG_KW_ASCII(RG_GROUP_C, 0u, "zelle"),
+    /* Korean payment demand */
+    RG_KW_KO(RG_GROUP_C, RG_KW_STRONG, "\xEB\xB9\x84\xED\x8A\xB8\xEC\xBD\x94\xEC\x9D\xB8", "\xBA\xF1\xC6\xAE\xC4\xDA\xC0\xCE", "\x44\xBE\xB8\xD2\x54\xCF\x78\xC7"),
+    RG_KW_KO(RG_GROUP_C, RG_KW_STRONG, "\xEC\xA7\x80\xEA\xB0\x91", "\xC1\xF6\xB0\xA9", "\xC0\xC9\x11\xAC"),
+    RG_KW_KO(RG_GROUP_C, RG_KW_STRONG, "\xEC\x95\x94\xED\x98\xB8\xED\x99\x94\xED\x8F\x90", "\xBE\xCF\xC8\xA3\xC8\xAD\xC6\xF3", "\x54\xC5\x38\xD6\x54\xD6\xD0\xD3"),
+    RG_KW_KO(RG_GROUP_C, RG_KW_STRONG, "\xEA\xB0\x80\xEC\x83\x81\xED\x99\x94\xED\x8F\x90", "\xB0\xA1\xBB\xF3\xC8\xAD\xC6\xF3", "\x00\xAC\xC1\xC0\x54\xD6\xD0\xD3"),
+    RG_KW_KO(RG_GROUP_C, RG_KW_STRONG, "\xEA\xB0\x80\xEC\x83\x81\x20\xED\x99\x94\xED\x8F\x90", "\xB0\xA1\xBB\xF3\x20\xC8\xAD\xC6\xF3", "\x00\xAC\xC1\xC0\x20\x00\x54\xD6\xD0\xD3"),
+    RG_KW_KO(RG_GROUP_C, RG_KW_STRONG, "\xEC\xBD\x94\xEC\x9D\xB8", "\xC4\xDA\xC0\xCE", "\x54\xCF\x78\xC7"),
+    RG_KW_KO(RG_GROUP_C, RG_KW_STRONG, "\xEC\x9D\xB4\xEB\x8D\x94\xEB\xA6\xAC\xEC\x9B\x80", "\xC0\xCC\xB4\xF5\xB8\xAE\xBF\xF2", "\x74\xC7\x54\xB3\xAC\xB9\xC0\xC6"),
+    RG_KW_KO(RG_GROUP_C, RG_KW_STRONG, "\xEB\xA6\xAC\xED\x94\x8C", "\xB8\xAE\xC7\xC3", "\xAC\xB9\x0C\xD5"),
+    RG_KW_KO(RG_GROUP_C, RG_KW_STRONG, "\xEB\xAA\xA8\xEB\x84\xA4\xEB\xA1\x9C", "\xB8\xF0\xB3\xD7\xB7\xCE", "\xA8\xBA\x24\xB1\x5C\xB8"),
+    RG_KW_KO(RG_GROUP_C, RG_KW_STRONG, "\xED\x85\x8C\xEB\x8D\x94", "\xC5\xD7\xB4\xF5", "\x4C\xD1\x54\xB3"),
+    RG_KW_KO(RG_GROUP_C, RG_KW_STRONG, "\xEB\x8F\x84\xEC\xA7\x80\xEC\xBD\x94\xEC\x9D\xB8", "\xB5\xB5\xC1\xF6\xC4\xDA\xC0\xCE", "\xC4\xB3\xC0\xC9\x54\xCF\x78\xC7"),
+    RG_KW_KO(RG_GROUP_C, RG_KW_STRONG, "\xEC\x86\xA1\xEA\xB8\x88", "\xBC\xDB\xB1\xDD", "\xA1\xC1\x08\xAE"),
+    RG_KW_KO(RG_GROUP_C, RG_KW_STRONG, "\xEC\x9E\x85\xEA\xB8\x88\xED\x95\x98", "\xC0\xD4\xB1\xDD\xC7\xCF", "\x85\xC7\x08\xAE\x58\xD5"),
+    RG_KW_KO(RG_GROUP_C, RG_KW_STRONG, "\xEC\x9E\x85\xEA\xB8\x88\xED\x95\xB4", "\xC0\xD4\xB1\xDD\xC7\xD8", "\x85\xC7\x08\xAE\x74\xD5"),
+    RG_KW_KO(RG_GROUP_C, RG_KW_STRONG, "\xEC\xA7\x80\xEB\xB6\x88\xED\x95\x98", "\xC1\xF6\xBA\xD2\xC7\xCF", "\xC0\xC9\x88\xBD\x58\xD5"),
+    RG_KW_KO(RG_GROUP_C, RG_KW_STRONG, "\xEC\xA7\x80\xEB\xB6\x88\xED\x95\xB4", "\xC1\xF6\xBA\xD2\xC7\xD8", "\xC0\xC9\x88\xBD\x74\xD5"),
+    RG_KW_KO(RG_GROUP_C, RG_KW_STRONG, "\xEA\xB2\xB0\xEC\xA0\x9C\xED\x95\x98", "\xB0\xE1\xC1\xA6\xC7\xCF", "\xB0\xAC\x1C\xC8\x58\xD5"),
+    RG_KW_KO(RG_GROUP_C, RG_KW_STRONG, "\xEA\xB2\xB0\xEC\xA0\x9C\xED\x95\xB4", "\xB0\xE1\xC1\xA6\xC7\xD8", "\xB0\xAC\x1C\xC8\x74\xD5"),
+    RG_KW_KO(RG_GROUP_C, RG_KW_STRONG, "\xEB\xB3\xB4\xEB\x82\xB4\xEC\xA3\xBC", "\xBA\xB8\xB3\xBB\xC1\xD6", "\xF4\xBC\xB4\xB0\xFC\xC8"),
+    RG_KW_KO(RG_GROUP_C, RG_KW_STRONG, "\xEB\xB3\xB4\xEB\x82\xB4\xEC\x84\xB8", "\xBA\xB8\xB3\xBB\xBC\xBC", "\xF4\xBC\xB4\xB0\x38\xC1"),
+    RG_KW_KO(RG_GROUP_C, RG_KW_STRONG, "\xEB\xB3\xB4\xEB\x82\xB4\xEC\x8B\x9C", "\xBA\xB8\xB3\xBB\xBD\xC3", "\xF4\xBC\xB4\xB0\xDC\xC2"),
+    RG_KW_KO(RG_GROUP_C, RG_KW_STRONG, "\xEB\xB3\xB4\xEB\x82\xB4\xEB\x9D\xBC", "\xBA\xB8\xB3\xBB\xB6\xF3", "\xF4\xBC\xB4\xB0\x7C\xB7"),
+    RG_KW_KO(RG_GROUP_C, RG_KW_STRONG, "\xEC\x86\xA1\xEA\xB8\x88\x20\xEB\xB0\x94", "\xBC\xDB\xB1\xDD\x20\xB9\xD9", "\xA1\xC1\x08\xAE\x20\x00\x14\xBC"),
+    RG_KW_KO(RG_GROUP_C, RG_KW_STRONG, "\xEC\x86\xA1\xEA\xB8\x88\xEB\xB0\x94", "\xBC\xDB\xB1\xDD\xB9\xD9", "\xA1\xC1\x08\xAE\x14\xBC"),
+    RG_KW_KO(RG_GROUP_C, RG_KW_STRONG, "\xEC\x9E\x85\xEA\xB8\x88\x20\xEB\xB0\x94", "\xC0\xD4\xB1\xDD\x20\xB9\xD9", "\x85\xC7\x08\xAE\x20\x00\x14\xBC"),
+    RG_KW_KO(RG_GROUP_C, RG_KW_STRONG, "\xEC\x9E\x85\xEA\xB8\x88\xEB\xB0\x94", "\xC0\xD4\xB1\xDD\xB9\xD9", "\x85\xC7\x08\xAE\x14\xBC"),
+    RG_KW_KO(RG_GROUP_C, RG_KW_STRONG, "\xEB\xAC\xB4\xED\x86\xB5\xEC\x9E\xA5\xEC\x9E\x85\xEA\xB8\x88", "\xB9\xAB\xC5\xEB\xC0\xE5\xC0\xD4\xB1\xDD", "\x34\xBB\xB5\xD1\xA5\xC7\x85\xC7\x08\xAE"),
+    RG_KW_KO(RG_GROUP_C, RG_KW_STRONG, "\xEB\xAC\xB4\xED\x86\xB5\xEC\x9E\xA5\x20\xEC\x9E\x85\xEA\xB8\x88", "\xB9\xAB\xC5\xEB\xC0\xE5\x20\xC0\xD4\xB1\xDD", "\x34\xBB\xB5\xD1\xA5\xC7\x20\x00\x85\xC7\x08\xAE"),
+    RG_KW_KO(RG_GROUP_C, RG_KW_STRONG, "\xEB\x82\xA9\xEB\xB6\x80\xED\x95\x98", "\xB3\xB3\xBA\xCE\xC7\xCF", "\xA9\xB0\x80\xBD\x58\xD5"),
+    RG_KW_KO(RG_GROUP_C, RG_KW_STRONG, "\xEB\x82\xA9\xEB\xB6\x80\xED\x95\xB4", "\xB3\xB3\xBA\xCE\xC7\xD8", "\xA9\xB0\x80\xBD\x74\xD5"),
+    RG_KW_KO(RG_GROUP_C, RG_KW_STRONG, "\xEA\xB3\x84\xEC\xA2\x8C\xEB\xA1\x9C", "\xB0\xE8\xC1\xC2\xB7\xCE", "\xC4\xAC\x8C\xC8\x5C\xB8"),
+    RG_KW_KO(RG_GROUP_C, RG_KW_STRONG, "\xEA\xB3\x84\xEC\xA2\x8C\xEB\xB2\x88\xED\x98\xB8", "\xB0\xE8\xC1\xC2\xB9\xF8\xC8\xA3", "\xC4\xAC\x8C\xC8\x88\xBC\x38\xD6"),
+    RG_KW_KO(RG_GROUP_C, RG_KW_STRONG, "\xEA\xB3\x84\xEC\xA2\x8C\x20\xEB\xB2\x88\xED\x98\xB8", "\xB0\xE8\xC1\xC2\x20\xB9\xF8\xC8\xA3", "\xC4\xAC\x8C\xC8\x20\x00\x88\xBC\x38\xD6"),
+    RG_KW_KO(RG_GROUP_C, RG_KW_STRONG, "\xED\x86\xB5\xEC\x9E\xA5\xEC\x9C\xBC\xEB\xA1\x9C", "\xC5\xEB\xC0\xE5\xC0\xB8\xB7\xCE", "\xB5\xD1\xA5\xC7\x3C\xC7\x5C\xB8"),
+    RG_KW_KO(RG_GROUP_C, RG_KW_STRONG, "\xEC\x9E\x85\xEA\xB8\x88\x20\xEA\xB3\x84\xEC\xA2\x8C", "\xC0\xD4\xB1\xDD\x20\xB0\xE8\xC1\xC2", "\x85\xC7\x08\xAE\x20\x00\xC4\xAC\x8C\xC8"),
+    RG_KW_KO(RG_GROUP_C, RG_KW_STRONG, "\xEC\x9E\x85\xEA\xB8\x88\xEA\xB3\x84\xEC\xA2\x8C", "\xC0\xD4\xB1\xDD\xB0\xE8\xC1\xC2", "\x85\xC7\x08\xAE\xC4\xAC\x8C\xC8"),
+    RG_KW_KO(RG_GROUP_C, RG_KW_STRONG, "\xEC\x86\xA1\xEA\xB8\x88\x20\xEA\xB3\x84\xEC\xA2\x8C", "\xBC\xDB\xB1\xDD\x20\xB0\xE8\xC1\xC2", "\xA1\xC1\x08\xAE\x20\x00\xC4\xAC\x8C\xC8"),
+    RG_KW_KO(RG_GROUP_C, RG_KW_STRONG, "\xEC\x86\xA1\xEA\xB8\x88\xEA\xB3\x84\xEC\xA2\x8C", "\xBC\xDB\xB1\xDD\xB0\xE8\xC1\xC2", "\xA1\xC1\x08\xAE\xC4\xAC\x8C\xC8"),
+    RG_KW_KO(RG_GROUP_C, RG_KW_STRONG, "\xEB\xB3\xB4\xEB\x82\xB4\xEC\x8B\xA4\x20\xEA\xB3\x84\xEC\xA2\x8C", "\xBA\xB8\xB3\xBB\xBD\xC7\x20\xB0\xE8\xC1\xC2", "\xF4\xBC\xB4\xB0\xE4\xC2\x20\x00\xC4\xAC\x8C\xC8"),
+    RG_KW_KO(RG_GROUP_C, RG_KW_STRONG, "\xEC\x9E\x85\xEA\xB8\x88\xED\x95\x98\xEC\x8B\xA4\x20\xEA\xB3\x84\xEC\xA2\x8C", "\xC0\xD4\xB1\xDD\xC7\xCF\xBD\xC7\x20\xB0\xE8\xC1\xC2", "\x85\xC7\x08\xAE\x58\xD5\xE4\xC2\x20\x00\xC4\xAC\x8C\xC8"),
+    /* Korean payment words */
+    RG_KW_KO(RG_GROUP_C, 0u, "\xEC\x9E\x85\xEA\xB8\x88", "\xC0\xD4\xB1\xDD", "\x85\xC7\x08\xAE"),
+    RG_KW_KO(RG_GROUP_C, 0u, "\xEA\xB3\x84\xEC\xA2\x8C", "\xB0\xE8\xC1\xC2", "\xC4\xAC\x8C\xC8"),
+    RG_KW_KO(RG_GROUP_C, 0u, "\xEC\xA7\x80\xEB\xB6\x88", "\xC1\xF6\xBA\xD2", "\xC0\xC9\x88\xBD"),
+    RG_KW_KO(RG_GROUP_C, 0u, "\xEA\xB2\xB0\xEC\xA0\x9C", "\xB0\xE1\xC1\xA6", "\xB0\xAC\x1C\xC8"),
+    RG_KW_KO(RG_GROUP_C, 0u, "\xEB\x82\xA9\xEB\xB6\x80", "\xB3\xB3\xBA\xCE", "\xA9\xB0\x80\xBD"),
+    RG_KW_KO(RG_GROUP_C, 0u, "\xEC\x9D\xB4\xEC\xB2\xB4", "\xC0\xCC\xC3\xBC", "\x74\xC7\xB4\xCC"),
+    RG_KW_KO(RG_GROUP_C, 0u, "\xEB\x8C\x80\xEA\xB8\x88", "\xB4\xEB\xB1\xDD", "\x00\xB3\x08\xAE"),
+    RG_KW_KO(RG_GROUP_C, 0u, "\xEA\xB8\x88\xEC\x95\xA1", "\xB1\xDD\xBE\xD7", "\x08\xAE\x61\xC5"),
+    RG_KW_KO(RG_GROUP_C, 0u, "\xEC\x9D\x80\xED\x96\x89", "\xC0\xBA\xC7\xE0", "\x40\xC7\x89\xD5"),
+    RG_KW_KO(RG_GROUP_C, 0u, "\xED\x86\xB5\xEC\x9E\xA5", "\xC5\xEB\xC0\xE5", "\xB5\xD1\xA5\xC7"),
+    RG_KW_KO(RG_GROUP_C, 0u, "\xEB\xAC\xB4\xED\x86\xB5\xEC\x9E\xA5", "\xB9\xAB\xC5\xEB\xC0\xE5", "\x34\xBB\xB5\xD1\xA5\xC7"),
+    RG_KW_KO(RG_GROUP_C, 0u, "\xEA\xB0\x80\xEC\x83\x81\xEA\xB3\x84\xEC\xA2\x8C", "\xB0\xA1\xBB\xF3\xB0\xE8\xC1\xC2", "\x00\xAC\xC1\xC0\xC4\xAC\x8C\xC8"),
+    RG_KW_KO(RG_GROUP_C, 0u, "\xEC\xB9\xB4\xEB\x93\x9C", "\xC4\xAB\xB5\xE5", "\x74\xCE\xDC\xB4"),
+    RG_KW_KO(RG_GROUP_C, 0u, "\xEC\x88\x98\xEC\x88\x98\xEB\xA3\x8C", "\xBC\xF6\xBC\xF6\xB7\xE1", "\x18\xC2\x18\xC2\xCC\xB8"),
+    RG_KW_KO(RG_GROUP_C, 0u, "\xEC\x9B\x90\xED\x99\x94", "\xBF\xF8\xC8\xAD", "\xD0\xC6\x54\xD6"),
+    RG_KW_KO(RG_GROUP_C, 0u, "\xEB\x8B\xAC\xEB\x9F\xAC", "\xB4\xDE\xB7\xAF", "\xEC\xB2\xEC\xB7"),
+    RG_KW_KO(RG_GROUP_C, 0u, "\xED\x98\x84\xEA\xB8\x88", "\xC7\xF6\xB1\xDD", "\x04\xD6\x08\xAE"),
+    RG_KW_KO(RG_GROUP_C, 0u, "\xED\x8E\x98\xEC\x9D\xB4\xED\x8C\x94", "\xC6\xE4\xC0\xCC\xC6\xC8", "\x98\xD3\x74\xC7\x14\xD3"),
+    RG_KW_KO(RG_GROUP_C, 0u, "\xEC\x8B\xA0\xEC\x9A\xA9\xEC\xB9\xB4\xEB\x93\x9C", "\xBD\xC5\xBF\xEB\xC4\xAB\xB5\xE5", "\xE0\xC2\xA9\xC6\x74\xCE\xDC\xB4"),
+    RG_KW_KO(RG_GROUP_C, 0u, "\xEC\xB2\xB4\xED\x81\xAC\xEC\xB9\xB4\xEB\x93\x9C", "\xC3\xBC\xC5\xA9\xC4\xAB\xB5\xE5", "\xB4\xCC\x6C\xD0\x74\xCE\xDC\xB4"),
+    RG_KW_KO(RG_GROUP_C, 0u, "\xEC\x9E\x90\xEB\x8F\x99\xEC\x9D\xB4\xEC\xB2\xB4", "\xC0\xDA\xB5\xBF\xC0\xCC\xC3\xBC", "\x90\xC7\xD9\xB3\x74\xC7\xB4\xCC"),
+    RG_KW_KO(RG_GROUP_C, 0u, "\xEA\xB3\xB5\xEA\xB3\xBC\xEA\xB8\x88", "\xB0\xF8\xB0\xFA\xB1\xDD", "\xF5\xAC\xFC\xAC\x08\xAE"),
+    RG_KW_KO(RG_GROUP_C, 0u, "\xEC\x9A\x94\xEA\xB8\x88", "\xBF\xE4\xB1\xDD", "\x94\xC6\x08\xAE"),
+    RG_KW_KO(RG_GROUP_C, 0u, "\xEB\xB9\x84\xEC\x9A\xA9", "\xBA\xF1\xBF\xEB", "\x44\xBE\xA9\xC6"),
+    RG_KW_KO(RG_GROUP_C, 0u, "\xEA\xB0\x80\xEA\xB2\xA9", "\xB0\xA1\xB0\xDD", "\x00\xAC\xA9\xAC"),
+    RG_KW_KO(RG_GROUP_C, 0u, "\xEB\x8F\x88", "\xB5\xB7", "\xC8\xB3"),
 
     /* (d) contact or leak channel */
-    RG_ASCII_KW(RG_GROUP_D, ".onion"),
-    RG_ASCII_KW(RG_GROUP_D, "tor browser"),
-    RG_ASCII_KW(RG_GROUP_D, "tor"),
-    RG_ASCII_KW(RG_GROUP_D, "tox id"),
-    RG_ASCII_KW(RG_GROUP_D, "session id"),
-    RG_ASCII_KW(RG_GROUP_D, "protonmail"),
-    RG_ASCII_KW(RG_GROUP_D, "onionmail"),
-    RG_KOREAN_KW(RG_GROUP_D, rg_u8_toreureu, rg_cp_toreureu,
-                 rg_u16_toreureu),
+    RG_KW_ASCII(RG_GROUP_D, RG_KW_STRONG, ".onion"),
+    RG_KW_ASCII(RG_GROUP_D, RG_KW_STRONG, "tor"),
+    RG_KW_ASCII(RG_GROUP_D, RG_KW_STRONG, "tor browser"),
+    RG_KW_ASCII(RG_GROUP_D, RG_KW_STRONG, "tox id"),
+    RG_KW_ASCII(RG_GROUP_D, RG_KW_STRONG, "toxid"),
+    RG_KW_ASCII(RG_GROUP_D, RG_KW_STRONG, "session id"),
+    RG_KW_ASCII(RG_GROUP_D, RG_KW_STRONG, "protonmail"),
+    RG_KW_ASCII(RG_GROUP_D, RG_KW_STRONG, "onionmail"),
+    RG_KW_ASCII(RG_GROUP_D, RG_KW_STRONG, "onion mail"),
+    RG_KW_ASCII(RG_GROUP_D, 0u, "hidden service"),
+    RG_KW_ASCII(RG_GROUP_D, 0u, "dark web"),
+    RG_KW_ASCII(RG_GROUP_D, 0u, "darkweb"),
+    RG_KW_ASCII(RG_GROUP_D, 0u, "email"),
+    RG_KW_ASCII(RG_GROUP_D, 0u, "e-mail"),
+    RG_KW_ASCII(RG_GROUP_D, 0u, "mail"),
+    RG_KW_ASCII(RG_GROUP_D, 0u, "gmail"),
+    RG_KW_ASCII(RG_GROUP_D, 0u, "googlemail"),
+    RG_KW_ASCII(RG_GROUP_D, 0u, "outlook"),
+    RG_KW_ASCII(RG_GROUP_D, 0u, "hotmail"),
+    RG_KW_ASCII(RG_GROUP_D, 0u, "yahoo"),
+    RG_KW_ASCII(RG_GROUP_D, 0u, "ymail"),
+    RG_KW_ASCII(RG_GROUP_D, 0u, "mail.ru"),
+    RG_KW_ASCII(RG_GROUP_D, 0u, "yandex"),
+    RG_KW_ASCII(RG_GROUP_D, 0u, "naver"),
+    RG_KW_ASCII(RG_GROUP_D, 0u, "daum"),
+    RG_KW_ASCII(RG_GROUP_D, 0u, "nate"),
+    RG_KW_ASCII(RG_GROUP_D, 0u, "kakao"),
+    RG_KW_ASCII(RG_GROUP_D, 0u, "kakaotalk"),
+    RG_KW_ASCII(RG_GROUP_D, 0u, "telegram"),
+    RG_KW_ASCII(RG_GROUP_D, 0u, "wickr"),
+    RG_KW_ASCII(RG_GROUP_D, 0u, "jabber"),
+    RG_KW_ASCII(RG_GROUP_D, 0u, "xmpp"),
+    RG_KW_ASCII(RG_GROUP_D, 0u, "signal"),
+    RG_KW_ASCII(RG_GROUP_D, 0u, "skype"),
+    RG_KW_ASCII(RG_GROUP_D, 0u, "discord"),
+    RG_KW_ASCII(RG_GROUP_D, 0u, "slack"),
+    RG_KW_ASCII(RG_GROUP_D, 0u, "contact"),
+    RG_KW_ASCII(RG_GROUP_D, 0u, "contact us"),
+    RG_KW_ASCII(RG_GROUP_D, 0u, "write to"),
+    RG_KW_ASCII(RG_GROUP_D, 0u, "message"),
+    /* Korean contact channels */
+    RG_KW_KO(RG_GROUP_D, RG_KW_STRONG, "\xED\x86\xA0\xEB\xA5\xB4", "\xC5\xE4\xB8\xA3", "\xA0\xD1\x74\xB9"),
+    RG_KW_KO(RG_GROUP_D, RG_KW_STRONG, "\xEC\x96\xB4\xEB\x8B\x88\xEC\x96\xB8", "\xBE\xEE\xB4\xCF\xBE\xF0", "\xB4\xC5\xC8\xB2\xB8\xC5"),
+    RG_KW_KO(RG_GROUP_D, RG_KW_STRONG, "\xED\x94\x84\xEB\xA1\x9C\xED\x86\xA4\xEB\xA9\x94\xEC\x9D\xBC", "\xC7\xC1\xB7\xCE\xC5\xE6\xB8\xDE\xC0\xCF", "\x04\xD5\x5C\xB8\xA4\xD1\x54\xBA\x7C\xC7"),
+    RG_KW_KO(RG_GROUP_D, RG_KW_STRONG, "\xEC\x96\xB4\xEB\x8B\x88\xEC\x96\xB8\xEB\xA9\x94\xEC\x9D\xBC", "\xBE\xEE\xB4\xCF\xBE\xF0\xB8\xDE\xC0\xCF", "\xB4\xC5\xC8\xB2\xB8\xC5\x54\xBA\x7C\xC7"),
+    RG_KW_KO(RG_GROUP_D, RG_KW_STRONG, "\xEC\x84\xB8\xEC\x85\x98\x20\xEC\x95\x84\xEC\x9D\xB4\xEB\x94\x94", "\xBC\xBC\xBC\xC7\x20\xBE\xC6\xC0\xCC\xB5\xF0", "\x38\xC1\x58\xC1\x20\x00\x44\xC5\x74\xC7\x14\xB5"),
+    RG_KW_KO(RG_GROUP_D, RG_KW_STRONG, "\xED\x86\xA1\xEC\x8A\xA4\x20\xEC\x95\x84\xEC\x9D\xB4\xEB\x94\x94", "\xC5\xE5\xBD\xBA\x20\xBE\xC6\xC0\xCC\xB5\xF0", "\xA1\xD1\xA4\xC2\x20\x00\x44\xC5\x74\xC7\x14\xB5"),
+    /* Korean contact words */
+    RG_KW_KO(RG_GROUP_D, 0u, "\xEB\xA9\x94\xEC\x9D\xBC", "\xB8\xDE\xC0\xCF", "\x54\xBA\x7C\xC7"),
+    RG_KW_KO(RG_GROUP_D, 0u, "\xEC\x9D\xB4\xEB\xA9\x94\xEC\x9D\xBC", "\xC0\xCC\xB8\xDE\xC0\xCF", "\x74\xC7\x54\xBA\x7C\xC7"),
+    RG_KW_KO(RG_GROUP_D, 0u, "\xEC\xA0\x84\xEC\x9E\x90\xEC\x9A\xB0\xED\x8E\xB8", "\xC0\xFC\xC0\xDA\xBF\xEC\xC6\xED", "\x04\xC8\x90\xC7\xB0\xC6\xB8\xD3"),
+    RG_KW_KO(RG_GROUP_D, 0u, "\xEC\xA0\x84\xEC\x9E\x90\x20\xEC\x9A\xB0\xED\x8E\xB8", "\xC0\xFC\xC0\xDA\x20\xBF\xEC\xC6\xED", "\x04\xC8\x90\xC7\x20\x00\xB0\xC6\xB8\xD3"),
+    RG_KW_KO(RG_GROUP_D, 0u, "\xEC\x97\xB0\xEB\x9D\xBD", "\xBF\xAC\xB6\xF4", "\xF0\xC5\x7D\xB7"),
+    RG_KW_KO(RG_GROUP_D, 0u, "\xEB\xAC\xB8\xEC\x9D\x98", "\xB9\xAE\xC0\xC7", "\x38\xBB\x58\xC7"),
+    RG_KW_KO(RG_GROUP_D, 0u, "\xEC\xAA\xBD\xEC\xA7\x80", "\xC2\xCA\xC1\xF6", "\xBD\xCA\xC0\xC9"),
+    RG_KW_KO(RG_GROUP_D, 0u, "\xEC\xB9\xB4\xEC\xB9\xB4\xEC\x98\xA4", "\xC4\xAB\xC4\xAB\xBF\xC0", "\x74\xCE\x74\xCE\x24\xC6"),
+    RG_KW_KO(RG_GROUP_D, 0u, "\xEC\xB9\xB4\xED\x86\xA1", "\xC4\xAB\xC5\xE5", "\x74\xCE\xA1\xD1"),
+    RG_KW_KO(RG_GROUP_D, 0u, "\xED\x85\x94\xEB\xA0\x88\xEA\xB7\xB8\xEB\x9E\xA8", "\xC5\xDA\xB7\xB9\xB1\xD7\xB7\xA5", "\x54\xD1\x08\xB8\xF8\xAD\xA8\xB7"),
+    RG_KW_KO(RG_GROUP_D, 0u, "\xEC\x9C\x84\xEC\xB1\x97", "\xC0\xA7\xC3\xAA", "\x04\xC7\x57\xCC"),
+    RG_KW_KO(RG_GROUP_D, 0u, "\xEB\x9D\xBC\xEC\x9D\xB8", "\xB6\xF3\xC0\xCE", "\x7C\xB7\x78\xC7"),
+    RG_KW_KO(RG_GROUP_D, 0u, "\xEB\x9D\xBC\xEC\x9D\xB8\x20\xEC\x95\x84\xEC\x9D\xB4\xEB\x94\x94", "\xB6\xF3\xC0\xCE\x20\xBE\xC6\xC0\xCC\xB5\xF0", "\x7C\xB7\x78\xC7\x20\x00\x44\xC5\x74\xC7\x14\xB5"),
+    RG_KW_KO(RG_GROUP_D, 0u, "\xEC\x8A\xA4\xEC\xB9\xB4\xEC\x9D\xB4\xED\x94\x84", "\xBD\xBA\xC4\xAB\xC0\xCC\xC7\xC1", "\xA4\xC2\x74\xCE\x74\xC7\x04\xD5"),
+    RG_KW_KO(RG_GROUP_D, 0u, "\xEB\x94\x94\xEC\x8A\xA4\xEC\xBD\x94\xEB\x93\x9C", "\xB5\xF0\xBD\xBA\xC4\xDA\xB5\xE5", "\x14\xB5\xA4\xC2\x54\xCF\xDC\xB4"),
+    RG_KW_KO(RG_GROUP_D, 0u, "\xEC\x8A\xAC\xEB\x9E\x99", "\xBD\xBD\xB7\xA2", "\xAC\xC2\x99\xB7"),
+    RG_KW_KO(RG_GROUP_D, 0u, "\xEB\x84\xA4\xEC\x9D\xB4\xEB\xB2\x84", "\xB3\xD7\xC0\xCC\xB9\xF6", "\x24\xB1\x74\xC7\x84\xBC"),
+    RG_KW_KO(RG_GROUP_D, 0u, "\xED\x9E\x88\xEB\x93\xA0\x20\xEC\x84\x9C\xEB\xB9\x84\xEC\x8A\xA4", "\xC8\xF7\xB5\xE7\x20\xBC\xAD\xBA\xF1\xBD\xBA", "\x88\xD7\xE0\xB4\x20\x00\x1C\xC1\x44\xBE\xA4\xC2"),
+    RG_KW_KO(RG_GROUP_D, 0u, "\xEB\x8B\xA4\xED\x81\xAC\xEC\x9B\xB9", "\xB4\xD9\xC5\xA9\xC0\xA5", "\xE4\xB2\x6C\xD0\xF9\xC6"),
+    RG_KW_KO(RG_GROUP_D, 0u, "\xEB\x8B\xA4\xED\x81\xAC\x20\xEC\x9B\xB9", "\xB4\xD9\xC5\xA9\x20\xC0\xA5", "\xE4\xB2\x6C\xD0\x20\x00\xF9\xC6"),
+    RG_KW_KO(RG_GROUP_D, 0u, "\xEB\xA9\x94\xEC\x8B\xA0\xEC\xA0\x80", "\xB8\xDE\xBD\xC5\xC0\xFA", "\x54\xBA\xE0\xC2\x00\xC8"),
+    RG_KW_KO(RG_GROUP_D, 0u, "\xEC\xB1\x84\xED\x8C\x85", "\xC3\xA4\xC6\xC3", "\x44\xCC\x05\xD3"),
 
     /* (e) threat or deadline */
-    RG_ASCII_KW(RG_GROUP_E, "do not rename"),
-    RG_ASCII_KW(RG_GROUP_E, "don't rename"),
-    RG_ASCII_KW(RG_GROUP_E, "will be published"),
-    RG_ASCII_KW(RG_GROUP_E, "will be leaked"),
-    RG_ASCII_KW(RG_GROUP_E, "be published"),
-    RG_ASCII_KW(RG_GROUP_E, "72 hours"),
-    RG_ASCII_KW(RG_GROUP_E, "48 hours"),
-    RG_ASCII_KW(RG_GROUP_E, "96 hours"),
-    RG_ASCII_KW(RG_GROUP_E, "price will double"),
-    RG_ASCII_KW(RG_GROUP_E, "price will increase"),
-    RG_ASCII_KW(RG_GROUP_E, "will be doubled"),
-    RG_ASCII_KW(RG_GROUP_E, "will be deleted"),
-    RG_ASCII_KW(RG_GROUP_E, "files will be deleted"),
-    RG_ASCII_KW(RG_GROUP_E, "permanently deleted"),
-    RG_KOREAN_KW(RG_GROUP_E, rg_u8_sakje_doemnida, rg_cp_sakje_doemnida,
-                 rg_u16_sakje_doemnida),
-    RG_KOREAN_KW(RG_GROUP_E, rg_u8_sakje_doel, rg_cp_sakje_doel,
-                 rg_u16_sakje_doel),
-    RG_KOREAN_KW(RG_GROUP_E, rg_u8_sigan_inae, rg_cp_sigan_inae,
-                 rg_u16_sigan_inae),
-    RG_KOREAN_KW(RG_GROUP_E, rg_u8_gonggae_doemnida,
-                 rg_cp_gonggae_doemnida, rg_u16_gonggae_doemnida),
-    RG_KOREAN_KW(RG_GROUP_E, rg_u8_yuchul_doemnida, rg_cp_yuchul_doemnida,
-                 rg_u16_yuchul_doemnida)
+    RG_KW_ASCII(RG_GROUP_E, RG_KW_STRONG, "do not rename"),
+    RG_KW_ASCII(RG_GROUP_E, RG_KW_STRONG, "don't rename"),
+    RG_KW_ASCII(RG_GROUP_E, RG_KW_STRONG, "do not change the name"),
+    RG_KW_ASCII(RG_GROUP_E, RG_KW_STRONG, "do not change names"),
+    RG_KW_ASCII(RG_GROUP_E, RG_KW_STRONG, "do not change the file"),
+    RG_KW_ASCII(RG_GROUP_E, RG_KW_STRONG, "price will double"),
+    RG_KW_ASCII(RG_GROUP_E, RG_KW_STRONG, "price will increase"),
+    RG_KW_ASCII(RG_GROUP_E, RG_KW_STRONG, "price will go up"),
+    RG_KW_ASCII(RG_GROUP_E, RG_KW_STRONG, "price doubles"),
+    RG_KW_ASCII(RG_GROUP_E, RG_KW_STRONG, "ransom will double"),
+    RG_KW_ASCII(RG_GROUP_E, RG_KW_STRONG, "will be doubled"),
+    RG_KW_ASCII(RG_GROUP_E, RG_KW_STRONG,
+                "your data will be published"),
+    RG_KW_ASCII(RG_GROUP_E, RG_KW_STRONG, "your data will be leaked"),
+    RG_KW_ASCII(RG_GROUP_E, RG_KW_STRONG,
+                "your files will be published"),
+    RG_KW_ASCII(RG_GROUP_E, RG_KW_STRONG, "your files will be leaked"),
+    RG_KW_ASCII(RG_GROUP_E, RG_KW_STRONG,
+                "your information will be published"),
+    RG_KW_ASCII(RG_GROUP_E, RG_KW_STRONG,
+                "your information will be leaked"),
+    RG_KW_ASCII(RG_GROUP_E, RG_KW_STRONG,
+                "all data will be published"),
+    RG_KW_ASCII(RG_GROUP_E, RG_KW_STRONG, "all data will be leaked"),
+    RG_KW_ASCII(RG_GROUP_E, RG_KW_STRONG,
+                "all files will be published"),
+    RG_KW_ASCII(RG_GROUP_E, RG_KW_STRONG, "all files will be leaked"),
+    RG_KW_ASCII(RG_GROUP_E, RG_KW_STRONG, "we will publish your"),
+    RG_KW_ASCII(RG_GROUP_E, RG_KW_STRONG, "we will leak your"),
+    RG_KW_ASCII(RG_GROUP_E, RG_KW_STRONG, "we will sell your"),
+    RG_KW_ASCII(RG_GROUP_E, RG_KW_STRONG, "your data will be sold"),
+    RG_KW_ASCII(RG_GROUP_E, RG_KW_STRONG,
+                "your information will be sold"),
+    RG_KW_ASCII(RG_GROUP_E, RG_KW_STRONG, "your files will be sold"),
+    RG_KW_ASCII(RG_GROUP_E, RG_KW_STRONG, "we will expose your"),
+    RG_KW_ASCII(RG_GROUP_E, 0u, "published"),
+    RG_KW_ASCII(RG_GROUP_E, 0u, "leaked"),
+    RG_KW_ASCII(RG_GROUP_E, 0u, "deleted"),
+    RG_KW_ASCII(RG_GROUP_E, 0u, "erased"),
+    RG_KW_ASCII(RG_GROUP_E, 0u, "lost forever"),
+    RG_KW_ASCII(RG_GROUP_E, 0u, "will be lost"),
+    RG_KW_ASCII(RG_GROUP_E, 0u, "12 hours"),
+    RG_KW_ASCII(RG_GROUP_E, 0u, "24 hours"),
+    RG_KW_ASCII(RG_GROUP_E, 0u, "36 hours"),
+    RG_KW_ASCII(RG_GROUP_E, 0u, "48 hours"),
+    RG_KW_ASCII(RG_GROUP_E, 0u, "60 hours"),
+    RG_KW_ASCII(RG_GROUP_E, 0u, "72 hours"),
+    RG_KW_ASCII(RG_GROUP_E, 0u, "96 hours"),
+    RG_KW_ASCII(RG_GROUP_E, 0u, "120 hours"),
+    RG_KW_ASCII(RG_GROUP_E, 0u, "deadline"),
+    RG_KW_ASCII(RG_GROUP_E, 0u, "time limit"),
+    RG_KW_ASCII(RG_GROUP_E, 0u, "ransom"),
+    RG_KW_ASCII(RG_GROUP_E, 0u, "publish your data"),
+    RG_KW_ASCII(RG_GROUP_E, 0u, "publish your information"),
+    RG_KW_ASCII(RG_GROUP_E, 0u, "leak your data"),
+    RG_KW_ASCII(RG_GROUP_E, 0u, "leak your information"),
+    RG_KW_ASCII(RG_GROUP_E, 0u, "sell your data"),
+    RG_KW_ASCII(RG_GROUP_E, 0u, "sell your information"),
+    RG_KW_ASCII(RG_GROUP_E, 0u, "expose your data"),
+    RG_KW_ASCII(RG_GROUP_E, 0u, "expose your information"),
+    RG_KW_ASCII(RG_GROUP_E, 0u, "we will delete your"),
+    RG_KW_ASCII(RG_GROUP_E, 0u, "we will erase your"),
+    /* Korean threats */
+    RG_KW_KO(RG_GROUP_E, RG_KW_STRONG, "\xEC\x9D\xB4\xEB\xA6\x84\xEC\x9D\x84\x20\xEB\xB0\x94\xEA\xBE\xB8\xEC\xA7\x80\x20\xEB\xA7\x88", "\xC0\xCC\xB8\xA7\xC0\xBB\x20\xB9\xD9\xB2\xD9\xC1\xF6\x20\xB8\xB6", "\x74\xC7\x84\xB9\x44\xC7\x20\x00\x14\xBC\xB8\xAF\xC0\xC9\x20\x00\xC8\xB9"),
+    RG_KW_KO(RG_GROUP_E, RG_KW_STRONG, "\xEC\x9D\xB4\xEB\xA6\x84\xEC\x9D\x84\x20\xEB\xB3\x80\xEA\xB2\xBD\xED\x95\x98\xEC\xA7\x80\x20\xEB\xA7\x88", "\xC0\xCC\xB8\xA7\xC0\xBB\x20\xBA\xAF\xB0\xE6\xC7\xCF\xC1\xF6\x20\xB8\xB6", "\x74\xC7\x84\xB9\x44\xC7\x20\x00\xC0\xBC\xBD\xAC\x58\xD5\xC0\xC9\x20\x00\xC8\xB9"),
+    RG_KW_KO(RG_GROUP_E, RG_KW_STRONG, "\xED\x8C\x8C\xEC\x9D\xBC\xEB\xAA\x85\xEC\x9D\x84\x20\xEB\xB0\x94\xEA\xBE\xB8\xEC\xA7\x80\x20\xEB\xA7\x88", "\xC6\xC4\xC0\xCF\xB8\xED\xC0\xBB\x20\xB9\xD9\xB2\xD9\xC1\xF6\x20\xB8\xB6", "\x0C\xD3\x7C\xC7\x85\xBA\x44\xC7\x20\x00\x14\xBC\xB8\xAF\xC0\xC9\x20\x00\xC8\xB9"),
+    RG_KW_KO(RG_GROUP_E, RG_KW_STRONG, "\xED\x8C\x8C\xEC\x9D\xBC\xEB\xAA\x85\xEC\x9D\x84\x20\xEB\xB3\x80\xEA\xB2\xBD\xED\x95\x98\xEC\xA7\x80\x20\xEB\xA7\x88", "\xC6\xC4\xC0\xCF\xB8\xED\xC0\xBB\x20\xBA\xAF\xB0\xE6\xC7\xCF\xC1\xF6\x20\xB8\xB6", "\x0C\xD3\x7C\xC7\x85\xBA\x44\xC7\x20\x00\xC0\xBC\xBD\xAC\x58\xD5\xC0\xC9\x20\x00\xC8\xB9"),
+    RG_KW_KO(RG_GROUP_E, RG_KW_STRONG, "\xED\x8C\x8C\xEC\x9D\xBC\x20\xEC\x9D\xB4\xEB\xA6\x84\x20\xEB\xB0\x94\xEA\xBE\xB8\xEC\xA7\x80\x20\xEB\xA7\x88", "\xC6\xC4\xC0\xCF\x20\xC0\xCC\xB8\xA7\x20\xB9\xD9\xB2\xD9\xC1\xF6\x20\xB8\xB6", "\x0C\xD3\x7C\xC7\x20\x00\x74\xC7\x84\xB9\x20\x00\x14\xBC\xB8\xAF\xC0\xC9\x20\x00\xC8\xB9"),
+    RG_KW_KO(RG_GROUP_E, RG_KW_STRONG, "\xED\x8C\x8C\xEC\x9D\xBC\x20\xEC\x9D\xB4\xEB\xA6\x84\x20\xEB\xB3\x80\xEA\xB2\xBD\xED\x95\x98\xEC\xA7\x80\x20\xEB\xA7\x88", "\xC6\xC4\xC0\xCF\x20\xC0\xCC\xB8\xA7\x20\xBA\xAF\xB0\xE6\xC7\xCF\xC1\xF6\x20\xB8\xB6", "\x0C\xD3\x7C\xC7\x20\x00\x74\xC7\x84\xB9\x20\x00\xC0\xBC\xBD\xAC\x58\xD5\xC0\xC9\x20\x00\xC8\xB9"),
+    RG_KW_KO(RG_GROUP_E, RG_KW_STRONG, "\xED\x99\x95\xEC\x9E\xA5\xEC\x9E\x90\xEB\xA5\xBC\x20\xEB\xB0\x94\xEA\xBE\xB8\xEC\xA7\x80\x20\xEB\xA7\x88", "\xC8\xAE\xC0\xE5\xC0\xDA\xB8\xA6\x20\xB9\xD9\xB2\xD9\xC1\xF6\x20\xB8\xB6", "\x55\xD6\xA5\xC7\x90\xC7\x7C\xB9\x20\x00\x14\xBC\xB8\xAF\xC0\xC9\x20\x00\xC8\xB9"),
+    RG_KW_KO(RG_GROUP_E, RG_KW_STRONG, "\xED\x99\x95\xEC\x9E\xA5\xEC\x9E\x90\xEB\xA5\xBC\x20\xEB\xB3\x80\xEA\xB2\xBD\xED\x95\x98\xEC\xA7\x80\x20\xEB\xA7\x88", "\xC8\xAE\xC0\xE5\xC0\xDA\xB8\xA6\x20\xBA\xAF\xB0\xE6\xC7\xCF\xC1\xF6\x20\xB8\xB6", "\x55\xD6\xA5\xC7\x90\xC7\x7C\xB9\x20\x00\xC0\xBC\xBD\xAC\x58\xD5\xC0\xC9\x20\x00\xC8\xB9"),
+    RG_KW_KO(RG_GROUP_E, RG_KW_STRONG, "\xEA\xB0\x80\xEA\xB2\xA9\xEC\x9D\xB4\x20\xEB\x91\x90\x20\xEB\xB0\xB0", "\xB0\xA1\xB0\xDD\xC0\xCC\x20\xB5\xCE\x20\xB9\xE8", "\x00\xAC\xA9\xAC\x74\xC7\x20\x00\x50\xB4\x20\x00\x30\xBC"),
+    RG_KW_KO(RG_GROUP_E, RG_KW_STRONG, "\xEA\xB0\x80\xEA\xB2\xA9\xEC\x9D\xB4\x20\xEC\x98\xA4\xEB\xA6\x85\xEB\x8B\x88\xEB\x8B\xA4", "\xB0\xA1\xB0\xDD\xC0\xCC\x20\xBF\xC0\xB8\xA8\xB4\xCF\xB4\xD9", "\x00\xAC\xA9\xAC\x74\xC7\x20\x00\x24\xC6\x85\xB9\xC8\xB2\xE4\xB2"),
+    RG_KW_KO(RG_GROUP_E, RG_KW_STRONG, "\xEA\xB0\x80\xEA\xB2\xA9\xEC\x9D\xB4\x20\xEC\x9D\xB8\xEC\x83\x81", "\xB0\xA1\xB0\xDD\xC0\xCC\x20\xC0\xCE\xBB\xF3", "\x00\xAC\xA9\xAC\x74\xC7\x20\x00\x78\xC7\xC1\xC0"),
+    RG_KW_KO(RG_GROUP_E, RG_KW_STRONG, "\xEA\xB0\x80\xEA\xB2\xA9\xEC\x9D\x80\x20\xEB\x91\x90\x20\xEB\xB0\xB0", "\xB0\xA1\xB0\xDD\xC0\xBA\x20\xB5\xCE\x20\xB9\xE8", "\x00\xAC\xA9\xAC\x40\xC7\x20\x00\x50\xB4\x20\x00\x30\xBC"),
+    RG_KW_KO(RG_GROUP_E, RG_KW_STRONG, "\xEA\xB0\x80\xEA\xB2\xA9\xEC\x9D\xB4\x20\xEB\x91\x90\xEB\xB0\xB0", "\xB0\xA1\xB0\xDD\xC0\xCC\x20\xB5\xCE\xB9\xE8", "\x00\xAC\xA9\xAC\x74\xC7\x20\x00\x50\xB4\x30\xBC"),
+    RG_KW_KO(RG_GROUP_E, RG_KW_STRONG, "\xEA\xB0\x80\xEA\xB2\xA9\xEC\x9D\x80\x20\xEB\x91\x90\xEB\xB0\xB0", "\xB0\xA1\xB0\xDD\xC0\xBA\x20\xB5\xCE\xB9\xE8", "\x00\xAC\xA9\xAC\x40\xC7\x20\x00\x50\xB4\x30\xBC"),
+    RG_KW_KO(RG_GROUP_E, RG_KW_STRONG, "\xEB\x91\x90\x20\xEB\xB0\xB0\xEB\xA1\x9C", "\xB5\xCE\x20\xB9\xE8\xB7\xCE", "\x50\xB4\x20\x00\x30\xBC\x5C\xB8"),
+    RG_KW_KO(RG_GROUP_E, RG_KW_STRONG, "\xEB\xAA\xB8\xEA\xB0\x92\xEC\x9D\xB4\x20\xEB\x91\x90\x20\xEB\xB0\xB0", "\xB8\xF6\xB0\xAA\xC0\xCC\x20\xB5\xCE\x20\xB9\xE8", "\xB8\xBA\x12\xAC\x74\xC7\x20\x00\x50\xB4\x20\x00\x30\xBC"),
+    RG_KW_KO(RG_GROUP_E, RG_KW_STRONG, "\xEC\x9A\x94\xEA\xB5\xAC\x20\xEA\xB8\x88\xEC\x95\xA1\xEC\x9D\xB4", "\xBF\xE4\xB1\xB8\x20\xB1\xDD\xBE\xD7\xC0\xCC", "\x94\xC6\x6C\xAD\x20\x00\x08\xAE\x61\xC5\x74\xC7"),
+    RG_KW_KO(RG_GROUP_E, RG_KW_STRONG, "\xED\x8C\x8C\xEC\x9D\xBC\xEC\x9D\xB4\x20\xEA\xB3\xB5\xEA\xB0\x9C", "\xC6\xC4\xC0\xCF\xC0\xCC\x20\xB0\xF8\xB0\xB3", "\x0C\xD3\x7C\xC7\x74\xC7\x20\x00\xF5\xAC\x1C\xAC"),
+    RG_KW_KO(RG_GROUP_E, RG_KW_STRONG, "\xED\x8C\x8C\xEC\x9D\xBC\xEC\x9D\xB4\x20\xEC\x9C\xA0\xEC\xB6\x9C", "\xC6\xC4\xC0\xCF\xC0\xCC\x20\xC0\xAF\xC3\xE2", "\x0C\xD3\x7C\xC7\x74\xC7\x20\x00\x20\xC7\x9C\xCD"),
+    RG_KW_KO(RG_GROUP_E, RG_KW_STRONG, "\xED\x8C\x8C\xEC\x9D\xBC\xEC\x9D\x84\x20\xEA\xB3\xB5\xEA\xB0\x9C", "\xC6\xC4\xC0\xCF\xC0\xBB\x20\xB0\xF8\xB0\xB3", "\x0C\xD3\x7C\xC7\x44\xC7\x20\x00\xF5\xAC\x1C\xAC"),
+    RG_KW_KO(RG_GROUP_E, RG_KW_STRONG, "\xED\x8C\x8C\xEC\x9D\xBC\xEC\x9D\x84\x20\xEC\x9C\xA0\xEC\xB6\x9C", "\xC6\xC4\xC0\xCF\xC0\xBB\x20\xC0\xAF\xC3\xE2", "\x0C\xD3\x7C\xC7\x44\xC7\x20\x00\x20\xC7\x9C\xCD"),
+    RG_KW_KO(RG_GROUP_E, RG_KW_STRONG, "\xEB\x8D\xB0\xEC\x9D\xB4\xED\x84\xB0\xEA\xB0\x80\x20\xEA\xB3\xB5\xEA\xB0\x9C", "\xB5\xA5\xC0\xCC\xC5\xCD\xB0\xA1\x20\xB0\xF8\xB0\xB3", "\x70\xB3\x74\xC7\x30\xD1\x00\xAC\x20\x00\xF5\xAC\x1C\xAC"),
+    RG_KW_KO(RG_GROUP_E, RG_KW_STRONG, "\xEB\x8D\xB0\xEC\x9D\xB4\xED\x84\xB0\xEA\xB0\x80\x20\xEC\x9C\xA0\xEC\xB6\x9C", "\xB5\xA5\xC0\xCC\xC5\xCD\xB0\xA1\x20\xC0\xAF\xC3\xE2", "\x70\xB3\x74\xC7\x30\xD1\x00\xAC\x20\x00\x20\xC7\x9C\xCD"),
+    RG_KW_KO(RG_GROUP_E, RG_KW_STRONG, "\xEB\x8D\xB0\xEC\x9D\xB4\xED\x84\xB0\xEB\xA5\xBC\x20\xEA\xB3\xB5\xEA\xB0\x9C", "\xB5\xA5\xC0\xCC\xC5\xCD\xB8\xA6\x20\xB0\xF8\xB0\xB3", "\x70\xB3\x74\xC7\x30\xD1\x7C\xB9\x20\x00\xF5\xAC\x1C\xAC"),
+    RG_KW_KO(RG_GROUP_E, RG_KW_STRONG, "\xEB\x8D\xB0\xEC\x9D\xB4\xED\x84\xB0\xEB\xA5\xBC\x20\xEC\x9C\xA0\xEC\xB6\x9C", "\xB5\xA5\xC0\xCC\xC5\xCD\xB8\xA6\x20\xC0\xAF\xC3\xE2", "\x70\xB3\x74\xC7\x30\xD1\x7C\xB9\x20\x00\x20\xC7\x9C\xCD"),
+    RG_KW_KO(RG_GROUP_E, RG_KW_STRONG, "\xEC\x9E\x90\xEB\xA3\x8C\xEA\xB0\x80\x20\xEA\xB3\xB5\xEA\xB0\x9C", "\xC0\xDA\xB7\xE1\xB0\xA1\x20\xB0\xF8\xB0\xB3", "\x90\xC7\xCC\xB8\x00\xAC\x20\x00\xF5\xAC\x1C\xAC"),
+    RG_KW_KO(RG_GROUP_E, RG_KW_STRONG, "\xEC\x9E\x90\xEB\xA3\x8C\xEA\xB0\x80\x20\xEC\x9C\xA0\xEC\xB6\x9C", "\xC0\xDA\xB7\xE1\xB0\xA1\x20\xC0\xAF\xC3\xE2", "\x90\xC7\xCC\xB8\x00\xAC\x20\x00\x20\xC7\x9C\xCD"),
+    RG_KW_KO(RG_GROUP_E, RG_KW_STRONG, "\xEC\x9E\x90\xEB\xA3\x8C\xEB\xA5\xBC\x20\xEA\xB3\xB5\xEA\xB0\x9C", "\xC0\xDA\xB7\xE1\xB8\xA6\x20\xB0\xF8\xB0\xB3", "\x90\xC7\xCC\xB8\x7C\xB9\x20\x00\xF5\xAC\x1C\xAC"),
+    RG_KW_KO(RG_GROUP_E, RG_KW_STRONG, "\xEC\x9E\x90\xEB\xA3\x8C\xEB\xA5\xBC\x20\xEC\x9C\xA0\xEC\xB6\x9C", "\xC0\xDA\xB7\xE1\xB8\xA6\x20\xC0\xAF\xC3\xE2", "\x90\xC7\xCC\xB8\x7C\xB9\x20\x00\x20\xC7\x9C\xCD"),
+    RG_KW_KO(RG_GROUP_E, RG_KW_STRONG, "\xEB\xAA\xA8\xEB\x93\xA0\x20\xED\x8C\x8C\xEC\x9D\xBC\xEC\x9D\xB4\x20\xEA\xB3\xB5\xEA\xB0\x9C", "\xB8\xF0\xB5\xE7\x20\xC6\xC4\xC0\xCF\xC0\xCC\x20\xB0\xF8\xB0\xB3", "\xA8\xBA\xE0\xB4\x20\x00\x0C\xD3\x7C\xC7\x74\xC7\x20\x00\xF5\xAC\x1C\xAC"),
+    RG_KW_KO(RG_GROUP_E, RG_KW_STRONG, "\xEB\xAA\xA8\xEB\x93\xA0\x20\xED\x8C\x8C\xEC\x9D\xBC\xEC\x9D\xB4\x20\xEC\x9C\xA0\xEC\xB6\x9C", "\xB8\xF0\xB5\xE7\x20\xC6\xC4\xC0\xCF\xC0\xCC\x20\xC0\xAF\xC3\xE2", "\xA8\xBA\xE0\xB4\x20\x00\x0C\xD3\x7C\xC7\x74\xC7\x20\x00\x20\xC7\x9C\xCD"),
+    RG_KW_KO(RG_GROUP_E, RG_KW_STRONG, "\xEA\xB7\x80\xED\x95\x98\xEC\x9D\x98\x20\xEC\xA0\x95\xEB\xB3\xB4\xEA\xB0\x80\x20\xEA\xB3\xB5\xEA\xB0\x9C", "\xB1\xCD\xC7\xCF\xC0\xC7\x20\xC1\xA4\xBA\xB8\xB0\xA1\x20\xB0\xF8\xB0\xB3", "\xC0\xAD\x58\xD5\x58\xC7\x20\x00\x15\xC8\xF4\xBC\x00\xAC\x20\x00\xF5\xAC\x1C\xAC"),
+    RG_KW_KO(RG_GROUP_E, RG_KW_STRONG, "\xEA\xB7\x80\xED\x95\x98\xEC\x9D\x98\x20\xEC\xA0\x95\xEB\xB3\xB4\xEA\xB0\x80\x20\xEC\x9C\xA0\xEC\xB6\x9C", "\xB1\xCD\xC7\xCF\xC0\xC7\x20\xC1\xA4\xBA\xB8\xB0\xA1\x20\xC0\xAF\xC3\xE2", "\xC0\xAD\x58\xD5\x58\xC7\x20\x00\x15\xC8\xF4\xBC\x00\xAC\x20\x00\x20\xC7\x9C\xCD"),
+    RG_KW_KO(RG_GROUP_E, RG_KW_STRONG, "\xEB\x8B\xB9\xEC\x8B\xA0\xEC\x9D\x98\x20\xEC\xA0\x95\xEB\xB3\xB4\xEA\xB0\x80\x20\xEA\xB3\xB5\xEA\xB0\x9C", "\xB4\xE7\xBD\xC5\xC0\xC7\x20\xC1\xA4\xBA\xB8\xB0\xA1\x20\xB0\xF8\xB0\xB3", "\xF9\xB2\xE0\xC2\x58\xC7\x20\x00\x15\xC8\xF4\xBC\x00\xAC\x20\x00\xF5\xAC\x1C\xAC"),
+    RG_KW_KO(RG_GROUP_E, RG_KW_STRONG, "\xEB\x8B\xB9\xEC\x8B\xA0\xEC\x9D\x98\x20\xEC\xA0\x95\xEB\xB3\xB4\xEA\xB0\x80\x20\xEC\x9C\xA0\xEC\xB6\x9C", "\xB4\xE7\xBD\xC5\xC0\xC7\x20\xC1\xA4\xBA\xB8\xB0\xA1\x20\xC0\xAF\xC3\xE2", "\xF9\xB2\xE0\xC2\x58\xC7\x20\x00\x15\xC8\xF4\xBC\x00\xAC\x20\x00\x20\xC7\x9C\xCD"),
+    /* Korean deadlines/deletion */
+    RG_KW_KO(RG_GROUP_E, 0u, "\xEA\xB3\xB5\xEA\xB0\x9C", "\xB0\xF8\xB0\xB3", "\xF5\xAC\x1C\xAC"),
+    RG_KW_KO(RG_GROUP_E, 0u, "\xEC\x9C\xA0\xEC\xB6\x9C", "\xC0\xAF\xC3\xE2", "\x20\xC7\x9C\xCD"),
+    RG_KW_KO(RG_GROUP_E, 0u, "\xED\x8F\xAD\xEB\xA1\x9C", "\xC6\xF8\xB7\xCE", "\xED\xD3\x5C\xB8"),
+    RG_KW_KO(RG_GROUP_E, 0u, "\xEC\x82\xAD\xEC\xA0\x9C", "\xBB\xE8\xC1\xA6", "\xAD\xC0\x1C\xC8"),
+    RG_KW_KO(RG_GROUP_E, 0u, "\xED\x8C\x8C\xEA\xB8\xB0", "\xC6\xC4\xB1\xE2", "\x0C\xD3\x30\xAE"),
+    RG_KW_KO(RG_GROUP_E, 0u, "\xEC\xA7\x80\xEC\x9B\x8C", "\xC1\xF6\xBF\xF6", "\xC0\xC9\xCC\xC6"),
+    RG_KW_KO(RG_GROUP_E, 0u, "\xEC\x98\x81\xEA\xB5\xAC", "\xBF\xB5\xB1\xB8", "\x01\xC6\x6C\xAD"),
+    RG_KW_KO(RG_GROUP_E, 0u, "\xEB\xB3\xB5\xEA\xB5\xAC\xED\x95\xA0\x20\xEC\x88\x98\x20\xEC\x97\x86", "\xBA\xB9\xB1\xB8\xC7\xD2\x20\xBC\xF6\x20\xBE\xF8", "\xF5\xBC\x6C\xAD\x60\xD5\x20\x00\x18\xC2\x20\x00\xC6\xC5"),
+    RG_KW_KO(RG_GROUP_E, 0u, "\xEB\xB3\xB5\xEA\xB5\xAC\x20\xEB\xB6\x88\xEA\xB0\x80\xEB\x8A\xA5", "\xBA\xB9\xB1\xB8\x20\xBA\xD2\xB0\xA1\xB4\xC9", "\xF5\xBC\x6C\xAD\x20\x00\x88\xBD\x00\xAC\xA5\xB2"),
+    RG_KW_KO(RG_GROUP_E, 0u, "\xEB\x90\x98\xEC\xB0\xBE\xEC\x9D\x84\x20\xEC\x88\x98\x20\xEC\x97\x86", "\xB5\xC7\xC3\xA3\xC0\xBB\x20\xBC\xF6\x20\xBE\xF8", "\x18\xB4\x3E\xCC\x44\xC7\x20\x00\x18\xC2\x20\x00\xC6\xC5"),
+    RG_KW_KO(RG_GROUP_E, 0u, "\xEC\x8B\x9C\xEA\xB0\x84\x20\xEC\x9D\xB4\xEB\x82\xB4", "\xBD\xC3\xB0\xA3\x20\xC0\xCC\xB3\xBB", "\xDC\xC2\x04\xAC\x20\x00\x74\xC7\xB4\xB0"),
+    RG_KW_KO(RG_GROUP_E, 0u, "\xEC\x8B\x9C\xEA\xB0\x84", "\xBD\xC3\xB0\xA3", "\xDC\xC2\x04\xAC"),
+    RG_KW_KO(RG_GROUP_E, 0u, "\xEC\x9D\xB4\xEB\x82\xB4", "\xC0\xCC\xB3\xBB", "\x74\xC7\xB4\xB0"),
+    RG_KW_KO(RG_GROUP_E, 0u, "\xEA\xB8\xB0\xED\x95\x9C", "\xB1\xE2\xC7\xD1", "\x30\xAE\x5C\xD5"),
+    RG_KW_KO(RG_GROUP_E, 0u, "\xEB\xA7\x88\xEA\xB0\x90", "\xB8\xB6\xB0\xA8", "\xC8\xB9\x10\xAC"),
+    RG_KW_KO(RG_GROUP_E, 0u, "\xEB\xAA\xB8\xEA\xB0\x92", "\xB8\xF6\xB0\xAA", "\xB8\xBA\x12\xAC"),
+    RG_KW_KO(RG_GROUP_E, 0u, "\xEA\xB3\xB5\xEA\xB0\x9C\xED\x95\x98", "\xB0\xF8\xB0\xB3\xC7\xCF", "\xF5\xAC\x1C\xAC\x58\xD5"),
+    RG_KW_KO(RG_GROUP_E, 0u, "\xEC\x9C\xA0\xEC\xB6\x9C\xED\x95\x98", "\xC0\xAF\xC3\xE2\xC7\xCF", "\x20\xC7\x9C\xCD\x58\xD5"),
+    RG_KW_KO(RG_GROUP_E, 0u, "\xEC\x82\xAD\xEC\xA0\x9C\xED\x95\x98", "\xBB\xE8\xC1\xA6\xC7\xCF", "\xAD\xC0\x1C\xC8\x58\xD5"),
+    RG_KW_KO(RG_GROUP_E, 0u, "\xEC\xA7\x80\xEC\x9A\xB0", "\xC1\xF6\xBF\xEC", "\xC0\xC9\xB0\xC6"),
+    RG_KW_KO(RG_GROUP_E, 0u, "\xED\x8C\x90\xEB\xA7\xA4\xED\x95\x98", "\xC6\xC7\xB8\xC5\xC7\xCF", "\x10\xD3\xE4\xB9\x58\xD5"),
+    RG_KW_KO(RG_GROUP_E, 0u, "\xED\x8C\x94\xEA\xB2\xA0", "\xC6\xC8\xB0\xDA", "\x14\xD3\xA0\xAC"),
+
+    /* educational context; caps the score for training material */
+    RG_KW_ASCII(0u, RG_KW_TRAINING, "ransomware is"),
+    RG_KW_ASCII(0u, RG_KW_TRAINING, "ransomware that"),
+    RG_KW_ASCII(0u, RG_KW_TRAINING, "what is ransomware"),
+    RG_KW_ASCII(0u, RG_KW_TRAINING, "about ransomware"),
+    RG_KW_ASCII(0u, RG_KW_TRAINING, "malware is"),
+    RG_KW_ASCII(0u, RG_KW_TRAINING, "malware that"),
+    RG_KW_ASCII(0u, RG_KW_TRAINING, "security awareness"),
+    RG_KW_ASCII(0u, RG_KW_TRAINING, "awareness training"),
+    RG_KW_ASCII(0u, RG_KW_TRAINING, "security training"),
+    RG_KW_ASCII(0u, RG_KW_TRAINING, "cyber hygiene"),
+    RG_KW_ASCII(0u, RG_KW_TRAINING, "ransomware protection"),
+    RG_KW_ASCII(0u, RG_KW_TRAINING, "ransomware prevention"),
+    RG_KW_ASCII(0u, RG_KW_TRAINING, "ransomware detection"),
+    RG_KW_ASCII(0u, RG_KW_TRAINING, "ransomware response"),
+    RG_KW_ASCII(0u, RG_KW_TRAINING, "ransomware recovery"),
+    RG_KW_ASCII(0u, RG_KW_TRAINING, "protect against ransomware"),
+    RG_KW_ASCII(0u, RG_KW_TRAINING, "protection from ransomware"),
+    RG_KW_ASCII(0u, RG_KW_TRAINING, "this course"),
+    RG_KW_ASCII(0u, RG_KW_TRAINING, "this training"),
+    RG_KW_ASCII(0u, RG_KW_TRAINING, "this article"),
+    RG_KW_ASCII(0u, RG_KW_TRAINING, "this guide"),
+    RG_KW_ASCII(0u, RG_KW_TRAINING, "this document"),
+    RG_KW_ASCII(0u, RG_KW_TRAINING, "in this course"),
+    RG_KW_ASCII(0u, RG_KW_TRAINING, "we will learn"),
+    RG_KW_ASCII(0u, RG_KW_TRAINING, "learn how"),
+    RG_KW_ASCII(0u, RG_KW_TRAINING, "overview of"),
+    RG_KW_ASCII(0u, RG_KW_TRAINING, "introduction to"),
+    RG_KW_ASCII(0u, RG_KW_TRAINING, "attackers encrypt"),
+    RG_KW_ASCII(0u, RG_KW_TRAINING, "attackers demand"),
+    RG_KW_ASCII(0u, RG_KW_TRAINING, "how attackers"),
+    /* Korean educational context */
+    RG_KW_KO(0u, RG_KW_TRAINING, "\xEB\x9E\x9C\xEC\x84\xAC\xEC\x9B\xA8\xEC\x96\xB4\xEB\x8A\x94", "\xB7\xA3\xBC\xB6\xBF\xFE\xBE\xEE\xB4\xC2", "\x9C\xB7\x2C\xC1\xE8\xC6\xB4\xC5\x94\xB2"),
+    RG_KW_KO(0u, RG_KW_TRAINING, "\xEB\x9E\x9C\xEC\x84\xAC\xEC\x9B\xA8\xEC\x96\xB4\xEB\x9E\x80", "\xB7\xA3\xBC\xB6\xBF\xFE\xBE\xEE\xB6\xF5", "\x9C\xB7\x2C\xC1\xE8\xC6\xB4\xC5\x80\xB7"),
+    RG_KW_KO(0u, RG_KW_TRAINING, "\xEB\x9E\x9C\xEC\x84\xAC\xEC\x9B\xA8\xEC\x96\xB4\xEB\xA5\xBC", "\xB7\xA3\xBC\xB6\xBF\xFE\xBE\xEE\xB8\xA6", "\x9C\xB7\x2C\xC1\xE8\xC6\xB4\xC5\x7C\xB9"),
+    RG_KW_KO(0u, RG_KW_TRAINING, "\xEB\x9E\x9C\xEC\x84\xAC\xEC\x9B\xA8\xEC\x96\xB4\xEC\x9D\x98", "\xB7\xA3\xBC\xB6\xBF\xFE\xBE\xEE\xC0\xC7", "\x9C\xB7\x2C\xC1\xE8\xC6\xB4\xC5\x58\xC7"),
+    RG_KW_KO(0u, RG_KW_TRAINING, "\xEB\x9E\x9C\xEC\x84\xAC\xEC\x9B\xA8\xEC\x96\xB4\x20\xED\x94\xBC\xED\x95\xB4", "\xB7\xA3\xBC\xB6\xBF\xFE\xBE\xEE\x20\xC7\xC7\xC7\xD8", "\x9C\xB7\x2C\xC1\xE8\xC6\xB4\xC5\x20\x00\x3C\xD5\x74\xD5"),
+    RG_KW_KO(0u, RG_KW_TRAINING, "\xEB\x9E\x9C\xEC\x84\xAC\xEC\x9B\xA8\xEC\x96\xB4\x20\xEA\xB0\x90\xEC\x97\xBC", "\xB7\xA3\xBC\xB6\xBF\xFE\xBE\xEE\x20\xB0\xA8\xBF\xB0", "\x9C\xB7\x2C\xC1\xE8\xC6\xB4\xC5\x20\x00\x10\xAC\xFC\xC5"),
+    RG_KW_KO(0u, RG_KW_TRAINING, "\xEB\x9E\x9C\xEC\x84\xAC\xEC\x9B\xA8\xEC\x96\xB4\x20\xEC\x98\x88\xEB\xB0\xA9", "\xB7\xA3\xBC\xB6\xBF\xFE\xBE\xEE\x20\xBF\xB9\xB9\xE6", "\x9C\xB7\x2C\xC1\xE8\xC6\xB4\xC5\x20\x00\x08\xC6\x29\xBC"),
+    RG_KW_KO(0u, RG_KW_TRAINING, "\xEB\x9E\x9C\xEC\x84\xAC\xEC\x9B\xA8\xEC\x96\xB4\x20\xEB\x8C\x80\xEC\x9D\x91", "\xB7\xA3\xBC\xB6\xBF\xFE\xBE\xEE\x20\xB4\xEB\xC0\xC0", "\x9C\xB7\x2C\xC1\xE8\xC6\xB4\xC5\x20\x00\x00\xB3\x51\xC7"),
+    RG_KW_KO(0u, RG_KW_TRAINING, "\xEB\x9E\x9C\xEC\x84\xAC\xEC\x9B\xA8\xEC\x96\xB4\x20\xEA\xB3\xB5\xEA\xB2\xA9", "\xB7\xA3\xBC\xB6\xBF\xFE\xBE\xEE\x20\xB0\xF8\xB0\xDD", "\x9C\xB7\x2C\xC1\xE8\xC6\xB4\xC5\x20\x00\xF5\xAC\xA9\xAC"),
+    RG_KW_KO(0u, RG_KW_TRAINING, "\xEB\x9E\x9C\xEC\x84\xAC\xEC\x9B\xA8\xEC\x96\xB4\x20\xEC\x9C\x84\xED\x98\x91", "\xB7\xA3\xBC\xB6\xBF\xFE\xBE\xEE\x20\xC0\xA7\xC7\xF9", "\x9C\xB7\x2C\xC1\xE8\xC6\xB4\xC5\x20\x00\x04\xC7\x11\xD6"),
+    RG_KW_KO(0u, RG_KW_TRAINING, "\xEB\x9E\x9C\xEC\x84\xAC\xEC\x9B\xA8\xEC\x96\xB4\x20\xED\x99\x95\xEC\x82\xB0", "\xB7\xA3\xBC\xB6\xBF\xFE\xBE\xEE\x20\xC8\xAE\xBB\xEA", "\x9C\xB7\x2C\xC1\xE8\xC6\xB4\xC5\x20\x00\x55\xD6\xB0\xC0"),
+    RG_KW_KO(0u, RG_KW_TRAINING, "\xEC\x95\x85\xEC\x84\xB1\xEC\xBD\x94\xEB\x93\x9C", "\xBE\xC7\xBC\xBA\xC4\xDA\xB5\xE5", "\x45\xC5\x31\xC1\x54\xCF\xDC\xB4"),
+    RG_KW_KO(0u, RG_KW_TRAINING, "\xEC\x95\x85\xEC\x84\xB1\x20\xEC\xBD\x94\xEB\x93\x9C", "\xBE\xC7\xBC\xBA\x20\xC4\xDA\xB5\xE5", "\x45\xC5\x31\xC1\x20\x00\x54\xCF\xDC\xB4"),
+    RG_KW_KO(0u, RG_KW_TRAINING, "\xEB\xB3\xB4\xEC\x95\x88\x20\xEA\xB5\x90\xEC\x9C\xA1", "\xBA\xB8\xBE\xC8\x20\xB1\xB3\xC0\xB0", "\xF4\xBC\x48\xC5\x20\x00\x50\xAD\x21\xC7"),
+    RG_KW_KO(0u, RG_KW_TRAINING, "\xEB\xB3\xB4\xEC\x95\x88\xEA\xB5\x90\xEC\x9C\xA1", "\xBA\xB8\xBE\xC8\xB1\xB3\xC0\xB0", "\xF4\xBC\x48\xC5\x50\xAD\x21\xC7"),
+    RG_KW_KO(0u, RG_KW_TRAINING, "\xEC\x82\xAC\xEC\x9D\xB4\xEB\xB2\x84\x20\xEB\xB3\xB4\xEC\x95\x88", "\xBB\xE7\xC0\xCC\xB9\xF6\x20\xBA\xB8\xBE\xC8", "\xAC\xC0\x74\xC7\x84\xBC\x20\x00\xF4\xBC\x48\xC5"),
+    RG_KW_KO(0u, RG_KW_TRAINING, "\xEC\xA0\x95\xEB\xB3\xB4\x20\xEB\xB3\xB4\xEC\x95\x88", "\xC1\xA4\xBA\xB8\x20\xBA\xB8\xBE\xC8", "\x15\xC8\xF4\xBC\x20\x00\xF4\xBC\x48\xC5"),
+    RG_KW_KO(0u, RG_KW_TRAINING, "\xED\x94\xBC\xED\x95\xB4\xEB\xA5\xBC\x20\xEC\x98\x88\xEB\xB0\xA9", "\xC7\xC7\xC7\xD8\xB8\xA6\x20\xBF\xB9\xB9\xE6", "\x3C\xD5\x74\xD5\x7C\xB9\x20\x00\x08\xC6\x29\xBC"),
+    RG_KW_KO(0u, RG_KW_TRAINING, "\xEC\x98\x88\xEB\xB0\xA9\xED\x95\x98\xEB\xA0\xA4\xEB\xA9\xB4", "\xBF\xB9\xB9\xE6\xC7\xCF\xB7\xC1\xB8\xE9", "\x08\xC6\x29\xBC\x58\xD5\x24\xB8\x74\xBA"),
+    RG_KW_KO(0u, RG_KW_TRAINING, "\xEB\xB3\xB4\xED\x98\xB8\xED\x95\x98\xEB\x8A\x94\x20\xEB\xB0\xA9\xEB\xB2\x95", "\xBA\xB8\xC8\xA3\xC7\xCF\xB4\xC2\x20\xB9\xE6\xB9\xFD", "\xF4\xBC\x38\xD6\x58\xD5\x94\xB2\x20\x00\x29\xBC\x95\xBC"),
+    RG_KW_KO(0u, RG_KW_TRAINING, "\xEB\xB0\xB1\xEC\x97\x85\xEA\xB3\xBC\x20\xEB\xB3\xB4\xEC\x95\x88", "\xB9\xE9\xBE\xF7\xB0\xFA\x20\xBA\xB8\xBE\xC8", "\x31\xBC\xC5\xC5\xFC\xAC\x20\x00\xF4\xBC\x48\xC5"),
+    RG_KW_KO(0u, RG_KW_TRAINING, "\xEB\xB0\xB1\xEC\x97\x85\x20\xEB\xB0\x8F\x20\xEB\xB3\xB4\xEC\x95\x88", "\xB9\xE9\xBE\xF7\x20\xB9\xD7\x20\xBA\xB8\xBE\xC8", "\x31\xBC\xC5\xC5\x20\x00\x0F\xBC\x20\x00\xF4\xBC\x48\xC5"),
+    RG_KW_KO(0u, RG_KW_TRAINING, "\xEC\x9D\xB4\x20\xEA\xB0\x95\xEC\xA2\x8C", "\xC0\xCC\x20\xB0\xAD\xC1\xC2", "\x74\xC7\x20\x00\x15\xAC\x8C\xC8"),
+    RG_KW_KO(0u, RG_KW_TRAINING, "\xEC\x9D\xB4\x20\xEA\xB5\x90\xEC\x9C\xA1", "\xC0\xCC\x20\xB1\xB3\xC0\xB0", "\x74\xC7\x20\x00\x50\xAD\x21\xC7"),
+    RG_KW_KO(0u, RG_KW_TRAINING, "\xEC\x9D\xB4\x20\xEA\xB8\xB0\xEC\x82\xAC", "\xC0\xCC\x20\xB1\xE2\xBB\xE7", "\x74\xC7\x20\x00\x30\xAE\xAC\xC0"),
+    RG_KW_KO(0u, RG_KW_TRAINING, "\xEC\x9D\xB4\x20\xEB\xAC\xB8\xEC\x84\x9C", "\xC0\xCC\x20\xB9\xAE\xBC\xAD", "\x74\xC7\x20\x00\x38\xBB\x1C\xC1"),
+    RG_KW_KO(0u, RG_KW_TRAINING, "\xEC\x9D\xB4\x20\xEC\x95\x88\xEB\x82\xB4", "\xC0\xCC\x20\xBE\xC8\xB3\xBB", "\x74\xC7\x20\x00\x48\xC5\xB4\xB0"),
+    RG_KW_KO(0u, RG_KW_TRAINING, "\xED\x95\x99\xEC\x8A\xB5\x20\xEB\xAA\xA9\xED\x91\x9C", "\xC7\xD0\xBD\xC0\x20\xB8\xF1\xC7\xA5", "\x59\xD5\xB5\xC2\x20\x00\xA9\xBA\x5C\xD4"),
+    RG_KW_KO(0u, RG_KW_TRAINING, "\xEC\x95\x8C\xEC\x95\x84\xEB\xB4\x85\xEB\x8B\x88\xEB\x8B\xA4", "\xBE\xCB\xBE\xC6\xBA\xBE\xB4\xCF\xB4\xD9", "\x4C\xC5\x44\xC5\x05\xBD\xC8\xB2\xE4\xB2"),
+    RG_KW_KO(0u, RG_KW_TRAINING, "\xEC\x82\xB4\xED\x8E\xB4\xEB\xB4\x85\xEB\x8B\x88\xEB\x8B\xA4", "\xBB\xEC\xC6\xEC\xBA\xBE\xB4\xCF\xB4\xD9", "\xB4\xC0\xB4\xD3\x05\xBD\xC8\xB2\xE4\xB2"),
+
+    /* protective context for training material */
+    RG_KW_ASCII(0u, RG_KW_PROTECT, "protect your organization"),
+    RG_KW_ASCII(0u, RG_KW_PROTECT, "protect yourself"),
+    RG_KW_ASCII(0u, RG_KW_PROTECT, "protect your files"),
+    RG_KW_ASCII(0u, RG_KW_PROTECT, "protect against"),
+    RG_KW_ASCII(0u, RG_KW_PROTECT, "protect from"),
+    RG_KW_ASCII(0u, RG_KW_PROTECT, "protection from"),
+    RG_KW_ASCII(0u, RG_KW_PROTECT, "offline backup"),
+    RG_KW_ASCII(0u, RG_KW_PROTECT, "offline backups"),
+    RG_KW_ASCII(0u, RG_KW_PROTECT, "back up your"),
+    RG_KW_ASCII(0u, RG_KW_PROTECT, "patching"),
+    RG_KW_ASCII(0u, RG_KW_PROTECT, "patch management"),
+    RG_KW_ASCII(0u, RG_KW_PROTECT, "security patch"),
+    RG_KW_ASCII(0u, RG_KW_PROTECT, "apply patches"),
+    RG_KW_ASCII(0u, RG_KW_PROTECT, "install patches"),
+    RG_KW_ASCII(0u, RG_KW_PROTECT, "antivirus"),
+    RG_KW_ASCII(0u, RG_KW_PROTECT, "security awareness"),
+    RG_KW_ASCII(0u, RG_KW_PROTECT, "awareness training"),
+    RG_KW_ASCII(0u, RG_KW_PROTECT, "security training"),
+    RG_KW_ASCII(0u, RG_KW_PROTECT, "cyber hygiene"),
+    RG_KW_ASCII(0u, RG_KW_PROTECT, "ransomware protection"),
+    RG_KW_ASCII(0u, RG_KW_PROTECT, "ransomware prevention"),
+    RG_KW_ASCII(0u, RG_KW_PROTECT, "ransomware detection"),
+    RG_KW_ASCII(0u, RG_KW_PROTECT, "ransomware response"),
+    RG_KW_ASCII(0u, RG_KW_PROTECT, "ransomware recovery"),
+    RG_KW_ASCII(0u, RG_KW_PROTECT, "malware protection"),
+    RG_KW_ASCII(0u, RG_KW_PROTECT, "best practices"),
+    /* Korean protective context */
+    RG_KW_KO(0u, RG_KW_PROTECT, "\xEB\xB3\xB4\xEC\x95\x88\x20\xEA\xB5\x90\xEC\x9C\xA1", "\xBA\xB8\xBE\xC8\x20\xB1\xB3\xC0\xB0", "\xF4\xBC\x48\xC5\x20\x00\x50\xAD\x21\xC7"),
+    RG_KW_KO(0u, RG_KW_PROTECT, "\xEB\xB3\xB4\xEC\x95\x88\xEA\xB5\x90\xEC\x9C\xA1", "\xBA\xB8\xBE\xC8\xB1\xB3\xC0\xB0", "\xF4\xBC\x48\xC5\x50\xAD\x21\xC7"),
+    RG_KW_KO(0u, RG_KW_PROTECT, "\xEC\x82\xAC\xEC\x9D\xB4\xEB\xB2\x84\x20\xEB\xB3\xB4\xEC\x95\x88", "\xBB\xE7\xC0\xCC\xB9\xF6\x20\xBA\xB8\xBE\xC8", "\xAC\xC0\x74\xC7\x84\xBC\x20\x00\xF4\xBC\x48\xC5"),
+    RG_KW_KO(0u, RG_KW_PROTECT, "\xEC\xA0\x95\xEB\xB3\xB4\x20\xEB\xB3\xB4\xEC\x95\x88", "\xC1\xA4\xBA\xB8\x20\xBA\xB8\xBE\xC8", "\x15\xC8\xF4\xBC\x20\x00\xF4\xBC\x48\xC5"),
+    RG_KW_KO(0u, RG_KW_PROTECT, "\xED\x94\xBC\xED\x95\xB4\xEB\xA5\xBC\x20\xEC\x98\x88\xEB\xB0\xA9", "\xC7\xC7\xC7\xD8\xB8\xA6\x20\xBF\xB9\xB9\xE6", "\x3C\xD5\x74\xD5\x7C\xB9\x20\x00\x08\xC6\x29\xBC"),
+    RG_KW_KO(0u, RG_KW_PROTECT, "\xEC\x98\x88\xEB\xB0\xA9\xED\x95\x98\xEB\xA0\xA4\xEB\xA9\xB4", "\xBF\xB9\xB9\xE6\xC7\xCF\xB7\xC1\xB8\xE9", "\x08\xC6\x29\xBC\x58\xD5\x24\xB8\x74\xBA"),
+    RG_KW_KO(0u, RG_KW_PROTECT, "\xEB\xB3\xB4\xED\x98\xB8\xED\x95\x98\xEB\x8A\x94\x20\xEB\xB0\xA9\xEB\xB2\x95", "\xBA\xB8\xC8\xA3\xC7\xCF\xB4\xC2\x20\xB9\xE6\xB9\xFD", "\xF4\xBC\x38\xD6\x58\xD5\x94\xB2\x20\x00\x29\xBC\x95\xBC"),
+    RG_KW_KO(0u, RG_KW_PROTECT, "\xEB\xB0\xB1\xEC\x97\x85\xEA\xB3\xBC\x20\xEB\xB3\xB4\xEC\x95\x88", "\xB9\xE9\xBE\xF7\xB0\xFA\x20\xBA\xB8\xBE\xC8", "\x31\xBC\xC5\xC5\xFC\xAC\x20\x00\xF4\xBC\x48\xC5"),
+    RG_KW_KO(0u, RG_KW_PROTECT, "\xEB\xB0\xB1\xEC\x97\x85\x20\xEB\xB0\x8F\x20\xEB\xB3\xB4\xEC\x95\x88", "\xB9\xE9\xBE\xF7\x20\xB9\xD7\x20\xBA\xB8\xBE\xC8", "\x31\xBC\xC5\xC5\x20\x00\x0F\xBC\x20\x00\xF4\xBC\x48\xC5"),
+    RG_KW_KO(0u, RG_KW_PROTECT, "\xEB\xB0\xB1\xEC\x8B\xA0", "\xB9\xE9\xBD\xC5", "\x31\xBC\xE0\xC2"),
+    RG_KW_KO(0u, RG_KW_PROTECT, "\xEC\x95\x85\xEC\x84\xB1\xEC\xBD\x94\xEB\x93\x9C", "\xBE\xC7\xBC\xBA\xC4\xDA\xB5\xE5", "\x45\xC5\x31\xC1\x54\xCF\xDC\xB4"),
+    RG_KW_KO(0u, RG_KW_PROTECT, "\xEC\x95\x85\xEC\x84\xB1\x20\xEC\xBD\x94\xEB\x93\x9C", "\xBE\xC7\xBC\xBA\x20\xC4\xDA\xB5\xE5", "\x45\xC5\x31\xC1\x20\x00\x54\xCF\xDC\xB4"),
+    RG_KW_KO(0u, RG_KW_PROTECT, "\xEB\xB3\xB4\xED\x98\xB8\xED\x95\x98", "\xBA\xB8\xC8\xA3\xC7\xCF", "\xF4\xBC\x38\xD6\x58\xD5"),
+    RG_KW_KO(0u, RG_KW_PROTECT, "\xEB\xB3\xB4\xED\x98\xB8\xED\x95\xA9", "\xBA\xB8\xC8\xA3\xC7\xD5", "\xF4\xBC\x38\xD6\x69\xD5"),
+    RG_KW_KO(0u, RG_KW_PROTECT, "\xEB\xB3\xB4\xED\x98\xB8\xEB\x90\xA9", "\xBA\xB8\xC8\xA3\xB5\xCB", "\xF4\xBC\x38\xD6\x29\xB4"),
+    RG_KW_KO(0u, RG_KW_PROTECT, "\xEC\x95\x88\xEC\xA0\x84\xED\x95\x98\xEA\xB2\x8C\x20\xEC\xA7\x80", "\xBE\xC8\xC0\xFC\xC7\xCF\xB0\xD4\x20\xC1\xF6", "\x48\xC5\x04\xC8\x58\xD5\x8C\xAC\x20\x00\xC0\xC9"),
+    RG_KW_KO(0u, RG_KW_PROTECT, "\xEC\x95\x88\xEC\xA0\x84\xED\x95\x98\xEA\xB2\x8C\x20\xEB\xB3\xB4", "\xBE\xC8\xC0\xFC\xC7\xCF\xB0\xD4\x20\xBA\xB8", "\x48\xC5\x04\xC8\x58\xD5\x8C\xAC\x20\x00\xF4\xBC"),
+
+    /* benign donation context */
+    RG_KW_ASCII(0u, RG_KW_BENIGN, "donate"),
+    RG_KW_ASCII(0u, RG_KW_BENIGN, "donated"),
+    RG_KW_ASCII(0u, RG_KW_BENIGN, "donating"),
+    RG_KW_ASCII(0u, RG_KW_BENIGN, "donation"),
+    RG_KW_ASCII(0u, RG_KW_BENIGN, "donations"),
+    RG_KW_ASCII(0u, RG_KW_BENIGN, "buy me a coffee"),
+    RG_KW_ASCII(0u, RG_KW_BENIGN, "support the developer"),
+    RG_KW_ASCII(0u, RG_KW_BENIGN, "support the project"),
+    RG_KW_ASCII(0u, RG_KW_BENIGN, "support this project"),
+    RG_KW_ASCII(0u, RG_KW_BENIGN, "sponsor"),
+    RG_KW_ASCII(0u, RG_KW_BENIGN, "sponsorship"),
+    /* Korean benign context */
+    RG_KW_KO(0u, RG_KW_BENIGN, "\xEA\xB8\xB0\xEB\xB6\x80", "\xB1\xE2\xBA\xCE", "\x30\xAE\x80\xBD"),
+    RG_KW_KO(0u, RG_KW_BENIGN, "\xEA\xB8\xB0\xEB\xB6\x80\xED\x95\x98", "\xB1\xE2\xBA\xCE\xC7\xCF", "\x30\xAE\x80\xBD\x58\xD5"),
+    RG_KW_KO(0u, RG_KW_BENIGN, "\xED\x9B\x84\xEC\x9B\x90", "\xC8\xC4\xBF\xF8", "\xC4\xD6\xD0\xC6"),
+    RG_KW_KO(0u, RG_KW_BENIGN, "\xED\x9B\x84\xEC\x9B\x90\xED\x95\x98", "\xC8\xC4\xBF\xF8\xC7\xCF", "\xC4\xD6\xD0\xC6\x58\xD5"),
+    RG_KW_KO(0u, RG_KW_BENIGN, "\xED\x9B\x84\xEC\x9B\x90\xED\x95\xB4", "\xC8\xC4\xBF\xF8\xC7\xD8", "\xC4\xD6\xD0\xC6\x74\xD5"),
+    RG_KW_KO(0u, RG_KW_BENIGN, "\xED\x9B\x84\xEC\x9B\x90\xED\x95\xA9", "\xC8\xC4\xBF\xF8\xC7\xD5", "\xC4\xD6\xD0\xC6\x69\xD5"),
+    RG_KW_KO(0u, RG_KW_BENIGN, "\xED\x9B\x84\xEC\x9B\x90\xEC\x9E\x85", "\xC8\xC4\xBF\xF8\xC0\xD4", "\xC4\xD6\xD0\xC6\x85\xC7"),
+    RG_KW_KO(0u, RG_KW_BENIGN, "\xEA\xB0\x9C\xEB\xB0\x9C\xEC\x9E\x90\x20\xED\x9B\x84\xEC\x9B\x90", "\xB0\xB3\xB9\xDF\xC0\xDA\x20\xC8\xC4\xBF\xF8", "\x1C\xAC\x1C\xBC\x90\xC7\x20\x00\xC4\xD6\xD0\xC6"),
+    RG_KW_KO(0u, RG_KW_BENIGN, "\xED\x94\x84\xEB\xA1\x9C\xEC\xA0\x9D\xED\x8A\xB8\x20\xED\x9B\x84\xEC\x9B\x90", "\xC7\xC1\xB7\xCE\xC1\xA7\xC6\xAE\x20\xC8\xC4\xBF\xF8", "\x04\xD5\x5C\xB8\x1D\xC8\xB8\xD2\x20\x00\xC4\xD6\xD0\xC6"),
+    RG_KW_KO(0u, RG_KW_BENIGN, "\xEC\x84\x9C\xEB\xB2\x84\xEB\xB9\x84\x20\xED\x9B\x84\xEC\x9B\x90", "\xBC\xAD\xB9\xF6\xBA\xF1\x20\xC8\xC4\xBF\xF8", "\x1C\xC1\x84\xBC\x44\xBE\x20\x00\xC4\xD6\xD0\xC6"),
 };
 
 #define RG_NAME_TOKEN_COUNT \
@@ -491,31 +830,48 @@ static int rg_match_ascii_u16(const uint8_t *data, size_t pos, size_t start,
     return 1;
 }
 
-static int rg_match_u16(const uint8_t *data, size_t pos, size_t end,
-                        const uint16_t *pat, uint8_t len)
+static void rg_evidence_match(rg_evidence_t *ev, const rg_keyword_t *kw,
+                              size_t pos, size_t window)
 {
-    size_t j;
-    size_t need;
-
-    if (len == 0u) {
-        return 0;
-    }
-    need = (size_t)len * 2u;
-    if (need > end - pos) {
-        return 0;
-    }
-    for (j = 0u; j < (size_t)len; ++j) {
-        uint16_t unit = (uint16_t)(data[pos + j * 2u] |
-                                   ((uint16_t)data[pos + j * 2u + 1u] << 8));
-        if (unit != pat[j]) {
-            return 0;
+    if ((kw->flags & RG_KW_VICTIM) != 0u) {
+        ev->victim_seen = 1;
+        ev->last_victim = pos;
+        if (ev->crypt_strong_seen != 0 &&
+            pos - ev->last_crypt_strong <= window) {
+            ev->groups |= RG_GROUP_B;
+            ev->strong |= RG_GROUP_B;
         }
     }
-    return 1;
+    if ((kw->flags & RG_KW_CRYPT) != 0u) {
+        ev->groups |= RG_GROUP_B;
+        if ((kw->flags & RG_KW_STRONG) != 0u) {
+            ev->crypt_strong_seen = 1;
+            ev->last_crypt_strong = pos;
+            if (ev->victim_seen != 0 &&
+                pos - ev->last_victim <= window) {
+                ev->strong |= RG_GROUP_B;
+            }
+        }
+    }
+    if (kw->group != 0u) {
+        ev->groups |= (unsigned int)kw->group;
+        if ((kw->flags & RG_KW_STRONG) != 0u) {
+            ev->strong |= (unsigned int)kw->group;
+        }
+    }
+    if ((kw->flags & RG_KW_TRAINING) != 0u) {
+        ev->training = 1;
+    }
+    if ((kw->flags & RG_KW_PROTECT) != 0u) {
+        ev->protective = 1;
+    }
+    if ((kw->flags & RG_KW_BENIGN) != 0u) {
+        ev->benign = 1;
+    }
 }
 
 static void rg_scan_bytes(const uint8_t *data, size_t start, size_t end,
-                          unsigned int *groups)
+                          size_t window, rg_evidence_t *ev)
 {
     size_t pos;
     size_t k;
@@ -526,14 +882,14 @@ static void rg_scan_bytes(const uint8_t *data, size_t start, size_t end,
             if (kw->ascii != NULL) {
                 if (rg_match_ascii_bytes(data, pos, end, kw->ascii,
                                          kw->len) != 0) {
-                    *groups |= (unsigned int)kw->group;
+                    rg_evidence_match(ev, kw, pos, window);
                 }
             } else {
                 if (rg_match_raw_bytes(data, pos, end, kw->utf8,
                                        kw->len) != 0 ||
                     rg_match_raw_bytes(data, pos, end, kw->cp949,
                                        kw->cp949_len) != 0) {
-                    *groups |= (unsigned int)kw->group;
+                    rg_evidence_match(ev, kw, pos, window);
                 }
             }
         }
@@ -541,7 +897,7 @@ static void rg_scan_bytes(const uint8_t *data, size_t start, size_t end,
 }
 
 static void rg_scan_utf16le(const uint8_t *data, size_t start, size_t end,
-                            unsigned int *groups)
+                            size_t window, rg_evidence_t *ev)
 {
     size_t pos;
     size_t k;
@@ -552,11 +908,12 @@ static void rg_scan_utf16le(const uint8_t *data, size_t start, size_t end,
             if (kw->ascii != NULL) {
                 if (rg_match_ascii_u16(data, pos, start, end, kw->ascii,
                                        kw->len) != 0) {
-                    *groups |= (unsigned int)kw->group;
+                    rg_evidence_match(ev, kw, pos, window);
                 }
             } else {
-                if (rg_match_u16(data, pos, end, kw->u16, kw->u16_len) != 0) {
-                    *groups |= (unsigned int)kw->group;
+                if (rg_match_raw_bytes(data, pos, end, kw->u16le,
+                                       kw->u16_len) != 0) {
+                    rg_evidence_match(ev, kw, pos, window);
                 }
             }
         }
@@ -627,10 +984,23 @@ static int rg_path_score(const char *path)
 
 int rg_note_score(const char *path, const uint8_t *data, size_t n)
 {
+    rg_evidence_t ev;
     unsigned int groups;
+    unsigned int strong;
+    int content;
+    int strong_count;
     int score;
 
-    groups = 0u;
+    ev.groups = 0u;
+    ev.strong = 0u;
+    ev.last_victim = 0u;
+    ev.last_crypt_strong = 0u;
+    ev.victim_seen = 0;
+    ev.crypt_strong_seen = 0;
+    ev.training = 0;
+    ev.protective = 0;
+    ev.benign = 0;
+
     score = rg_path_score(path);
 
     if (data != NULL && n > 0u) {
@@ -638,28 +1008,71 @@ int rg_note_score(const char *path, const uint8_t *data, size_t n)
 
         if (limit >= 2u && data[0] == 0xFFu && data[1] == 0xFEu) {
             size_t end = 2u + ((limit - 2u) & ~(size_t)1u);
-            rg_scan_utf16le(data, 2u, end, &groups);
+            rg_scan_utf16le(data, 2u, end, RG_VICTIM_WINDOW_U16, &ev);
         } else {
             size_t start = 0u;
             if (limit >= 3u && data[0] == 0xEFu && data[1] == 0xBBu &&
                 data[2] == 0xBFu) {
                 start = 3u;
             }
-            rg_scan_bytes(data, start, limit, &groups);
+            rg_scan_bytes(data, start, limit, RG_VICTIM_WINDOW_BYTES, &ev);
         }
     }
 
+    groups = ev.groups;
+    strong = ev.strong;
+    content = 0;
+    strong_count = 0;
+
     if ((groups & RG_GROUP_B) != 0u) {
-        score += 30;
+        if ((strong & RG_GROUP_B) != 0u) {
+            content += 30;
+            ++strong_count;
+        } else {
+            content += 10;
+        }
     }
     if ((groups & RG_GROUP_C) != 0u) {
-        score += 30;
+        if ((strong & RG_GROUP_C) != 0u) {
+            content += 30;
+            ++strong_count;
+        } else {
+            content += 20;
+        }
     }
     if ((groups & RG_GROUP_D) != 0u) {
-        score += 30;
+        if ((strong & RG_GROUP_D) != 0u) {
+            content += 30;
+            ++strong_count;
+        } else {
+            content += 20;
+        }
     }
     if ((groups & RG_GROUP_E) != 0u) {
-        score += 30;
+        if ((strong & RG_GROUP_E) != 0u) {
+            content += 30;
+            ++strong_count;
+        } else {
+            if ((groups & RG_GROUP_B) != 0u ||
+                ((groups & RG_GROUP_C) != 0u &&
+                 (groups & RG_GROUP_D) != 0u)) {
+                content += 10;
+            } else {
+                content += 5;
+            }
+        }
+    }
+
+    score += content;
+    if (strong_count <= 1 && score > 25) {
+        score = 25;
+    }
+    if (ev.benign != 0 && score > 25) {
+        score = 25;
+    }
+    if (ev.training != 0 &&
+        ((strong & RG_GROUP_B) == 0u || ev.protective != 0) && score > 55) {
+        score = 55;
     }
     if (score > 100) {
         score = 100;

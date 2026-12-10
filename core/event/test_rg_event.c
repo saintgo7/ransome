@@ -21,5 +21,8 @@ int main(void) {
   rg_path_info(".gitignore", &p); CK(p.ext_hash == 0 && p.stem_hash == p.name_hash); rg_path_info("a.", &p); CK(p.ext_hash == 0 && p.ext_id == 0); rg_path_info("d\\x\\", &p); CK(p.name_hash == rg_hash_path("x", 1));
   memset(&e, 0, sizeof e); e.kind = RG_EV_MODIFY; rg_event_set_path(&e, "a.txt", NULL, 0); CK(e.flags == (RG_F_DOC | RG_F_LOWENT));
   memset(&e, 0, sizeof e); e.kind = RG_EV_CREATE; rg_event_set_path(&e, "a.csv.x1", NULL, 1); CK(e.flags == (RG_F_DOC | RG_F_LOWENT | RG_F_DOUBLE_EXT) && e.ext2_id == 21);
+  memset(&e, 0, sizeof e); e.kind = RG_EV_CREATE; rg_event_set_path(&e, "a.txt.enc", NULL, 0); CK(e.flags == (RG_F_DOC | RG_F_LOWENT) && rg_event_class_ext(&e) == 20);
+  memset(&e, 0, sizeof e); e.kind = RG_EV_RENAME; rg_event_set_path(&e, "a.csv.locked", "a.csv", 0); CK(e.flags == (RG_F_DOC | RG_F_LOWENT) && e.ext2_id == 21);
+  memset(&e, 0, sizeof e); e.kind = RG_EV_RENAME; rg_event_set_path(&e, "a.docx", "a.tmp", 0); CK(e.flags == 0 && e.ext_id == 2);
   printf("rg_event: %s\n", bad ? "FAIL" : "ok"); return bad != 0;
 }

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="referrer" content="no-referrer" />
+<title>내려받기 - 랜섬 경보기</title>
+<meta name="description" content="랜섬 경보기 내려받기. 지금은 준비 중입니다." />
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="../assets/site.css" />
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header class="top">
+<div class="wrap top-in">
+<a class="brand" href="../index.html"><img src="../assets/icon.svg" width="32" height="32" alt="" />랜섬 경보기</a>
+<nav aria-label="주 메뉴">
+<ul>
+<li><a href="../index.html#demo">시연</a></li>
+<li><a href="../index.html#how">알아채는 방법</a></li>
+<li><a href="../index.html#act">경고가 뜨면</a></li>
+<li><a href="../index.html#ways">쓰는 방법</a></li>
+<li><a href="../index.html#limits">한계와 검증</a></li>
+<li><a href="../download/index.html" aria-current="page">내려받기</a></li>
+<li><a href="../en/download/index.html" lang="en" hreflang="en">English</a></li>
+</ul>
+</nav>
+</div>
+</header>
+<main id="main">
+<section class="plain sub">
+<div class="wrap narrow">
+<h1>내려받기</h1>
+<div id="release" class="release" data-src="../data/release.json" data-size="크기" data-sum="SHA-256" data-ver="{v}판">
+<p class="release-state">준비 중</p>
+<p class="release-text">아직 내려받을 수 있는 파일이 없습니다. 첫 판이 나오면 이 자리에 파일과 확인값이 나타납니다.</p>
+<ul class="files" hidden="hidden"></ul>
+</div>
+<h2>나오면 이렇게 옮기세요</h2>
+<ol class="plain-steps">
+<li><b>인터넷이 되는 최신 PC 에서 받습니다.</b> 이 사이트가 아닌 곳에서 받은 파일은 쓰지 마세요.</li>
+<li><b>확인값을 맞춰 봅니다.</b> 받은 파일의 SHA-256 값이 화면의 값과 한 글자라도 다르면 지우고 다시 받습니다. Windows 10·11 에서는 명령 프롬프트에 아래처럼 입력합니다.<br /><code>certutil -hashfile 받은파일 SHA256</code></li>
+<li><b>CD 에 굽거나 쓰기 방지 USB 에 담습니다.</b> 감염된 PC 에서 매체로 옮겨 붙는 일을 줄입니다.</li>
+<li><b>구형 PC 에서 실행합니다.</b> 인터넷에 연결할 필요가 없습니다.</li>
+</ol>
+<p>실제 Windows PC 에서 검증하기 전입니다. <a href="../index.html#limits">한계와 검증 상태 보기</a></p>
+</div>
+</section>
+</main>
+<footer class="foot">
+<div class="wrap foot-in">
+<p><strong>랜섬 경보기</strong><br />개발 중인 프로그램입니다. 문의처: 준비 중</p>
+<ul>
+<li><a href="../guide/index.html">휴대폰 안내</a></li>
+<li><a href="../guide/print.html">인쇄용 한 장</a></li>
+<li><a href="../download/index.html">내려받기</a></li>
+<li><a href="../en/download/index.html" lang="en" hreflang="en">English</a></li>
+</ul>
+<p>이 사이트는 쿠키, 광고, 방문 기록 수집을 쓰지 않습니다.</p>
+</div>
+</footer>
+<script src="../assets/site.js" defer="defer"></script>
+</body>
+</html>

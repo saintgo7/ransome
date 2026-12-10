@@ -36,6 +36,17 @@ static const wchar_t *const ko[RGS_COUNT] = {
   L"1 랜선/외장하드/USB 뽑기",
   L"2 담당자에게 전화",
   L"3 이 컴퓨터를 만지지 않기",
+  L"랜섬 경보기를 설치했습니다.\\n이 컴퓨터를 켤 때마다 저절로 시작합니다.",
+  L"설치하지 못했습니다. 단계 %d, 오류 %d",
+  L"설치하려면 관리자 권한이 필요합니다.",
+  L"랜섬 경보기를 제거했습니다. 사건 기록은 남겨 두었습니다.",
+  L"PIN 이 맞지 않아 제거하지 않았습니다.",
+  L"확인한 파일 %d개에서 이상한 점을 찾지 못했습니다.",
+  L"확인한 파일 %d개 가운데 %d개가 수상합니다.\\n열지 말고 담당자에게 보여 주세요.",
+  L"문서 %d개 가운데 %d개의 속이 망가진 것으로 보입니다.\\n이 저장 장치를 다른 PC 에 꽂지 마세요.",
+  L"문서 %u개가 망가진 것으로 보이고 계속 늘 수 있습니다. 선을 뽑으면 다른 컴퓨터와 백업을 지킬 수 있습니다.",
+  L"파일을 망가뜨리려는 움직임이 있습니다. 지금 멈추면 파일을 지킬 수 있습니다.",
+  L"파일을 망가뜨리려는 움직임이 있습니다. 선을 뽑으면 다른 컴퓨터와 백업을 지킬 수 있습니다.",
 };
 static const wchar_t *const en[RGS_COUNT] = {
   L"Ransom Alarm",
@@ -72,6 +83,17 @@ static const wchar_t *const en[RGS_COUNT] = {
   L"1 Unplug LAN/drives/USB",
   L"2 Call your contact",
   L"3 Do not touch this PC",
+  L"Ransom Alarm is installed.\\nIt starts by itself whenever this computer is turned on.",
+  L"Installation failed. Step %d, error %d",
+  L"Administrator rights are needed to install.",
+  L"Ransom Alarm has been removed. Incident records were kept.",
+  L"The PIN is wrong. Nothing was removed.",
+  L"Checked %d files. Nothing suspicious was found.",
+  L"%d files checked, %d look suspicious.\\nDo not open them. Show your contact.",
+  L"%d documents checked, %d look damaged.\\nDo not plug this drive into another PC.",
+  L"About %u documents look damaged and more may follow. Unplugging can save other computers and backups.",
+  L"Something is trying to damage your files. Stopping now can save them.",
+  L"Something is trying to damage your files. Unplugging can save other computers and backups.",
 };
 const wchar_t *rg_str(int id, int lang_en) {
   if (id < 0 || id >= RGS_COUNT) return L"";
