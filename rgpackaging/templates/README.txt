@@ -29,6 +29,16 @@ CHECK.bat 에 폴더나 드라이브를 끌어다 놓습니다. 두 번 누르�
 설치하면 %ProgramFiles%\Ransome 에 복사되고 로그인할 때 자동으로 시작합니다.
 제거할 때는 UNINSTALL.bat 을 두 번 누릅니다.
 
+낯선 파일 두 개가 보이면
+------------------------
+내 문서와 디스크 맨 위처럼 지켜보는 곳에 미끼 파일 !000_예산.xlsx 와
+힣_보관.docx 가 생깁니다.
+이 프로그램이 둔 것이고 바이러스가 아닙니다. 누군가 폴더를 통째로 바꾸는지
+알아보려는 파일이라 엑셀이나 워드로는 열리지 않습니다. 그대로 두세요.
+옮기거나 이름을 바꾸면 직접 한 일인지 작은 창으로 묻습니다.
+두고 싶지 않으면 rg.ini 에서 canary=0 으로 바꿉니다.
+USB 나 CD 로 실행했다면 끝낼 때, 설치했다면 제거할 때 스스로 지웁니다.
+
 경고 단계
 ---------
 0  정상 — 뚜렷한 랜섬웨어 징후가 없습니다.
@@ -72,6 +82,16 @@ Installing
 2. Double-click INSTALL.bat. Windows asks for permission once.
 It copies itself to %ProgramFiles%\Ransome and starts at logon. To remove it,
 double-click UNINSTALL.bat.
+
+If you see two unfamiliar files
+-------------------------------
+Two bait files, !000_예산.xlsx and 힣_보관.docx, appear in the places it watches,
+such as Documents and the top of the disk. This program put them there. They
+are not a virus. They show whether something is changing a whole folder, so
+Excel and Word cannot open them. Please leave them alone. If you move or rename
+them, a small window asks whether it was you.
+To do without them, set canary=0 in rg.ini.
+They are removed when you close the program (USB or CD) or uninstall it.
 
 Warning levels
 --------------

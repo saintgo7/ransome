@@ -1,0 +1,213 @@
+{
+ "date": "2026-12-11",
+ "agent_sha256": "6fd0b4f010d66bc8863e4f45733d09f2a9d7d40b9c89971102d9edc15af8b5cd",
+ "rule": "문서 240개, 폴더 8개. 미끼는 맨 위 폴더에만 둘. 사람이 1초에 100개쯤 바꾸는 흉내. 0 조용함, 1 작은 창 질문, 2 경고, 3 위험",
+ "summary": [
+  {
+   "name": "rename_top",
+   "what": "맨 위 폴더의 파일을 모두 골라 이름 바꾸기",
+   "max_level": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "name": "rename_all",
+   "what": "이름 바꾸기 도구로 아래 폴더까지 모두 바꾸기",
+   "max_level": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "name": "move_all",
+   "what": "맨 위 폴더의 모든 것을 새 폴더로 옮기기",
+   "max_level": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "name": "delete_all",
+   "what": "모든 파일을 지우기",
+   "max_level": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "rename_bait",
+   "what": "미끼 하나만 이름 바꾸기",
+   "max_level": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "name": "delete_bait",
+   "what": "미끼 둘만 지우기",
+   "max_level": [
+    0,
+    0,
+    0
+   ]
+  }
+ ],
+ "runs": [
+  {
+   "name": "rename_top",
+   "seed": 1,
+   "touched": 85,
+   "max_level": 1,
+   "lines": [
+    "RG LEVEL 1 wall=1796924379433 tick=1769738517 total=45 strong=1 fam=0,45,0,0,0,0,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "rename_top",
+   "seed": 2,
+   "touched": 85,
+   "max_level": 1,
+   "lines": [
+    "RG LEVEL 1 wall=1796924394588 tick=1769753673 total=45 strong=1 fam=0,45,0,0,0,0,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "rename_top",
+   "seed": 3,
+   "touched": 85,
+   "max_level": 1,
+   "lines": [
+    "RG LEVEL 1 wall=1796924409725 tick=1769768810 total=45 strong=1 fam=0,45,0,0,0,0,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "rename_all",
+   "seed": 1,
+   "touched": 244,
+   "max_level": 1,
+   "lines": [
+    "RG LEVEL 1 wall=1796924424568 tick=1769783654 total=45 strong=1 fam=0,45,0,0,0,0,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "rename_all",
+   "seed": 2,
+   "touched": 244,
+   "max_level": 1,
+   "lines": [
+    "RG LEVEL 1 wall=1796924441033 tick=1769800089 total=45 strong=1 fam=0,45,0,0,0,0,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "rename_all",
+   "seed": 3,
+   "touched": 244,
+   "max_level": 1,
+   "lines": [
+    "RG LEVEL 1 wall=1796924457821 tick=1769816972 total=45 strong=1 fam=0,45,0,0,0,0,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "move_all",
+   "seed": 1,
+   "touched": 93,
+   "max_level": 1,
+   "lines": [
+    "RG LEVEL 1 wall=1796924474019 tick=1769833186 total=45 strong=1 fam=0,45,0,0,0,0,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "move_all",
+   "seed": 2,
+   "touched": 93,
+   "max_level": 1,
+   "lines": [
+    "RG LEVEL 1 wall=1796924488630 tick=1769847789 total=45 strong=1 fam=0,45,0,0,0,0,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "move_all",
+   "seed": 3,
+   "touched": 93,
+   "max_level": 1,
+   "lines": [
+    "RG LEVEL 1 wall=1796924504007 tick=1769863166 total=45 strong=1 fam=0,45,0,0,0,0,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "delete_all",
+   "seed": 1,
+   "touched": 244,
+   "max_level": 0,
+   "lines": []
+  },
+  {
+   "name": "delete_all",
+   "seed": 2,
+   "touched": 244,
+   "max_level": 0,
+   "lines": []
+  },
+  {
+   "name": "delete_all",
+   "seed": 3,
+   "touched": 244,
+   "max_level": 0,
+   "lines": []
+  },
+  {
+   "name": "rename_bait",
+   "seed": 1,
+   "touched": 1,
+   "max_level": 1,
+   "lines": [
+    "RG LEVEL 1 wall=1796924567763 tick=1769926927 total=45 strong=1 fam=0,45,0,0,0,0,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "rename_bait",
+   "seed": 2,
+   "touched": 1,
+   "max_level": 1,
+   "lines": [
+    "RG LEVEL 1 wall=1796924581359 tick=1769940523 total=45 strong=1 fam=0,45,0,0,0,0,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "rename_bait",
+   "seed": 3,
+   "touched": 1,
+   "max_level": 1,
+   "lines": [
+    "RG LEVEL 1 wall=1796924595689 tick=1769954854 total=45 strong=1 fam=0,45,0,0,0,0,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "delete_bait",
+   "seed": 1,
+   "touched": 2,
+   "max_level": 0,
+   "lines": []
+  },
+  {
+   "name": "delete_bait",
+   "seed": 2,
+   "touched": 2,
+   "max_level": 0,
+   "lines": []
+  },
+  {
+   "name": "delete_bait",
+   "seed": 3,
+   "touched": 2,
+   "max_level": 0,
+   "lines": []
+  }
+ ]
+}
