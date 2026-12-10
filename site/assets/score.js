@@ -118,7 +118,7 @@
     return { fam: fam, total: total, strong: strong, level: level };
   }
 
-  /* 단계 유지: 최근 600초 최고 단계 아래로 내려가지 않고, 3단계는 관리자가 풀 때까지 그대로 */
+  /* 단계 유지: 최근 600초 최고 단계 아래로 내려가지 않고, 3단계는 다시 켤 때까지 그대로 */
   function tracker() {
     var seen = [], locked = false;
     return function (now, verdict) {
