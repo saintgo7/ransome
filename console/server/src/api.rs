@@ -24,6 +24,7 @@ use crate::analyst::{self, Analysis, Report, SharedAnalyzer};
 use crate::auth::{self, Auth};
 use crate::bundle::{self, VerifyResult};
 use crate::demo::Demo;
+use crate::model::ModelClient;
 use crate::now_ms;
 use crate::qr::{self, QrResult};
 use crate::sse::Hub;
@@ -49,6 +50,7 @@ pub struct AppState {
     pub site_key: Option<[u8; 32]>,
     pub hub: Hub,
     pub analyzer: SharedAnalyzer,
+    pub model: Option<Arc<ModelClient>>,
     pub guide_html: Arc<Vec<u8>>,
     pub guide_csp: Arc<String>,
 }
@@ -489,7 +491,7 @@ async fn login(
 async fn agents(State(state): State<AppState>, headers: HeaderMap) -> ApiResult<Response> {
     require_auth(&state, &headers)?;
     if let Some(demo) = &state.demo_data {
-        return Ok(Json(demo.agents_json()).into_response());
+        return Ok(Json(demo.agents_json(now_ms())).into_response());
     }
     let list = store(&state)?
         .agents()
@@ -509,7 +511,7 @@ async fn incidents_list(
         .unwrap_or(100);
     let before = query_param(&uri, "before").and_then(|v| v.parse::<i64>().ok());
     if let Some(demo) = &state.demo_data {
-        return Ok(Json(demo.incidents_json(limit, before)).into_response());
+        return Ok(Json(demo.incidents_json(now_ms(), limit, before)).into_response());
     }
     let list = store(&state)?
         .incidents(limit, before)
@@ -526,7 +528,7 @@ async fn incident_detail(
     require_auth(&state, &headers)?;
     let id = parse_id(&id, state.demo)?;
     if let Some(demo) = &state.demo_data {
-        return match demo.incident_json(id) {
+        return match demo.incident_json(now_ms(), id) {
             Some(value) => Ok(Json(value).into_response()),
             None => Err(ApiError::not_found(true)),
         };
@@ -662,12 +664,13 @@ async fn stream(State(state): State<AppState>, headers: HeaderMap) -> ApiResult<
     let rx = state.hub.subscribe();
     let mut initial: Vec<Result<Event, Infallible>> = Vec::new();
     if let Some(demo) = &state.demo_data {
-        for value in demo.agents_json() {
+        let now = now_ms();
+        for value in demo.agents_json(now) {
             if let Ok(data) = serde_json::to_string(&value) {
                 initial.push(Ok(Event::default().event("agent").data(data)));
             }
         }
-        for value in demo.incidents_json(100, None) {
+        for value in demo.incidents_json(now, 100, None) {
             if let Ok(data) = serde_json::to_string(&value) {
                 initial.push(Ok(Event::default().event("incident").data(data)));
             }
@@ -776,13 +779,6 @@ async fn analyze(
         .incident(id)
         .map_err(|_| ApiError::internal(false))?
         .ok_or_else(|| ApiError::not_found(false))?;
-    if let Some(value) = incident
-        .analysis_json
-        .as_deref()
-        .and_then(|s| serde_json::from_str::<Value>(s).ok())
-    {
-        return Ok(Json(value).into_response());
-    }
     let raw = incident.report_json.as_deref().ok_or_else(|| {
         ApiError::new(
             StatusCode::UNPROCESSABLE_ENTITY,
@@ -799,10 +795,38 @@ async fn analyze(
             false,
         )
     })?;
-    let mut analysis: Analysis = state.analyzer.analyze(&report);
-    if !analyst::validate_analysis(&report, &analysis) {
-        analysis = Analysis::fallback();
+    let rgi: Value = serde_json::from_str(raw).map_err(|_| {
+        ApiError::new(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "bad_report",
+            "사건 기록을 읽을 수 없습니다.",
+            false,
+        )
+    })?;
+    let mut from_model = None;
+    if let Some(model) = &state.model {
+        match model.analyze(&rgi).await {
+            Ok(analysis) => from_model = Some(analysis),
+            Err(reason) => {
+                let reason: String = reason
+                    .chars()
+                    .map(|ch| if ch.is_control() { ' ' } else { ch })
+                    .take(1000)
+                    .collect();
+                eprintln!("분석 모델을 쓰지 못함: {reason}");
+            }
+        }
     }
+    let analysis = match from_model {
+        Some(analysis) => analysis,
+        None => {
+            let mut analysis = state.analyzer.analyze(&report);
+            if !analyst::validate_analysis(&report, &analysis) {
+                analysis = Analysis::fallback();
+            }
+            analysis
+        }
+    };
     let value = analyst::analysis_to_value(&analysis);
     let text = serde_json::to_string(&analysis).map_err(|_| ApiError::internal(false))?;
     store
@@ -1009,6 +1033,7 @@ mod tests {
             site_key: None,
             hub: Hub::new(),
             analyzer: crate::analyst::template_analyzer(),
+            model: None,
             guide_html: Arc::new(guide),
             guide_csp: Arc::new(csp),
         }

@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use serde_json::json;
 use serde_json::Value;
 
-use crate::analyst::{analyze_report, Analysis, Report, ReportTimeline, Suspect};
+use crate::analyst::{Analysis, Evidence, Report, ReportTimeline, Suspect};
 use crate::store::{AgentRow, IncidentRow, TimelineRow};
 
 struct AgentSeed {
@@ -15,10 +15,10 @@ struct AgentSeed {
     total: u16,
     fam_mask: u16,
     files_est: u16,
-    last_seen: i64,
+    last_seen_offset: i64,
 }
 
-fn agent(seed: AgentSeed, now: i64) -> AgentRow {
+fn agent(seed: AgentSeed) -> AgentRow {
     let n = seed.n;
     AgentRow {
         agent_id: format!("{n:016x}"),
@@ -37,8 +37,8 @@ fn agent(seed: AgentSeed, now: i64) -> AgentRow {
         agent_ver: 0x0101,
         src_caps: 33,
         site_id: 0,
-        first_seen: now - 86_400_000,
-        last_seen: seed.last_seen,
+        first_seen: -86_400_000,
+        last_seen: seed.last_seen_offset,
         note: if seed.level >= 2 {
             "backup_tool.exe".into()
         } else {
@@ -57,7 +57,7 @@ fn report(
     wall: i64,
 ) -> Report {
     let mut feat = vec![0u32; 40];
-    if fam == [50, 45, 0, 30, 0, 0, 0, 0, 5] {
+    if fam == [50, 45, 0, 30, 0, 0, 0, 0, 0] {
         if let Some(slot) = feat.get_mut(9) {
             *slot = 12;
         }
@@ -122,6 +122,170 @@ fn with_demo(mut value: Value) -> Value {
     value
 }
 
+fn fixed_analysis(id: i64, rep: &Report) -> Analysis {
+    let fam = |index: usize| rep.fam.get(index).copied().unwrap_or(0);
+    let fam_text = |index: usize, score: u32| {
+        let label = match index {
+            0 => "파일 속이 망가진 정도",
+            1 => "미끼 파일이 바뀐 정도",
+            2 => "협박 글이 생긴 정도",
+            3 => "파일 이름이 줄줄이 바뀐 정도",
+            4 => "복구 수단이 지워진 정도",
+            5 => "짧은 시간에 넓게 바뀐 정도",
+            6 => "낯선 프로그램이 많이 쓴 정도",
+            7 => "PC 안에서 AI 를 부른 정도",
+            _ => "판별 모델 점수",
+        };
+        format!("{label}가 {score}점입니다.")
+    };
+    let suspect = rep.suspects.first().map(|s| s.image.as_str()).unwrap_or("");
+    let path = rep.paths.first().map(String::as_str).unwrap_or("");
+    let level_text = format!("보고된 단계는 {}입니다.", rep.level);
+    let total_text = format!("점수 합계는 {}점입니다.", rep.total);
+    let suspect_text = format!("의심 프로그램은 {suspect} 입니다.");
+    let path_text = format!("기록된 경로는 {path} 입니다.");
+    let (verdict, hypothesis, confidence, summary, evidence) = match id {
+        1 => (
+            "ransom_likely",
+            "none",
+            90,
+            format!(
+                "파일 속이 망가진 정도가 {}점으로 가장 큽니다. 미끼 파일도 {}점이라 랜섬웨어 가능성이 큽니다.",
+                fam(0),
+                fam(1)
+            ),
+            vec![
+                Evidence {
+                    field: "fam.F1".into(),
+                    text: fam_text(0, fam(0)),
+                },
+                Evidence {
+                    field: "fam.F2".into(),
+                    text: fam_text(1, fam(1)),
+                },
+                Evidence {
+                    field: "fam.F4".into(),
+                    text: fam_text(3, fam(3)),
+                },
+                Evidence {
+                    field: "suspects[0].image".into(),
+                    text: suspect_text,
+                },
+                Evidence {
+                    field: "paths[0]".into(),
+                    text: path_text,
+                },
+            ],
+        ),
+        2 | 4 => (
+            "ransom_likely",
+            "none",
+            80,
+            format!(
+                "미끼 파일이 바뀐 정도가 {}점으로 가장 큽니다. {} 의 행위를 정상 작업으로 보기 어렵습니다.",
+                fam(1),
+                suspect
+            ),
+            vec![
+                Evidence {
+                    field: "fam.F2".into(),
+                    text: fam_text(1, fam(1)),
+                },
+                Evidence {
+                    field: "fam.F1".into(),
+                    text: fam_text(0, fam(0)),
+                },
+                Evidence {
+                    field: "suspects[0].image".into(),
+                    text: suspect_text,
+                },
+                Evidence {
+                    field: "paths[0]".into(),
+                    text: path_text,
+                },
+            ],
+        ),
+        3 => (
+            "benign_likely",
+            "backup",
+            70,
+            format!(
+                "{suspect} 가 백업 작업을 한 것으로 보입니다. 파일 속이 망가진 정도는 {}점으로 크지 않습니다.",
+                fam(0)
+            ),
+            vec![
+                Evidence {
+                    field: "suspects[0].image".into(),
+                    text: suspect_text,
+                },
+                Evidence {
+                    field: "fam.F1".into(),
+                    text: fam_text(0, fam(0)),
+                },
+                Evidence {
+                    field: "paths[0]".into(),
+                    text: path_text,
+                },
+            ],
+        ),
+        5 => (
+            "benign_likely",
+            "install",
+            70,
+            "바뀐 파일이 없어 설치 작업으로 보입니다.".into(),
+            vec![
+                Evidence {
+                    field: "level".into(),
+                    text: level_text,
+                },
+                Evidence {
+                    field: "total".into(),
+                    text: total_text,
+                },
+                Evidence {
+                    field: "suspects[0].image".into(),
+                    text: suspect_text,
+                },
+            ],
+        ),
+        _ => (
+            "benign_likely",
+            "backup",
+            70,
+            "바뀐 파일이 없어 백업 작업으로 보입니다.".into(),
+            vec![
+                Evidence {
+                    field: "level".into(),
+                    text: level_text,
+                },
+                Evidence {
+                    field: "total".into(),
+                    text: total_text,
+                },
+                Evidence {
+                    field: "suspects[0].image".into(),
+                    text: suspect_text,
+                },
+            ],
+        ),
+    };
+    let next_steps = match verdict {
+        "ransom_likely" => vec![1, 2, 4, 5, 6, 7],
+        "benign_likely" => vec![8, 5],
+        _ => vec![5, 8, 6],
+    };
+    Analysis {
+        schema: "RGA1".into(),
+        source: "template".into(),
+        verdict: verdict.into(),
+        benign_hypothesis: hypothesis.into(),
+        evidence,
+        summary_ko: summary,
+        next_steps,
+        confidence,
+    }
+}
+
 pub struct Demo {
     agents: Vec<AgentRow>,
     incidents: Vec<IncidentRow>,
@@ -131,72 +295,58 @@ pub struct Demo {
 }
 
 impl Demo {
-    pub fn new(now: i64) -> Self {
-        let seed = |n, host, level, state, total, fam_mask, files_est, last_seen| AgentSeed {
-            n,
-            host,
-            level,
-            state,
-            total,
-            fam_mask,
-            files_est,
-            last_seen,
-        };
+    pub fn new(_now: i64) -> Self {
+        let seed =
+            |n, host, level, state, total, fam_mask, files_est, last_seen_offset| AgentSeed {
+                n,
+                host,
+                level,
+                state,
+                total,
+                fam_mask,
+                files_est,
+                last_seen_offset,
+            };
         let mut agents = vec![
-            agent(seed(1, "사무실-PC1", 0, "ok", 0, 0, 0, now - 5_000), now),
-            agent(seed(2, "사무실-PC2", 0, "ok", 0, 0, 0, now - 7_000), now),
-            agent(
-                seed(
-                    3,
-                    "사무실-PC3",
-                    3,
-                    "danger",
-                    130,
-                    0b100001011,
-                    37,
-                    now - 3_000,
-                ),
-                now,
-            ),
-            agent(seed(4, "사무실-PC4", 0, "ok", 0, 0, 0, now - 9_000), now),
-            agent(
-                seed(5, "회의실-PC1", 1, "caution", 25, 0b000001, 2, now - 4_000),
-                now,
-            ),
-            agent(seed(6, "회의실-PC2", 0, "ok", 0, 0, 0, now - 11_000), now),
-            agent(
-                seed(7, "회의실-PC3", 0, "stopped", 0, 0, 0, now - 3_600_000),
-                now,
-            ),
-            agent(
-                seed(
-                    8,
-                    "회의실-PC4",
-                    2,
-                    "silent",
-                    75,
-                    0b000011,
-                    12,
-                    now - 200_000,
-                ),
-                now,
-            ),
-            agent(seed(9, "연구실-PC1", 0, "ok", 0, 0, 0, now - 6_000), now),
-            agent(
-                seed(
-                    10,
-                    "연구실-PC2",
-                    2,
-                    "warning",
-                    75,
-                    0b000011,
-                    12,
-                    now - 8_000,
-                ),
-                now,
-            ),
-            agent(seed(11, "연구실-PC3", 0, "ok", 0, 0, 0, now - 10_000), now),
-            agent(seed(12, "연구실-PC4", 0, "ok", 0, 0, 0, now - 12_000), now),
+            agent(seed(1, "사무실-PC1", 0, "ok", 0, 0, 0, -5_000)),
+            agent(seed(2, "사무실-PC2", 0, "ok", 0, 0, 0, -7_000)),
+            agent(seed(
+                3,
+                "사무실-PC3",
+                3,
+                "danger",
+                125,
+                0b000001011,
+                37,
+                -3_000,
+            )),
+            agent(seed(4, "사무실-PC4", 0, "ok", 0, 0, 0, -9_000)),
+            agent(seed(5, "회의실-PC1", 1, "caution", 25, 0b000001, 2, -4_000)),
+            agent(seed(6, "회의실-PC2", 0, "ok", 0, 0, 0, -11_000)),
+            agent(seed(7, "회의실-PC3", 0, "stopped", 0, 0, 0, -3_600_000)),
+            agent(seed(
+                8,
+                "회의실-PC4",
+                2,
+                "silent",
+                75,
+                0b000011,
+                12,
+                -200_000,
+            )),
+            agent(seed(9, "연구실-PC1", 0, "ok", 0, 0, 0, -6_000)),
+            agent(seed(
+                10,
+                "연구실-PC2",
+                2,
+                "warning",
+                75,
+                0b000011,
+                12,
+                -8_000,
+            )),
+            agent(seed(11, "연구실-PC3", 0, "ok", 0, 0, 0, -10_000)),
+            agent(seed(12, "연구실-PC4", 0, "ok", 0, 0, 0, -12_000)),
         ];
         if let Some(agent) = agents.get_mut(2) {
             agent.mm_60 = 12;
@@ -208,7 +358,7 @@ impl Demo {
                 3usize,
                 3u8,
                 "open",
-                [50, 45, 0, 30, 0, 0, 0, 0, 5],
+                [50, 45, 0, 30, 0, 0, 0, 0, 0],
                 "backup_tool.exe",
                 37u16,
             ),
@@ -266,8 +416,8 @@ impl Demo {
             let agent = agents
                 .get(agent_idx - 1)
                 .cloned()
-                .unwrap_or_else(|| agent(seed(99, "pc", 0, "ok", 0, 0, 0, now), now));
-            let opened = now - 3_600_000 + id * 60_000;
+                .unwrap_or_else(|| agent(seed(99, "pc", 0, "ok", 0, 0, 0, -5_000)));
+            let opened_offset = -3_600_000 + id * 60_000;
             let rep = report(
                 &agent.agent_id,
                 &agent.host,
@@ -275,18 +425,18 @@ impl Demo {
                 level,
                 fam,
                 suspect,
-                opened,
+                opened_offset,
             );
-            let analysis = analyze_report(&rep);
+            let analysis = fixed_analysis(id, &rep);
             let mut timeline = vec![
                 TimelineRow {
-                    at: opened,
+                    at: opened_offset,
                     kind: "alert".into(),
                     level,
                     text: format!("{} 에서 단계 {} 경보", agent.host, level),
                 },
                 TimelineRow {
-                    at: opened + 1_000,
+                    at: opened_offset + 1_000,
                     kind: "report".into(),
                     level,
                     text: "사건 기록이 도착했습니다.".into(),
@@ -294,7 +444,7 @@ impl Demo {
             ];
             if state == "acked" {
                 timeline.push(TimelineRow {
-                    at: opened + 2_000,
+                    at: opened_offset + 2_000,
                     kind: "ack".into(),
                     level,
                     text: "담당자가 확인했습니다.".into(),
@@ -302,7 +452,7 @@ impl Demo {
             }
             if id == 4 {
                 timeline.push(TimelineRow {
-                    at: opened + 180_000,
+                    at: opened_offset + 180_000,
                     kind: "silence".into(),
                     level,
                     text: "오래 소식이 없어 조용함 상태로 바뀌었습니다.".into(),
@@ -310,7 +460,7 @@ impl Demo {
             }
             if state == "closed" {
                 timeline.push(TimelineRow {
-                    at: opened + 3_000,
+                    at: opened_offset + 3_000,
                     kind: "close".into(),
                     level,
                     text: "사건을 닫았습니다.".into(),
@@ -320,8 +470,8 @@ impl Demo {
                 id,
                 agent_id: agent.agent_id.clone(),
                 host: agent.host.clone(),
-                opened,
-                updated: opened + 3_000,
+                opened: opened_offset,
+                updated: opened_offset + 3_000,
                 level,
                 state: state.into(),
                 files_est,
@@ -344,21 +494,36 @@ impl Demo {
         }
     }
 
-    pub fn agents_json(&self) -> Vec<Value> {
-        let mut agents: Vec<&AgentRow> = self.agents.iter().collect();
+    pub fn agents_json(&self, now: i64) -> Vec<Value> {
+        let mut agents: Vec<AgentRow> = self
+            .agents
+            .iter()
+            .cloned()
+            .map(|mut agent| {
+                agent.first_seen += now;
+                agent.last_seen += now;
+                agent
+            })
+            .collect();
         agents.sort_by(|a, b| {
             b.sticky()
                 .cmp(&a.sticky())
                 .then_with(|| b.last_seen.cmp(&a.last_seen))
                 .then_with(|| a.agent_id.cmp(&b.agent_id))
         });
-        agents.into_iter().map(|a| with_demo(a.to_json())).collect()
+        agents.iter().map(|a| with_demo(a.to_json())).collect()
     }
 
-    pub fn incidents_json(&self, limit: usize, before: Option<i64>) -> Vec<Value> {
-        let mut list: Vec<&IncidentRow> = self
+    pub fn incidents_json(&self, now: i64, limit: usize, before: Option<i64>) -> Vec<Value> {
+        let mut list: Vec<IncidentRow> = self
             .incidents
             .iter()
+            .cloned()
+            .map(|mut incident| {
+                incident.opened += now;
+                incident.updated += now;
+                incident
+            })
             .filter(|i| before.is_none_or(|b| i.id < b))
             .collect();
         list.sort_by_key(|a| std::cmp::Reverse(a.id));
@@ -368,17 +533,31 @@ impl Demo {
             .collect()
     }
 
-    pub fn incident_json(&self, id: i64) -> Option<Value> {
-        let incident = self.incidents.iter().find(|i| i.id == id)?;
+    pub fn incident_json(&self, now: i64, id: i64) -> Option<Value> {
+        let mut incident = self.incidents.iter().find(|i| i.id == id)?.clone();
+        incident.opened += now;
+        incident.updated += now;
         let report = self
             .reports
             .get(&id)
-            .and_then(|r| serde_json::to_value(r).ok())
+            .cloned()
+            .map(|mut report| {
+                report.wall += now;
+                serde_json::to_value(report).unwrap_or(Value::Null)
+            })
             .unwrap_or(Value::Null);
         let timeline: Vec<Value> = self
             .timelines
             .get(&id)
-            .map(|rows| rows.iter().map(TimelineRow::to_json).collect())
+            .map(|rows| {
+                rows.iter()
+                    .map(|row| {
+                        let mut row = row.clone();
+                        row.at += now;
+                        row.to_json()
+                    })
+                    .collect()
+            })
             .unwrap_or_default();
         let analysis = self
             .analyses
@@ -467,8 +646,9 @@ mod tests {
 
     #[test]
     fn demo_has_fixed_fleet_and_incidents() {
-        let demo = Demo::new(1_700_000_000_000);
-        let agents = demo.agents_json();
+        let now = 1_700_000_000_000;
+        let demo = Demo::new(now);
+        let agents = demo.agents_json(now);
         assert_eq!(agents.len(), 12);
         assert_eq!(
             agents
@@ -502,9 +682,9 @@ mod tests {
             agents.first().and_then(|a| a.get("state")),
             Some(&json!("silent"))
         );
-        assert_eq!(demo.incidents_json(100, None).len(), 6);
+        assert_eq!(demo.incidents_json(now, 100, None).len(), 6);
         for id in 1..=6 {
-            let detail = demo.incident_json(id).expect("incident");
+            let detail = demo.incident_json(now, id).expect("incident");
             assert!(detail.get("report").is_some_and(|r| !r.is_null()));
             assert!(detail
                 .get("timeline")
@@ -515,6 +695,120 @@ mod tests {
         assert_eq!(
             demo.analysis(1).map(|a| a.verdict),
             Some("ransom_likely".into())
+        );
+    }
+
+    #[test]
+    fn demo_times_move_with_now_but_ids_stay() {
+        let first_now = 1_700_000_000_000;
+        let second_now = first_now + 3 * 86_400_000;
+        let demo = Demo::new(first_now);
+
+        let first_agents = demo.agents_json(first_now);
+        let second_agents = demo.agents_json(second_now);
+        assert_eq!(first_agents.len(), second_agents.len());
+        for (first, second) in first_agents.iter().zip(&second_agents) {
+            assert_eq!(first["agent_id"], second["agent_id"]);
+            assert_eq!(
+                first_now - first["last_seen"].as_i64().expect("last_seen"),
+                second_now - second["last_seen"].as_i64().expect("last_seen")
+            );
+            assert_eq!(
+                first_now - first["first_seen"].as_i64().expect("first_seen"),
+                second_now - second["first_seen"].as_i64().expect("first_seen")
+            );
+        }
+
+        let first_list = demo.incidents_json(first_now, 100, None);
+        let second_list = demo.incidents_json(second_now, 100, None);
+        for (first, second) in first_list.iter().zip(&second_list) {
+            assert_eq!(first["id"], second["id"]);
+            assert_eq!(
+                first_now - first["opened"].as_i64().expect("opened"),
+                second_now - second["opened"].as_i64().expect("opened")
+            );
+            assert_eq!(
+                first_now - first["updated"].as_i64().expect("updated"),
+                second_now - second["updated"].as_i64().expect("updated")
+            );
+        }
+
+        for id in 1..=6 {
+            let first = demo.incident_json(first_now, id).expect("incident");
+            let second = demo.incident_json(second_now, id).expect("incident");
+            assert_eq!(first["id"], second["id"]);
+            assert_eq!(
+                first["report"]["incident_id"],
+                second["report"]["incident_id"]
+            );
+            assert_eq!(first["report"]["agent_id"], second["report"]["agent_id"]);
+            assert_eq!(
+                first_now - first["report"]["wall"].as_i64().expect("wall"),
+                second_now - second["report"]["wall"].as_i64().expect("wall")
+            );
+            let first_timeline = first["timeline"].as_array().expect("timeline");
+            let second_timeline = second["timeline"].as_array().expect("timeline");
+            assert_eq!(first_timeline.len(), second_timeline.len());
+            for (a, b) in first_timeline.iter().zip(second_timeline) {
+                assert_eq!(a["kind"], b["kind"]);
+                assert_eq!(
+                    first_now - a["at"].as_i64().expect("at"),
+                    second_now - b["at"].as_i64().expect("at")
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn demo_analysis_is_fixed_and_valid() {
+        let now = 1_700_000_000_000;
+        let later = now + 3 * 86_400_000;
+        let demo = Demo::new(now);
+        for id in 1..=6 {
+            let analysis = demo.analysis(id).expect("analysis");
+            assert_eq!(analysis.schema, "RGA1");
+            assert_eq!(analysis.source, "template");
+            assert!(!analysis.evidence.is_empty());
+            assert!(analysis.evidence.len() <= 5);
+            assert!(analysis.summary_ko.chars().count() <= 400);
+            for needle in [
+                "fam.",
+                "feat.",
+                "paths[",
+                "suspects[",
+                "mm_",
+                "wall",
+                "os_code",
+            ] {
+                assert!(
+                    !analysis.summary_ko.contains(needle),
+                    "incident {id}: {}",
+                    analysis.summary_ko
+                );
+            }
+            let mut report = demo.reports.get(&id).expect("report").clone();
+            report.wall += now;
+            assert!(
+                crate::analyst::validate_analysis(&report, &analysis),
+                "incident {id}"
+            );
+            let mut later_report = report;
+            later_report.wall += later - now;
+            assert!(
+                crate::analyst::validate_analysis(&later_report, &analysis),
+                "incident {id} later"
+            );
+            let again = demo.analysis(id).expect("analysis");
+            assert_eq!(
+                serde_json::to_value(&analysis).expect("json"),
+                serde_json::to_value(&again).expect("json")
+            );
+        }
+        assert_eq!(demo.analysis(1).expect("a1").evidence[0].field, "fam.F1");
+        assert_eq!(demo.analysis(2).expect("a2").evidence[0].field, "fam.F2");
+        assert_eq!(
+            demo.analysis(3).expect("a3").evidence[0].field,
+            "suspects[0].image"
         );
     }
 }

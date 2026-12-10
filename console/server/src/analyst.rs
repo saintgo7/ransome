@@ -363,6 +363,7 @@ impl Analyzer for TemplateAnalyzer {
     }
 }
 
+#[allow(dead_code)]
 pub fn analyze_report(report: &Report) -> Analysis {
     TemplateAnalyzer.analyze(report)
 }
