@@ -7,7 +7,7 @@
 | F1 내용 파괴(60) | mm_60≥1→15, ≥3→35, ≥8→50 / mm_600≥5→40 / mm_d24≥3→30, ≥10→60 / hient_low_60≥3→30, ≥8→45 / hient_low_d24≥3→30, ≥10→60 / tail_bad_60≥5→25 |
 | F2 미끼(55) | min(55, (canary_hit_600≥2 ? 55 : canary_hit_600≥1 ? 45 : 0) + (canary_del_600≥1 ? 10 : 0)) |
 | F3 협박문(50) | note_max_60≥70 과 note_dirs_600≥3 이 둘 다 참이면 50, 앞만 참이면 30, 뒤만 참이면 25 |
-| F4 이름 변경(40) | dblext_60≥5→25, ≥20→40 / newext_top_60≥5→25, ≥20→40 / ren_doc2unk_60≥5→30 / cdpair_60≥5→30 |
+| F4 이름 변경(40) | dblext_60≥5→25, ≥20→40 / preexist_60≥5 일 때만 newext_top_60≥5→25, ≥20→40(새 확장자만 생기는 것은 설치·브라우저도 하므로 헌 문서가 함께 바뀔 때만 센다) / ren_doc2unk_60≥5→30 / cdpair_60≥5→30 |
 | F5 복구 방해(40) | inhibit_600≥1→40 |
 | F6 속도·범위(20) | (mod_doc_60≥30 그리고 dirs_60≥3 그리고 preexist_permille_60≥500)→20 / (overflow_60≥1 그리고 preexist_60≥10)→10. ack_age_s<1800 이면 0 |
 | F7 프로세스(15) | (susp_loc∈{4,5,6} 그리고 susp_age_s<600 그리고 susp_wr_kbps≥256)→15 / (script_host_60≥1 그리고 mod_doc_60≥30)→10 |

@@ -200,6 +200,7 @@ struct rg_host {
 
   wchar_t excl[24][MAX_PATH];
   int nexcl;
+  wchar_t users[MAX_PATH];  /* 모든 사용자 폴더의 윗폴더 */
 };
 
 /* util.c */

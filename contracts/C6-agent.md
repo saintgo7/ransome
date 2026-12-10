@@ -33,7 +33,7 @@
 
 **사건 요약**: 단계가 0 에서 올라가면 사건 번호를 새로 만든다(무작위 32비트, 0 제외). `files_est` = 그 뒤 `MAGIC_BAD`, `CANARY_BAD`, 문서의 `DOUBLE_EXT` 이름 변경 가운데 하나라도 해당하는 서로 다른 파일 수(안쪽 이름 기준, 추정).
 
-**제외**: 윈도 폴더, Program Files, 임시 폴더, 설정의 `exclude` 아래 경로는 `EXCLUDED`. 단 뿌리로 직접 지정한 폴더가 그 안에 있으면 제외하지 않는다.
+**제외**: 윈도 폴더, Program Files, ProgramData, 임시 폴더, 설정의 `exclude` 아래 경로와, 모든 사용자의 프로그램 자료 폴더(`AppData`, XP 는 `Application Data`·`Local Settings`), 디스크마다 휴지통과 시스템 폴더(`$Recycle.Bin`, `$Windows.~BT`, `$WinREAgent`, `RECYCLER`, `System Volume Information`)는 `EXCLUDED`. 프로그램이 종일 파일을 바꾸는 곳이라 세면 거짓 경고가 된다. 단 뿌리로 직접 지정한 폴더가 그 안에 있으면 제외하지 않는다.
 
 **모델**: `rg_model_len` 이 0 이 아니면 시작할 때 `rg_tree_check` 로 확인하고, 맞으면 계산마다 `rg_tree_eval` 의 로짓을 `rg_score_step` 에 준다(`have_model` 1). 틀리면 `RG ERROR model` 을 한 번 남기고 모델 없이 돈다.
 

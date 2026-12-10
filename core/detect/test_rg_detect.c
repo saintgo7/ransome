@@ -925,6 +925,8 @@ static void test_score_families(void) {
   f[19] = 19; step(&s, 0, f, 0, 0, &v); CK(v.fam[3] == 25);
   f[19] = 20; step(&s, 0, f, 0, 0, &v); CK(v.fam[3] == 40);
   feat_zero(f);
+  f[20] = 20; step(&s, 0, f, 0, 0, &v); CK(v.fam[3] == 0);
+  f[15] = 5;
   f[20] = 5; step(&s, 0, f, 0, 0, &v); CK(v.fam[3] == 25);
   f[20] = 20; step(&s, 0, f, 0, 0, &v); CK(v.fam[3] == 40);
   feat_zero(f);
