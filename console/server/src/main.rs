@@ -47,6 +47,7 @@ struct Args {
     http: SocketAddr,
     udp_port: u16,
     demo: bool,
+    open_lan: bool,
     model: Option<ModelConfig>,
     check_analyst: Option<PathBuf>,
 }
@@ -133,6 +134,7 @@ fn parse_args() -> Result<Args, String> {
         http,
         udp_port,
         demo,
+        open_lan,
         model,
         check_analyst,
     })
@@ -322,6 +324,30 @@ async fn run(args: Args) -> Result<(), String> {
     let listener = TcpListener::bind(args.http)
         .await
         .map_err(|e| format!("HTTP 주소 {} 열기 실패: {e}", args.http))?;
+    let bound = listener
+        .local_addr()
+        .map_err(|e| format!("HTTP 주소 확인 실패: {e}"))?;
+    let local_ip = match bound.ip() {
+        IpAddr::V4(ip) if ip.is_unspecified() => IpAddr::V4(Ipv4Addr::LOCALHOST),
+        IpAddr::V6(_) if bound.ip().is_unspecified() => IpAddr::V6(std::net::Ipv6Addr::LOCALHOST),
+        ip => ip,
+    };
+    let shown = if local_ip.is_ipv6() {
+        format!("http://[{local_ip}]:{}/", bound.port())
+    } else {
+        format!("http://{local_ip}:{}/", bound.port())
+    };
+    println!("브라우저에서 열기: {shown}");
+    if args.open_lan {
+        println!(
+            "다른 PC 에서도 이 PC 의 주소로 열 수 있습니다 (포트 {}).",
+            bound.port()
+        );
+    }
+    {
+        use std::io::Write;
+        let _ = std::io::stdout().flush();
+    }
     loop {
         let (stream, peer) = match listener.accept().await {
             Ok(v) => v,

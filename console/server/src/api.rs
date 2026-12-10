@@ -491,7 +491,7 @@ async fn login(
 async fn agents(State(state): State<AppState>, headers: HeaderMap) -> ApiResult<Response> {
     require_auth(&state, &headers)?;
     if let Some(demo) = &state.demo_data {
-        return Ok(Json(demo.agents_json()).into_response());
+        return Ok(Json(demo.agents_json(now_ms())).into_response());
     }
     let list = store(&state)?
         .agents()
@@ -511,7 +511,7 @@ async fn incidents_list(
         .unwrap_or(100);
     let before = query_param(&uri, "before").and_then(|v| v.parse::<i64>().ok());
     if let Some(demo) = &state.demo_data {
-        return Ok(Json(demo.incidents_json(limit, before)).into_response());
+        return Ok(Json(demo.incidents_json(now_ms(), limit, before)).into_response());
     }
     let list = store(&state)?
         .incidents(limit, before)
@@ -528,7 +528,7 @@ async fn incident_detail(
     require_auth(&state, &headers)?;
     let id = parse_id(&id, state.demo)?;
     if let Some(demo) = &state.demo_data {
-        return match demo.incident_json(id) {
+        return match demo.incident_json(now_ms(), id) {
             Some(value) => Ok(Json(value).into_response()),
             None => Err(ApiError::not_found(true)),
         };
@@ -664,12 +664,13 @@ async fn stream(State(state): State<AppState>, headers: HeaderMap) -> ApiResult<
     let rx = state.hub.subscribe();
     let mut initial: Vec<Result<Event, Infallible>> = Vec::new();
     if let Some(demo) = &state.demo_data {
-        for value in demo.agents_json() {
+        let now = now_ms();
+        for value in demo.agents_json(now) {
             if let Ok(data) = serde_json::to_string(&value) {
                 initial.push(Ok(Event::default().event("agent").data(data)));
             }
         }
-        for value in demo.incidents_json(100, None) {
+        for value in demo.incidents_json(now, 100, None) {
             if let Ok(data) = serde_json::to_string(&value) {
                 initial.push(Ok(Event::default().event("incident").data(data)));
             }
