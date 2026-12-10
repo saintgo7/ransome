@@ -1,4 +1,16 @@
-"""생성기의 참값으로 RGA1 정답을 만든다."""
+"""생성기의 참값으로 RGA1 정답을 만든다.
+
+입력만 보고 판정하는 기준:
+- ransom_likely: 문서가 내용이나 읽을 수 있는 형식을 잃었다(mm_*, hient_low_*,
+  cdpair_*, tail/header 손상). 또는 원본이 사라지고 읽을 수 없는/암호화된 사본만
+  남았다. 또는 복구 명령과 손상이 함께 있다. 또는 같은 안내문이 문서 폴더마다
+  퍼지고 문서가 바뀌었다. 그리고 이 일을 설명할 프로그램이 입력에 없다.
+- benign_likely: 프로그램·장소·명령·결과가 맞는 하나의 일상적인 설명이 있고
+  문서를 계속 쓸 수 있다. 형식이 유효하거나(mm 거의 0), 원본이 남아 있거나
+  (delete_60 거의 0), 결과가 알맞은 곳의 알려진 형식이다.
+- unclear: 결정적인 사실이 없거나 서로 어긋난다. 무엇을 물어봐야 하는지
+  summary 에 적는다.
+"""
 from __future__ import annotations
 
 import random
@@ -39,10 +51,10 @@ FEATURE_SENTENCE = {
     "dirs_60": "변경이 {value}개 폴더에 퍼졌습니다.",
     "exts_60": "변경된 확장자가 {value}가지입니다.",
     "overflow_60": "사건 넘침이 {value}번 있었습니다.",
-    "mm_10": "짧은 순간에 문서 {value}개의 속이 바뀌었습니다.",
-    "mm_60": "일 분 사이에 문서 {value}개의 속이 바뀌었습니다.",
-    "mm_600": "십 분 사이에 문서 {value}개의 속이 바뀌었습니다.",
-    "mm_d24": "하루 사이에 문서 {value}개의 속이 바뀌었습니다.",
+    "mm_10": "짧은 순간에 문서 {value}개가 형식을 잃었습니다.",
+    "mm_60": "일 분 사이에 문서 {value}개가 형식을 잃었습니다.",
+    "mm_600": "십 분 사이에 문서 {value}개가 형식을 잃었습니다.",
+    "mm_d24": "하루 사이에 문서 {value}개가 형식을 잃었습니다.",
     "hient_low_60": "낮은 엔트로피 파일 {value}개가 암호화된 것처럼 바뀌었습니다.",
     "sampled_60": "표본으로 확인한 파일이 {value}개입니다.",
     "mm_permille_60": "표본 가운데 매직 불일치 비율이 {value}입니다.",
@@ -231,7 +243,7 @@ def _field_value(rgi: dict[str, object], field: str) -> tuple[str, object] | Non
     return None
 
 
-def sentence_for_field(rgi: dict[str, object], field: str) -> str:
+def _sentence_base(rgi: dict[str, object], field: str) -> str:
     """필드 값을 그대로 담은 한국어 한 문장."""
     resolved = _field_value(rgi, field)
     if resolved is None:
@@ -314,6 +326,15 @@ UNCLEAR_NOTE_FIRST: tuple[str, ...] = (
 )
 
 
+def sentence_for_field(rgi: dict[str, object], field: str, why: str = "") -> str:
+    base = _sentence_base(rgi, field)
+    if not base:
+        return ""
+    if why:
+        return base.rstrip(".") + ", " + why.strip().rstrip(".") + "."
+    return base
+
+
 def _pick_count(rgi: dict[str, object], count_field: str) -> int:
     resolved = _field_value(rgi, count_field)
     if resolved is not None and resolved[0] == "number":
@@ -336,22 +357,6 @@ def _pick_path_parts(rgi: dict[str, object], rng: random.Random, index: int | No
             stem, ext = name, ""
         return folder, stem, ext
     return "작업 폴더", "파일", ""
-
-
-def _detail_sentence(rgi: dict[str, object], rng: random.Random, index: int | None) -> str:
-    paths = rgi.get("paths")
-    if isinstance(paths, list) and paths:
-        if index is not None:
-            path = str(paths[(index * 7 + 3) % len(paths)])
-        else:
-            path = str(paths[rng.randrange(len(paths))])
-        name = path.rsplit("\\", 1)[-1]
-        feat = rgi.get("feat")
-        dirs = feat[5] if isinstance(feat, list) and len(feat) == 40 and isinstance(feat[5], int) else 0
-        if name:
-            return f'같은 사건에 "{name}" 파일도 있고 변경은 {dirs}개 폴더에 걸칩니다.'
-    level = rgi.get("level", 0)
-    return f"경보 단계는 {level}단계입니다."
 
 
 def _summary(
@@ -411,7 +416,6 @@ def _summary(
             sentences.append(ask_clause)
     elif counter_clause:
         sentences.append(counter_clause)
-    sentences.append(_detail_sentence(rgi, rng, index))
     return " ".join(sentences)[:400]
 
 
@@ -441,13 +445,16 @@ def build_gold(
     supporting_raw = truth.get("supporting", [])
     deciding = [str(x) for x in deciding_raw] if isinstance(deciding_raw, list) else []
     supporting = [str(x) for x in supporting_raw] if isinstance(supporting_raw, list) else []
+    why_raw = truth.get("deciding_why", [])
+    deciding_why = [str(x) for x in why_raw] if isinstance(why_raw, list) else []
     fields = deciding + supporting[:3]
     evidence: list[dict[str, str]] = []
     seen: set[str] = set()
-    for field in fields:
+    for index, field in enumerate(fields):
         if field in seen:
             continue
-        text = sentence_for_field(rgi, field)
+        why = deciding_why[index] if index < len(deciding) and index < len(deciding_why) else ""
+        text = sentence_for_field(rgi, field, why)
         if not text:
             continue
         seen.add(field)

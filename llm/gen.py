@@ -10,7 +10,7 @@ import random
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Callable, Sequence
+from typing import Sequence
 
 from . import gold
 from .score import family_scores, raw_level, strong_count
@@ -98,192 +98,226 @@ TEST_VOCAB = Vocab(
 DOC_EXTS = ("docx", "xlsx", "pptx", "pdf", "hwp", "hwpx", "doc", "xls", "ppt", "txt", "csv")
 MEDIA_EXTS = ("jpg", "jpeg", "png", "mp4", "mov", "avi", "m4a", "wav")
 ARCHIVE_EXTS = ("zip", "7z", "rar")
+DB_EXTS = ("mdf", "ldf", "dbf", "mdb")
+TEMP_EXTS = ("tmp", "log", "old", "bak")
 
-LOW_MOD = P(
-    mod=(20, 80),
-    create=(0, 20),
-    delete=(0, 20),
-    rename=(0, 10),
-    dirs=(1, 5),
-    exts=(1, 4),
-    sampled=(20, 200),
-    mm=(0, 2),
-    hient=(0, 2),
-    preexist=(500, 900),
-    proc_new=(1, 3),
-    susp_age=(600, 5000),
-    susp_wr=(0, 200),
+BENIGN_VALID = P(
+    mod=(20, 200), create=(0, 80), delete=(0, 5), dirs=(1, 10), exts=(1, 5), sampled=(20, 300),
+    preexist=(500, 1000), proc_new=(1, 3), susp_age=(600, 5000), susp_wr=(0, 200),
 )
-LOW_CDPAIR = P(
-    mod=(0, 20),
-    create=(20, 80),
-    delete=(20, 80),
-    dirs=(1, 5),
-    exts=(1, 4),
-    sampled=(20, 200),
-    cdpair=(5, 30),
-    newext=(5, 20),
-    preexist=(500, 900),
-    proc_new=(1, 3),
-    susp_age=(600, 5000),
-    susp_wr=(0, 200),
+BENIGN_ARCHIVE = P(
+    mod=(0, 10), create=(2, 3), delete=(0, 0), dirs=(1, 3), exts=(1, 2), sampled=(0, 50),
+    preexist=(500, 1000), susp_age=(600, 5000), susp_wr=(0, 200),
 )
-LOW_ARCHIVE = P(
-    mod=(0, 20),
-    create=(20, 80),
-    delete=(20, 80),
-    dirs=(1, 5),
-    exts=(1, 4),
-    sampled=(20, 200),
-    preexist=(500, 900),
-    proc_new=(1, 3),
-    susp_age=(600, 5000),
-    susp_wr=(0, 200),
+BENIGN_ENCRYPT = P(
+    mod=(0, 20), create=(20, 80), delete=(0, 0), dirs=(1, 5), exts=(1, 4), sampled=(20, 200),
+    newext=(5, 20), preexist=(500, 900), susp_age=(600, 5000), susp_wr=(0, 200),
 )
-LOW_ENCRYPT = P(
-    mod=(0, 20),
-    create=(20, 80),
-    delete=(20, 80),
-    dirs=(1, 5),
-    exts=(1, 4),
-    sampled=(20, 200),
-    cdpair=(5, 30),
-    newext=(5, 20),
-    preexist=(500, 900),
-    proc_new=(1, 3),
-    susp_age=(600, 5000),
-    susp_wr=(0, 200),
+BENIGN_CONVERT = P(
+    mod=(0, 20), create=(20, 80), delete=(20, 80), dirs=(1, 5), exts=(1, 4), sampled=(20, 200),
+    preexist=(500, 900), susp_age=(600, 5000), susp_wr=(0, 200),
 )
-LOW_CONVERT = P(
-    mod=(10, 60),
-    create=(20, 80),
-    delete=(20, 80),
-    dirs=(1, 5),
-    exts=(1, 4),
-    sampled=(50, 300),
-    mm=(0, 2),
-    hient=(0, 5),
-    preexist=(500, 900),
-    proc_new=(1, 3),
-    susp_age=(600, 5000),
-    susp_wr=(0, 200),
+BENIGN_HEADER = P(
+    mod=(50, 200), create=(0, 10), delete=(0, 5), dirs=(2, 8), exts=(2, 6), sampled=(50, 400),
+    mm=(5, 20), hient=(0, 5), preexist=(800, 1000), susp_age=(600, 5000), susp_wr=(0, 200),
 )
-LOW_RENAME = P(
-    mod=(0, 20),
-    create=(20, 80),
-    delete=(0, 20),
-    rename=(20, 80),
-    dirs=(1, 5),
-    exts=(1, 4),
-    sampled=(20, 200),
-    newext=(5, 40),
-    rendoc=(0, 5),
-    preexist=(500, 900),
-    proc_new=(1, 3),
-    susp_age=(600, 5000),
-    susp_wr=(0, 200),
+BENIGN_INSTALL = P(
+    mod=(0, 30), create=(200, 2000), delete=(0, 100), dirs=(3, 20), exts=(3, 15), newext=(5, 40),
+    proc_new=(1, 5), script_host=(0, 1), susp_age=(600, 5000), susp_wr=(0, 200),
 )
-LOW_NOTE = P(
-    mod=(10, 50),
-    create=(0, 20),
-    delete=(0, 20),
-    dirs=(1, 4),
-    exts=(1, 4),
-    sampled=(10, 100),
-    note_max=(70, 95),
-    note_dirs=(1, 3),
-    preexist=(400, 900),
-    proc_new=(1, 3),
-    susp_age=(600, 5000),
-    susp_wr=(0, 200),
+BENIGN_PHOTO = P(
+    mod=(50, 500), create=(0, 20), delete=(0, 0), dirs=(1, 4), exts=(1, 3), sampled=(50, 500),
+    preexist=(800, 1000), susp_age=(600, 5000), susp_wr=(0, 200),
 )
-LOW_INHIBIT = P(
-    mod=(10, 50),
-    create=(0, 20),
-    delete=(0, 20),
-    dirs=(1, 4),
-    exts=(1, 4),
-    sampled=(10, 100),
-    mm=(0, 2),
-    inhibit=(1, 1),
-    preexist=(400, 900),
-    proc_new=(1, 3),
-    susp_age=(600, 5000),
-    susp_wr=(0, 200),
+BENIGN_RENAME = P(
+    mod=(0, 20), create=(0, 20), delete=(0, 0), rename=(20, 80), dirs=(1, 5), exts=(1, 4),
+    sampled=(20, 200), preexist=(500, 900), susp_age=(600, 5000), susp_wr=(0, 200),
 )
-LOW_LLM = P(
-    mod=(10, 50),
-    create=(0, 20),
-    delete=(0, 20),
-    dirs=(1, 4),
-    exts=(1, 4),
-    sampled=(10, 100),
-    script_host=(1, 1),
-    llm_ind=(1, 1),
-    preexist=(400, 900),
-    proc_new=(1, 3),
-    susp_age=(600, 5000),
-    susp_wr=(0, 200),
+BENIGN_PRODUCT = P(
+    mod=(20, 200), create=(0, 80), delete=(0, 5), dirs=(1, 10), exts=(1, 5), sampled=(20, 300),
+    script_host=(1, 1), preexist=(500, 1000), proc_new=(1, 3), susp_age=(600, 5000), susp_wr=(0, 200),
 )
-LOW_DRM = P(
-    mod=(50, 200),
-    create=(0, 10),
-    delete=(0, 10),
-    dirs=(2, 8),
-    exts=(2, 6),
-    sampled=(50, 400),
-    mm=(5, 20),
-    hient=(0, 5),
-    preexist=(800, 1000),
-    proc_new=(1, 3),
-    susp_age=(600, 5000),
-    susp_wr=(0, 200),
+UNCLEAR_SCRIPT = P(
+    mod=(0, 40), create=(0, 40), delete=(0, 20), dirs=(1, 5), exts=(1, 4), sampled=(0, 100),
+    script_host=(1, 1), preexist=(400, 900), proc_new=(1, 3), susp_age=(600, 5000), susp_wr=(0, 200),
 )
-LOW_HIENT = P(
-    mod=(10, 60),
-    create=(0, 20),
-    delete=(0, 20),
-    dirs=(1, 5),
-    exts=(1, 4),
-    sampled=(50, 300),
-    mm=(0, 2),
-    hient=(3, 8),
-    preexist=(500, 900),
-    proc_new=(1, 3),
-    susp_age=(600, 5000),
-    susp_wr=(0, 200),
+RANSOM_SCRIPT = P(
+    mod=(20, 100), create=(0, 30), delete=(0, 30), dirs=(2, 8), exts=(2, 6), sampled=(50, 300),
+    mm=(5, 20), hient=(3, 15), tail=(0, 10), script_host=(1, 1),
+    preexist=(700, 1000), proc_new=(1, 3), susp_age=(600, 5000), susp_wr=(0, 200),
+)
+RANSOM_LLM = P(
+    mod=(20, 100), create=(0, 30), delete=(0, 30), dirs=(2, 8), exts=(2, 6), sampled=(50, 300),
+    mm=(5, 20), hient=(3, 15), tail=(0, 10), script_host=(1, 1), llm_ind=(1, 1),
+    preexist=(700, 1000), proc_new=(1, 3), susp_age=(600, 5000), susp_wr=(0, 200),
+)
+UNCLEAR_LLM = P(
+    mod=(0, 40), create=(0, 40), delete=(0, 20), dirs=(1, 5), exts=(1, 4), sampled=(0, 100),
+    script_host=(1, 1), llm_ind=(1, 1), preexist=(400, 900), proc_new=(1, 3),
+    susp_age=(600, 5000), susp_wr=(0, 200),
+)
+BENIGN_USB = P(
+    create=(100, 1000), delete=(0, 0), dirs=(1, 5), exts=(1, 5), preexist=(0, 100),
+    susp_age=(10, 600), susp_wr=(256, 10000), susp_loc=(5, 5),
+)
+BENIGN_DELETE = P(
+    delete=(100, 2000), create=(0, 20), dirs=(1, 10), exts=(1, 5), preexist=(800, 1000),
+    susp_age=(600, 5000), susp_wr=(0, 200),
+)
+BENIGN_EARLY = P(
+    mod=(0, 20), create=(0, 20), delete=(0, 0), dirs=(1, 3), exts=(1, 3), sampled=(0, 50),
+    preexist=(500, 900), susp_age=(600, 5000), susp_wr=(0, 200),
+)
+BENIGN_LLM = P(
+    mod=(0, 20), create=(0, 20), delete=(0, 0), dirs=(1, 2), exts=(1, 3), sampled=(0, 50),
+    script_host=(1, 1), llm_ind=(1, 1), preexist=(400, 900), proc_new=(1, 3),
+    susp_age=(600, 5000), susp_wr=(0, 200),
+)
+BENIGN_INHIBIT = P(
+    mod=(0, 20), create=(0, 20), delete=(0, 20), dirs=(1, 4), exts=(1, 4), sampled=(10, 100),
+    inhibit=(1, 1), preexist=(400, 900), susp_age=(600, 5000), susp_wr=(0, 200),
+)
+UNCLEAR_VALID = P(
+    mod=(0, 40), create=(0, 40), delete=(0, 20), dirs=(1, 5), exts=(1, 4), sampled=(0, 100),
+    preexist=(400, 900), susp_age=(600, 5000), susp_wr=(0, 200),
+)
+UNCLEAR_DAMAGE = P(
+    mod=(10, 60), create=(0, 20), delete=(0, 20), dirs=(1, 5), exts=(1, 4), sampled=(20, 200),
+    mm=(2, 5), hient=(0, 3), tail=(0, 2), preexist=(500, 900), susp_age=(600, 5000), susp_wr=(0, 200),
+)
+UNCLEAR_RENAME = P(
+    mod=(0, 20), create=(0, 20), delete=(0, 0), rename=(20, 80), dirs=(1, 5), exts=(1, 4),
+    sampled=(20, 200), newext=(5, 40), preexist=(500, 900), susp_age=(600, 5000), susp_wr=(0, 200),
+)
+UNCLEAR_CONVERT = P(
+    mod=(0, 20), create=(20, 80), delete=(20, 80), dirs=(1, 5), exts=(1, 4), sampled=(20, 200),
+    cdpair=(5, 30), newext=(5, 20), preexist=(500, 900), susp_age=(600, 5000), susp_wr=(0, 200),
+)
+BENIGN_NOTE = P(
+    mod=(0, 20), create=(0, 20), delete=(0, 20), dirs=(1, 2), exts=(1, 3), sampled=(10, 100),
+    note_max=(70, 95), note_dirs=(1, 1), preexist=(400, 900), susp_age=(600, 5000), susp_wr=(0, 200),
+)
+UNCLEAR_NOTE = P(
+    mod=(0, 20), create=(0, 20), delete=(0, 20), dirs=(1, 2), exts=(1, 3), sampled=(10, 100),
+    note_max=(70, 95), note_dirs=(1, 1), preexist=(400, 900), susp_age=(600, 5000), susp_wr=(0, 200),
+)
+RANSOM_CONVERT = P(
+    mod=(10, 60), create=(20, 80), delete=(20, 80), dirs=(1, 5), exts=(1, 4), sampled=(50, 300),
+    mm=(5, 20), preexist=(500, 900), susp_age=(600, 5000), susp_wr=(0, 200),
+)
+UNCLEAR_INSTALL = P(
+    mod=(50, 200), create=(200, 2000), delete=(0, 100), dirs=(3, 20), exts=(3, 15), newext=(5, 40),
+    proc_new=(1, 5), script_host=(0, 1), preexist=(500, 900), susp_age=(600, 5000), susp_wr=(0, 200),
+)
+UNCLEAR_PHOTO = P(
+    mod=(50, 500), create=(0, 20), delete=(0, 0), dirs=(1, 4), exts=(1, 3), sampled=(50, 500),
+    mm=(2, 5), preexist=(800, 1000), susp_age=(600, 5000), susp_wr=(0, 200),
+)
+UNCLEAR_USB = P(
+    mod=(0, 20), create=(100, 1000), delete=(100, 1000), dirs=(1, 5), exts=(1, 5),
+    preexist=(0, 100), susp_age=(10, 600), susp_wr=(256, 10000), susp_loc=(5, 5),
+)
+RANSOM_WEAK = P(
+    mod=(0, 30), create=(0, 20), delete=(0, 0), dirs=(1, 5), exts=(1, 4), sampled=(20, 200),
+    mm=(2, 5), hient=(0, 3), tail=(0, 2), preexist=(500, 900), susp_age=(600, 5000), susp_wr=(0, 200),
+)
+RANSOM_DAMAGE = P(
+    mod=(20, 100), create=(0, 30), delete=(0, 30), dirs=(2, 8), exts=(2, 6), sampled=(50, 300),
+    mm=(5, 20), hient=(3, 15), tail=(0, 10), preexist=(700, 1000), susp_age=(600, 5000), susp_wr=(0, 200),
+)
+RANSOM_CDPAIR = P(
+    mod=(0, 20), create=(20, 80), delete=(20, 80), dirs=(1, 5), exts=(1, 4), sampled=(20, 200),
+    cdpair=(5, 30), newext=(5, 20), preexist=(500, 900), susp_age=(600, 5000), susp_wr=(0, 200),
+)
+RANSOM_DBLEXT = P(
+    mod=(0, 20), create=(20, 80), delete=(20, 80), dirs=(1, 5), exts=(1, 4), sampled=(20, 200),
+    dblext=(20, 80), cdpair=(5, 30), preexist=(500, 900), susp_age=(600, 5000), susp_wr=(0, 200),
+)
+RANSOM_NOTE = P(
+    mod=(20, 80), create=(0, 20), delete=(0, 20), dirs=(3, 10), exts=(2, 6), sampled=(50, 300),
+    mm=(2, 10), note_max=(70, 95), note_dirs=(3, 10), preexist=(500, 900), susp_age=(600, 5000), susp_wr=(0, 200),
+)
+RANSOM_INHIBIT = P(
+    mod=(20, 80), create=(0, 20), delete=(0, 20), dirs=(2, 8), exts=(2, 6), sampled=(50, 300),
+    mm=(2, 10), inhibit=(1, 1), preexist=(500, 900), susp_age=(600, 5000), susp_wr=(0, 200),
+)
+RANSOM_HEADER = P(
+    mod=(50, 200), create=(0, 10), delete=(0, 10), dirs=(3, 10), exts=(2, 6), sampled=(50, 400),
+    mm=(8, 30), hient=(0, 10), tail=(0, 10), preexist=(800, 1000),
+    susp_age=(10, 600), susp_wr=(500, 20000), susp_loc=(4, 4),
+)
+RANSOM_RENAME = P(
+    mod=(20, 80), create=(20, 80), delete=(20, 80), rename=(20, 80), dirs=(3, 10), exts=(2, 6),
+    sampled=(50, 300), mm=(2, 10), newext=(5, 40), dblext=(20, 80), rendoc=(5, 40),
+    preexist=(500, 900), susp_age=(600, 5000), susp_wr=(0, 200),
+)
+RANSOM_DELETE = P(
+    mod=(0, 20), create=(20, 80), delete=(20, 80), dirs=(1, 5), exts=(1, 4), sampled=(20, 200),
+    mm=(2, 10), cdpair=(5, 30), newext=(5, 20), preexist=(500, 900), susp_age=(600, 5000), susp_wr=(0, 200),
+)
+RANSOM_INSTALL = P(
+    mod=(50, 200), create=(20, 80), delete=(0, 30), dirs=(3, 10), exts=(2, 6), sampled=(50, 300),
+    mm=(5, 20), newext=(5, 40), preexist=(800, 1000), susp_age=(600, 5000), susp_wr=(0, 200),
+)
+RANSOM_PHOTO = P(
+    mod=(50, 500), create=(0, 20), delete=(0, 0), dirs=(1, 4), exts=(1, 3), sampled=(50, 500),
+    mm=(8, 30), tail=(0, 5), preexist=(800, 1000), susp_age=(600, 5000), susp_wr=(0, 200),
 )
 EASY_RANSOM = P(
-    mod=(80, 500),
-    create=(20, 300),
-    delete=(10, 200),
-    rename=(50, 500),
-    dirs=(5, 40),
-    exts=(5, 20),
-    sampled=(200, 2000),
-    mm=(20, 200),
-    mm600_extra=(10, 100),
-    d24_extra=(0, 50),
-    hient=(20, 200),
-    hient_d24_extra=(0, 40),
-    tail=(10, 100),
-    ent=(1700, 2048),
-    dblext=(20, 200),
-    newext=(20, 200),
-    rendoc=(20, 200),
+    mod=(80, 500), create=(20, 300), delete=(10, 200), rename=(50, 500), dirs=(5, 40), exts=(5, 20),
+    sampled=(200, 2000), mm=(20, 200), mm600_extra=(10, 100), d24_extra=(0, 50),
+    hient=(20, 200), hient_d24_extra=(0, 40), tail=(10, 100), ent=(1700, 2048),
     preexist=(800, 1000),
-    canary_hit=(0, 2),
-    canary_del=(0, 1),
-    note_max=(0, 100),
-    note_dirs=(0, 12),
-    inhibit=(0, 1),
-    proc_new=(1, 5),
-    script_host=(0, 1),
-    susp_wr=(500, 20000),
-    susp_age=(10, 600),
-    susp_loc=(3, 4),
-    mod_kb=(10000, 5000000),
+    canary_hit=(1, 2), canary_del=(0, 1),
+    inhibit=(1, 1), proc_new=(1, 5), susp_wr=(500, 20000),
+    susp_age=(10, 600), susp_loc=(3, 4), mod_kb=(10000, 5000000),
 )
+
+
+@dataclass(frozen=True)
+class Side:
+    profile: Profile
+    safe: bool = True
+    source_exts: tuple[str, ...] = ()
+    source_count: int = 0
+    source_folder_kind: str = ""
+    output_ext: str = ""
+    output_name: str = ""
+    output_dest: str = "beside"
+    output_pattern: str = "same"
+    output_count: int = 0
+    suspects: tuple[tuple[str, int, int, int], ...] = ()
+    cmds: tuple[str, ...] = ()
+    timeline: str = "flat"
+    deciding: tuple[str, ...] = ()
+    supporting: tuple[str, ...] = ()
+    clause: str = ""
+    why: str = ""
+    counter: str = ""
+    ask: str = ""
+    count_field: str = "feat.mod_doc_60"
+    summary_path: int = -1
+    hypothesis: str = "other"
+    confidence: tuple[int, int] = (80, 95)
+
+
+@dataclass(frozen=True)
+class Relation:
+    name: str
+    context: str
+    benign: Side
+    ransom: Side
+    unclear: Side
+    context_exts: tuple[str, ...] = ()
+    test_only: bool = False
+
+    @property
+    def hypothesis(self) -> str:
+        return self.benign.hypothesis
+
+    @property
+    def profile(self) -> Profile:
+        return self.benign.profile
 
 
 @dataclass(frozen=True)
@@ -292,16 +326,6 @@ class Scenario:
     kind: str
     hypothesis: str
     profile: Profile
-    test_only: bool = False
-
-
-@dataclass(frozen=True)
-class Relation:
-    name: str
-    hypothesis: str
-    mechanism: str
-    profile: Profile
-    params: dict[str, object] = field(default_factory=dict)
     test_only: bool = False
 
 
@@ -349,6 +373,7 @@ class Story:
     timeline: list[dict[str, int]]
     hypothesis: str
     deciding: list[str]
+    deciding_why: list[str]
     supporting: list[str]
     relation_clause: str
     counter_clause: str
@@ -385,6 +410,7 @@ class Story:
             "hypothesis": self.hypothesis,
             "confidence": self.confidence,
             "deciding": self.deciding,
+            "deciding_why": self.deciding_why,
             "supporting": self.supporting,
             "relation_clause": self.relation_clause,
             "counter_clause": self.counter_clause,
@@ -473,10 +499,6 @@ def _verdict(kind: str) -> str:
     return "unclear"
 
 
-def _as_int(value: object, default: int = 0) -> int:
-    return value if isinstance(value, int) and not isinstance(value, bool) else default
-
-
 def _wall(rng: random.Random, night: bool) -> int:
     base = datetime(2026, 12, 10, tzinfo=timezone.utc)
     day = base + timedelta(days=rng.randrange(0, 14))
@@ -510,6 +532,12 @@ def _folders(rng: random.Random, vocab: Vocab, kind: str) -> list[str]:
         return [win(root, "OneDrive", rng.choice(vocab.folders)), win(root, "Documents", rng.choice(vocab.folders))]
     if kind == "secure":
         return [win("E:", "Secure"), win(root, "Documents", rng.choice(vocab.folders))]
+    if kind == "temp":
+        return [
+            win(root, "AppData", "Local", "Temp"),
+            win(root, "AppData", "Local", "Cache"),
+            win("C:", "Windows", "Temp"),
+        ]
     return [win(root, "Documents", rng.choice(vocab.folders))]
 
 
@@ -570,34 +598,13 @@ def _suspect(image: str, loc: int, age: int, wr: int, pid: int) -> dict[str, obj
 def _common(
     rng: random.Random,
     vocab: Vocab,
-    profile: Profile,
     files: list[FileItem],
-    timeline_style: str = "flat",
-    timeline_len: int | None = None,
 ) -> Common:
     host = f"{rng.choice(vocab.hosts)}-{rng.randrange(1, 200):03d}"
     os_code = rng.choice(("WXP", "W7", "W81", "W10", "W11"))
     wall = _wall(rng, night=rng.random() < 0.4)
     caps = rng.choice((3, 7, 15, 31, 63, 127))
-    feat = _safe_features(rng, profile)
-    feat[36] = caps
-    fam = family_scores(feat)
-    level = max(1, raw_level(fam, feat))
-    length = timeline_len if timeline_len is not None else rng.randint(3, 6)
-    timeline = _timeline(rng, level, timeline_style, length)
-    return Common(host, os_code, wall, caps, files, feat, timeline)
-
-
-UNCLEAR_ASK: dict[str, str] = {
-    "dest": "원본이 어디로 옮겨졌는지 사용자에게 물어봐야 합니다.",
-    "location": "프로그램을 어디서 실행했는지 사용자에게 물어봐야 합니다.",
-    "suspect_order": "어느 프로그램이 실제 쓰기를 했는지 확인해야 합니다.",
-    "timeline": "명령과 변경의先后 관계를 더 살펴야 합니다.",
-    "path_order": "파일을 처리한 순서를 다시 확인해야 합니다.",
-    "rename": "이름을 바꾼 규칙을 사용자에게 물어봐야 합니다.",
-    "note": "안내문을 누가 만들었는지 사용자에게 물어봐야 합니다.",
-    "easy": "사용자에게 정상 작업이었는지 물어봐야 합니다.",
-}
+    return Common(host, os_code, wall, caps, files, [0] * 40, [])
 
 
 def _finalize(
@@ -609,15 +616,17 @@ def _finalize(
     cmds: list[str],
     timeline: list[dict[str, int]],
     deciding: list[str],
+    deciding_why: list[str],
     supporting: list[str],
     clause: str,
     counter: str,
     ask: str,
     confidence: int,
+    count_field: str,
+    summary_path: int,
+    feat_override: list[int],
 ) -> Story:
-    if side == "unclear":
-        ask = UNCLEAR_ASK.get(rel.mechanism, "사용자에게 정상 작업이었는지 물어봐야 합니다.")
-    feat = list(common.feat)
+    feat = list(feat_override)
     feat[36] = common.caps
     if suspects:
         feat[31] = _as_int(suspects[0].get("wr_kbps"))
@@ -630,21 +639,6 @@ def _finalize(
         level = 3
     else:
         level = max(1, raw)
-    if rel.mechanism == "dest":
-        count_field = "feat.create_60"
-        summary_path = len(common.files)
-    elif rel.mechanism == "rename":
-        count_field = "feat.rename_60"
-        summary_path = len(common.files)
-    elif rel.mechanism == "note":
-        count_field = "feat.note_dirs_600"
-        summary_path = len(common.files)
-    elif rel.mechanism == "easy":
-        count_field = "feat.mm_60" if side == "ransomware" else "feat.mod_doc_60"
-        summary_path = 0
-    else:
-        count_field = "feat.mod_doc_60"
-        summary_path = 0
     if side != "ransomware" and (strong_count(fam) >= 2 or raw >= 3):
         raise ValueError(f"{rel.name}: 정상/불명 쪽 단계가 너무 높음")
     prefix = "bn" if side == "benign" else "rw" if side == "ransomware" else "un"
@@ -665,6 +659,7 @@ def _finalize(
         timeline=timeline,
         hypothesis=rel.hypothesis if side == "benign" else "none" if side == "ransomware" else "other",
         deciding=deciding,
+        deciding_why=deciding_why,
         supporting=supporting,
         relation_clause=clause,
         counter_clause=counter,
@@ -675,20 +670,12 @@ def _finalize(
     )
 
 
+def _as_int(value: object, default: int = 0) -> int:
+    return value if isinstance(value, int) and not isinstance(value, bool) else default
+
+
 def _source_paths(files: Sequence[FileItem]) -> list[str]:
     return [f.path for f in files]
-
-
-def _output_files(
-    files: Sequence[FileItem],
-    ext: str,
-    dest: str,
-) -> list[FileItem]:
-    result: list[FileItem] = []
-    for item in files:
-        folder = item.folder if dest == "beside" else dest
-        result.append(FileItem(item.stem, ext, folder))
-    return result
 
 
 def _dest_folder(rng: random.Random, kind: str, files: Sequence[FileItem]) -> str:
@@ -698,653 +685,864 @@ def _dest_folder(rng: random.Random, kind: str, files: Sequence[FileItem]) -> st
         return win("D:", "Converted")
     if kind == "neutral":
         return win("D:", "Temp", "Output")
+    if kind == "usb":
+        return win("E:", "USB")
+    if kind == "program":
+        return win("C:", "Program Files", "Vendor")
+    if kind == "vendor":
+        return win("D:", "ProgramData", "Vendor", "work")
+    if kind == "temp":
+        return win("C:", "Users", "%U%", "AppData", "Local", "Temp")
     if kind == "beside":
         return "beside"
     return files[0].folder
 
 
-def _build_dest(rng: random.Random, vocab: Vocab, rel: Relation) -> tuple[Story, Story, Story]:
-    params = rel.params
-    source_kind = str(params.get("source", "docs"))
-    ext = str(params.get("ext", "7z"))
-    folders = _folders(rng, vocab, source_kind)
-    exts = MEDIA_EXTS if source_kind == "media" else DOC_EXTS if source_kind == "docs" else MEDIA_EXTS + DOC_EXTS
-    count = rng.randint(6, 10)
-    files = _make_files(rng, vocab, count, folders, exts)
-    common = _common(rng, vocab, rel.profile, files)
-    program = str(params["program"])
-    loc = int(params.get("loc", 2))  # type: ignore[arg-type]
-    age = int(params.get("age", 1200))  # type: ignore[arg-type]
-    wr = int(params.get("wr", 100))  # type: ignore[arg-type]
-    suspects = [_suspect(program, loc, age, wr, rng.randrange(100, 30000))]
-    cmd = str(params["cmd"])
-    cmds = [cmd]
-    source_paths = _source_paths(files)
-    benign_dest = _dest_folder(rng, str(params.get("benign_dest", "backup")), files)
-    ransom_dest = _dest_folder(rng, str(params.get("ransom_dest", "beside")), files)
-    unclear_dest = _dest_folder(rng, str(params.get("unclear_dest", "neutral")), files)
-    benign_out = _output_files(files, ext, benign_dest)
-    ransom_out = _output_files(files, ext, ransom_dest)
-    unclear_out = _output_files(files, ext, unclear_dest)
-    clauses = params["clauses"]
-    assert isinstance(clauses, tuple)
-    benign = _finalize(
-        rel, "benign", common, source_paths + _source_paths(benign_out)[:2], suspects, cmds, common.timeline,
-        [f"paths[{count}]", f"paths[{count + 1}]"],
-        ["feat.create_60", "feat.delete_60", "suspects[0].image", "cmds[0]"],
-        str(clauses[0]), str(clauses[1]), str(clauses[2]), rng.randint(82, 96),
-    )
-    ransom = _finalize(
-        rel, "ransomware", common, source_paths + _source_paths(ransom_out)[:2], suspects, cmds, common.timeline,
-        [f"paths[{count}]", f"paths[{count + 1}]"],
-        ["feat.create_60", "feat.delete_60", "suspects[0].image", "cmds[0]"],
-        str(clauses[3]), str(clauses[4]), str(clauses[2]), rng.randint(82, 96),
-    )
-    unclear = _finalize(
-        rel, "unclear", common, source_paths + _source_paths(unclear_out)[:2], suspects, cmds, common.timeline,
-        [f"paths[{count}]"],
-        ["feat.create_60", "feat.delete_60", "suspects[0].image", "cmds[0]"],
-        str(clauses[5]), str(clauses[6]), str(clauses[2]), rng.randint(40, 60),
-    )
-    return benign, ransom, unclear
-
-
-def _build_location(rng: random.Random, vocab: Vocab, rel: Relation) -> tuple[Story, Story, Story]:
-    params = rel.params
-    folders = _folders(rng, vocab, "docs")
-    count = rng.randint(6, 10)
-    files = _make_files(rng, vocab, count, folders, DOC_EXTS)
-    common = _common(rng, vocab, rel.profile, files)
-    paths = _source_paths(files)
-    cmd_template = str(params["cmd"])
-    exe = str(params["exe"])
-    normal = str(params["normal"])
-    temp = str(params["temp"])
-    portable = bool(params.get("portable", False))
-    benign_image, ransom_image = (temp, normal) if portable else (normal, temp)
-    benign_loc, ransom_loc = (4, 2) if portable else (2, 4)
-    age = rng.randint(600, 5000)
-    wr = rng.randint(0, 200)
-    pid = rng.randrange(100, 30000)
-    benign_suspects = [_suspect(benign_image, benign_loc, age, wr, pid)]
-    ransom_suspects = [_suspect(ransom_image, ransom_loc, age, wr, pid)]
-    unclear_image = win("C:", "Tools", exe)
-    unclear_suspects = [_suspect(unclear_image, 0, age, wr, pid)]
-    benign_cmds = [cmd_template.format(image=benign_image)]
-    ransom_cmds = [cmd_template.format(image=ransom_image)]
-    unclear_cmds = [cmd_template.format(image=unclear_image)]
-    clauses = params["clauses"]
-    assert isinstance(clauses, tuple)
-    deciding = ["suspects[0].image"]
-    supporting = ["feat.susp_age_s", "feat.mod_doc_60", f"paths[{rng.randrange(count)}]"]
-    benign = _finalize(
-        rel, "benign", common, paths, benign_suspects, benign_cmds, common.timeline,
-        deciding, supporting, str(clauses[0]), str(clauses[1]), str(clauses[2]), rng.randint(80, 95),
-    )
-    ransom = _finalize(
-        rel, "ransomware", common, paths, ransom_suspects, ransom_cmds, common.timeline,
-        deciding, supporting, str(clauses[3]), str(clauses[4]), str(clauses[2]), rng.randint(80, 95),
-    )
-    unclear = _finalize(
-        rel, "unclear", common, paths, unclear_suspects, unclear_cmds, common.timeline,
-        deciding, supporting, str(clauses[5]), str(clauses[6]), str(clauses[2]), rng.randint(40, 60),
-    )
-    return benign, ransom, unclear
-
-
-def _build_suspect_order(rng: random.Random, vocab: Vocab, rel: Relation) -> tuple[Story, Story, Story]:
-    params = rel.params
-    kind = str(params.get("paths", "docs"))
-    folders = _folders(rng, vocab, kind)
-    if kind == "media":
-        exts = MEDIA_EXTS
-    elif kind == "db":
-        exts = ("mdf", "ldf", "dbf", "mdb")
-    else:
-        exts = DOC_EXTS
-    count = rng.randint(6, 10)
-    files = _make_files(rng, vocab, count, folders, exts)
-    common = _common(rng, vocab, rel.profile, files)
-    paths = _source_paths(files)
-    cmds = [str(x) for x in params["cmds"]]  # type: ignore[union-attr]
-    app = str(params["app"])
-    script = str(params["script"])
-    loc = int(params.get("loc", 2))  # type: ignore[arg-type]
-    age = rng.randint(600, 5000)
-    wr_top = rng.randint(100, 200)
-    pid_a = rng.randrange(100, 30000)
-    pid_b = rng.randrange(100, 30000)
-    app_item = _suspect(app, loc, age, wr_top, pid_a)
-    script_item = _suspect(script, loc, age, 0, pid_b)
-    benign_suspects = [app_item, script_item]
-    ransom_suspects = [_suspect(script, loc, age, wr_top, pid_b), _suspect(app, loc, age, 0, pid_a)]
-    unclear_suspects = [
-        _suspect(app, loc, age, wr_top, pid_a),
-        _suspect(script, loc, age, wr_top, pid_b),
-    ]
-    extra = params.get("extra")
-    if isinstance(extra, str):
-        extra_item = _suspect(extra, loc, age, 0, rng.randrange(100, 30000))
-        benign_suspects.append(extra_item)
-        ransom_suspects.append(extra_item)
-        unclear_suspects.append(extra_item)
-    clauses = params["clauses"]
-    assert isinstance(clauses, tuple)
-    deciding = ["suspects[0].image", "suspects[1].image"]
-    supporting = ["feat.susp_wr_kbps", f"paths[{rng.randrange(count)}]", "cmds[0]"]
-    benign = _finalize(
-        rel, "benign", common, paths, benign_suspects, cmds, common.timeline,
-        deciding, supporting, str(clauses[0]), str(clauses[1]), str(clauses[2]), rng.randint(80, 95),
-    )
-    ransom = _finalize(
-        rel, "ransomware", common, paths, ransom_suspects, cmds, common.timeline,
-        deciding, supporting, str(clauses[3]), str(clauses[4]), str(clauses[2]), rng.randint(80, 95),
-    )
-    unclear = _finalize(
-        rel, "unclear", common, paths, unclear_suspects, cmds, common.timeline,
-        deciding, supporting, str(clauses[5]), str(clauses[6]), str(clauses[2]), rng.randint(40, 60),
-    )
-    return benign, ransom, unclear
-
-
-def _build_timeline(rng: random.Random, vocab: Vocab, rel: Relation) -> tuple[Story, Story, Story]:
-    params = rel.params
-    kind = str(params.get("paths", "docs"))
-    folders = _folders(rng, vocab, kind)
-    count = rng.randint(6, 10)
-    files = _make_files(rng, vocab, count, folders, DOC_EXTS)
-    common = _common(rng, vocab, rel.profile, files, timeline_style="flat")
-    paths = _source_paths(files)
-    cmds = [str(x) for x in params["cmds"]]  # type: ignore[union-attr]
-    program = str(params["program"])
-    loc = int(params.get("loc", 2))  # type: ignore[arg-type]
-    suspects = [_suspect(program, loc, rng.randint(600, 5000), rng.randint(0, 200), rng.randrange(100, 30000))]
-    style = str(params.get("style", "recovery"))
-    length = len(common.timeline)
-    level = max(1, raw_level(family_scores(common.feat), common.feat))
-    if style == "slow":
-        benign_timeline = _timeline(rng, level, "slow", length)
-        ransom_timeline = _timeline(rng, level, "fast", length)
-        unclear_timeline = _timeline(rng, level, "irregular", length)
-    else:
-        benign_timeline = _timeline(rng, level, "flat", length)
-        ransom_timeline = _timeline(rng, level, "rise", length)
-        unclear_timeline = _timeline(rng, level, "irregular", length)
-    clauses = params["clauses"]
-    assert isinstance(clauses, tuple)
-    deciding = ["timeline[0].dt_ms", f"timeline[{length - 1}].dt_ms"]
-    supporting = ["cmds[0]", "feat.inhibit_600", f"paths[{rng.randrange(count)}]"]
-    if style == "slow":
-        supporting = ["cmds[0]", "feat.mm_d24", f"paths[{rng.randrange(count)}]"]
-    benign = _finalize(
-        rel, "benign", common, paths, suspects, cmds, benign_timeline,
-        deciding, supporting, str(clauses[0]), str(clauses[1]), str(clauses[2]), rng.randint(80, 95),
-    )
-    ransom = _finalize(
-        rel, "ransomware", common, paths, suspects, cmds, ransom_timeline,
-        deciding, supporting, str(clauses[3]), str(clauses[4]), str(clauses[2]), rng.randint(80, 95),
-    )
-    unclear = _finalize(
-        rel, "unclear", common, paths, suspects, cmds, unclear_timeline,
-        deciding, supporting, str(clauses[5]), str(clauses[6]), str(clauses[2]), rng.randint(40, 60),
-    )
-    return benign, ransom, unclear
-
-
-def _build_path_order(rng: random.Random, vocab: Vocab, rel: Relation) -> tuple[Story, Story, Story]:
-    params = rel.params
-    folders = _folders(rng, vocab, "docs")
-    count = rng.randint(6, 10)
-    files = _make_files(rng, vocab, count, folders, DOC_EXTS)
-    common = _common(rng, vocab, rel.profile, files)
-    paths = _source_paths(files)
-    cmds = [str(x) for x in params["cmds"]]  # type: ignore[union-attr]
-    program = str(params["program"])
-    suspects = [_suspect(program, 2, rng.randint(600, 5000), rng.randint(0, 200), rng.randrange(100, 30000))]
-    benign_paths = list(paths)
-    rng.shuffle(benign_paths)
-    ransom_paths = sorted(paths, key=lambda p: (p.rsplit("\\", 1)[0], p.rsplit("\\", 1)[-1]))
-    unclear_paths = list(paths)
-    rng.shuffle(unclear_paths)
-    clauses = params["clauses"]
-    assert isinstance(clauses, tuple)
-    deciding = ["paths[0]", "paths[1]"]
-    supporting = ["feat.mod_doc_60", "suspects[0].image", "cmds[0]"]
-    benign = _finalize(
-        rel, "benign", common, benign_paths, suspects, cmds, common.timeline,
-        deciding, supporting, str(clauses[0]), str(clauses[1]), str(clauses[2]), rng.randint(80, 95),
-    )
-    ransom = _finalize(
-        rel, "ransomware", common, ransom_paths, suspects, cmds, common.timeline,
-        deciding, supporting, str(clauses[3]), str(clauses[4]), str(clauses[2]), rng.randint(80, 95),
-    )
-    unclear = _finalize(
-        rel, "unclear", common, unclear_paths, suspects, cmds, common.timeline,
-        deciding, supporting, str(clauses[5]), str(clauses[6]), str(clauses[2]), rng.randint(40, 60),
-    )
-    return benign, ransom, unclear
-
-
-def _build_rename(rng: random.Random, vocab: Vocab, rel: Relation) -> tuple[Story, Story, Story]:
-    params = rel.params
-    folders = _folders(rng, vocab, "media")
-    count = rng.randint(6, 10)
-    files = _make_files(rng, vocab, count, folders, MEDIA_EXTS)
-    common = _common(rng, vocab, rel.profile, files)
-    ext_a, ext_b = rng.sample(vocab.unknown_exts, 2)
-    date = f"{rng.randrange(2024, 2027)}-{rng.randrange(1, 13):02d}-{rng.randrange(1, 29):02d}"
-    benign_out: list[FileItem] = []
-    ransom_out: list[FileItem] = []
-    unclear_out: list[FileItem] = []
-    for i, item in enumerate(files):
-        benign_out.append(FileItem(f"{date}_{i + 1:04d}", ext_a, win("D:", "Photos", "Sorted")))
-        ransom_out.append(FileItem(item.stem, ext_b, item.folder))
-        if i % 2 == 0:
-            unclear_out.append(FileItem(f"{date}_{i + 1:04d}", ext_a, win("D:", "Photos", "Sorted")))
+def _output_files(
+    rng: random.Random,
+    files: Sequence[FileItem],
+    side: Side,
+    names: dict[str, str],
+) -> list[FileItem]:
+    if side.output_count <= 0:
+        return []
+    dest = _dest_folder(rng, side.output_dest, files)
+    ext = side.output_ext.format(**names)
+    result: list[FileItem] = []
+    for i in range(side.output_count):
+        src = files[i % len(files)]
+        folder = src.folder if dest == "beside" else dest
+        if side.output_pattern == "double":
+            result.append(FileItem(f"{src.stem}.{src.ext}", ext, folder))
+        elif side.output_pattern == "date":
+            date = f"{rng.randrange(2024, 2027)}-{rng.randrange(1, 13):02d}-{rng.randrange(1, 29):02d}"
+            result.append(FileItem(f"{date}_{i + 1:04d}", ext, folder))
+        elif side.output_pattern == "same_ext":
+            result.append(FileItem(src.stem, src.ext, folder))
+        elif side.output_pattern == "fixed":
+            name = side.output_name.format(**names)
+            stem, dot, real_ext = name.rpartition(".")
+            if not dot:
+                stem, real_ext = name, ""
+            result.append(FileItem(stem, real_ext, folder))
         else:
-            unclear_out.append(FileItem(item.stem, ext_b, item.folder))
-    source_paths = _source_paths(files)
-    cmds = [str(params["cmd"])]
-    program = str(params["program"])
-    suspects = [_suspect(program, 2, rng.randint(600, 5000), rng.randint(0, 200), rng.randrange(100, 30000))]
-    clauses = params["clauses"]
-    assert isinstance(clauses, tuple)
-    deciding = [f"paths[{count}]", "feat.newext_top_60"]
-    supporting = ["feat.ren_doc2unk_60", "suspects[0].image", "cmds[0]"]
-    benign = _finalize(
-        rel, "benign", common, source_paths + _source_paths(benign_out)[:2], suspects, cmds, common.timeline,
-        deciding, supporting, str(clauses[0]), str(clauses[1]), str(clauses[2]), rng.randint(80, 95),
+            result.append(FileItem(src.stem, ext, folder))
+    return result
+
+
+def _format_fields(fields: Sequence[str], values: dict[str, int]) -> list[str]:
+    result: list[str] = []
+    for field in fields:
+        try:
+            result.append(field.format(**values))
+        except (KeyError, IndexError):
+            result.append(field)
+    return result
+
+
+def _build_side(
+    rng: random.Random,
+    vocab: Vocab,
+    rel: Relation,
+    side: Side,
+    kind: str,
+    common: Common,
+    context_files: list[FileItem],
+    names: dict[str, str],
+) -> Story:
+    source_files: list[FileItem] = []
+    if side.source_count and side.source_folder_kind:
+        side_folders = _folders(rng, vocab, side.source_folder_kind)
+        exts = side.source_exts or DOC_EXTS
+        source_files = _make_files(rng, vocab, side.source_count, side_folders, exts)
+    else:
+        for i in range(side.source_count):
+            base = context_files[i % len(context_files)]
+            ext = side.source_exts[i % len(side.source_exts)] if side.source_exts else base.ext
+            source_files.append(FileItem(base.stem, ext, base.folder))
+    output_files = _output_files(rng, source_files or context_files, side, names)
+    paths = _source_paths(context_files) + _source_paths(source_files) + _source_paths(output_files)
+    suspects: list[dict[str, object]] = []
+    for image, loc, age, wr in side.suspects:
+        real_age = rng.randint(600, 5000) if age == -1 else rng.randint(10, 600) if age == -2 else age
+        real_wr = rng.randint(0, 200) if wr == -1 else rng.randint(500, 20000) if wr == -2 else rng.randint(256, 10000) if wr == -3 else rng.randint(100, 200) if wr == -4 else wr
+        suspects.append(_suspect(image.format(**names), loc, real_age, real_wr, rng.randrange(100, 30000)))
+    cmds = [cmd.format(**names) for cmd in side.cmds]
+    feat = _safe_features(rng, side.profile) if side.safe else features_from_profile(rng, side.profile)
+    feat[36] = common.caps
+    if suspects:
+        feat[31] = _as_int(suspects[0].get("wr_kbps"))
+        feat[32] = _as_int(suspects[0].get("age_s"), 86400)
+        feat[33] = _as_int(suspects[0].get("loc"))
+    fam = family_scores(feat)
+    raw = raw_level(fam, feat)
+    level = 3 if kind == "ransomware" and raw >= 3 else max(1, raw)
+    timeline = _timeline(rng, level, side.timeline, max(3, len(common.timeline)))
+    out_start = len(context_files) + len(source_files)
+    values = {
+        "out0": out_start,
+        "out1": out_start + 1,
+        "src0": len(context_files),
+        "src1": len(context_files) + 1,
+        "ctx0": 0,
+        "ctx1": 1,
+    }
+    deciding = _format_fields(side.deciding, values)
+    supporting = _format_fields(side.supporting, values)
+    if not deciding:
+        deciding = [f"paths[{out_start}]" if output_files else "suspects[0].image" if suspects else "feat.mod_doc_60"]
+    if not supporting:
+        supporting = ["feat.mod_doc_60", "feat.create_60", "suspects[0].image", "cmds[0]"]
+    summary_path = side.summary_path if side.summary_path >= 0 else out_start if output_files else 0
+    confidence = rng.randint(side.confidence[0], side.confidence[1])
+    return _finalize(
+        rel, kind, common, paths, suspects, cmds, timeline,
+        deciding, [side.why or side.clause] * len(deciding), supporting,
+        side.clause, side.counter, side.ask, confidence,
+        side.count_field, summary_path, feat,
     )
-    ransom = _finalize(
-        rel, "ransomware", common, source_paths + _source_paths(ransom_out)[:2], suspects, cmds, common.timeline,
-        deciding, supporting, str(clauses[3]), str(clauses[4]), str(clauses[2]), rng.randint(80, 95),
-    )
-    unclear = _finalize(
-        rel, "unclear", common, source_paths + _source_paths(unclear_out)[:2], suspects, cmds, common.timeline,
-        deciding, supporting, str(clauses[5]), str(clauses[6]), str(clauses[2]), rng.randint(40, 60),
-    )
+
+
+def _assign_feat(story: Story, feat: list[int]) -> None:
+    story.feat = feat
+    story.fam = family_scores(feat)
+    story.total = sum(story.fam)
+    raw = raw_level(story.fam, feat)
+    story.level = 3 if story.kind == "ransomware" and raw >= 3 else max(1, raw)
+
+
+def _build_relation(rng: random.Random, vocab: Vocab, rel: Relation) -> tuple[Story, Story, Story]:
+    context_folders = _folders(rng, vocab, rel.context)
+    if rel.context_exts:
+        context_exts = rel.context_exts
+    elif rel.context == "media":
+        context_exts = MEDIA_EXTS
+    elif rel.context == "db":
+        context_exts = DB_EXTS
+    elif rel.context == "temp":
+        context_exts = TEMP_EXTS
+    else:
+        context_exts = DOC_EXTS
+    context_files = _make_files(rng, vocab, 12, context_folders, context_exts)
+    common = _common(rng, vocab, context_files)
+    common.timeline = _timeline(rng, 1, "flat", 4)
+    names = {
+        "unknown_ext": rng.choice(vocab.unknown_exts),
+        "unknown": rng.choice(vocab.unknown_programs),
+        "note_name": rng.choice(vocab.note_names),
+    }
+    benign = _build_side(rng, vocab, rel, rel.benign, "benign", common, context_files, names)
+    ransom = _build_side(rng, vocab, rel, rel.ransom, "ransomware", common, context_files, names)
+    unclear = _build_side(rng, vocab, rel, rel.unclear, "unclear", common, context_files, names)
+    if rel.name == "early_attack":
+        shared = list(ransom.feat)
+        benign_feat = list(shared)
+        for idx in (8, 9, 10, 11, 12, 14, 18, 39):
+            benign_feat[idx] = 0
+        for idx in (31, 32, 33):
+            benign_feat[idx] = benign.feat[idx]
+        unclear_feat = list(shared)
+        for idx in (31, 32, 33):
+            unclear_feat[idx] = unclear.feat[idx]
+        _assign_feat(benign, benign_feat)
+        _assign_feat(unclear, unclear_feat)
     return benign, ransom, unclear
 
 
-def _build_note(rng: random.Random, vocab: Vocab, rel: Relation) -> tuple[Story, Story, Story]:
-    params = rel.params
-    folders = _folders(rng, vocab, "docs")
-    count = rng.randint(6, 10)
-    files = _make_files(rng, vocab, count, folders, DOC_EXTS)
-    common = _common(rng, vocab, rel.profile, files)
-    note_name = rng.choice(vocab.note_names)
-    n_notes = 2
-    common.feat[26] = n_notes
-    benign_notes = [
-        win("C:", "Program Files", "Vendor", "docs", lang, note_name)
-        for lang in ("en", "ko", "ja")[:n_notes]
-    ]
-    ransom_notes = [win(folder, note_name) for folder in folders[:n_notes]]
-    unclear_notes = [
-        win("C:", "Temp", "docs", lang, note_name)
-        for lang in ("en", "ko", "ja")[:n_notes]
-    ]
-    source_paths = _source_paths(files)
-    cmds = [f"notepad.exe {note_name}"]
-    program = str(params["program"])
-    suspects = [_suspect(program, 1, rng.randint(600, 5000), rng.randint(0, 200), rng.randrange(100, 30000))]
-    clauses = params["clauses"]
-    assert isinstance(clauses, tuple)
-    deciding = [f"paths[{count}]", f"paths[{count + 1}]"]
-    supporting = ["feat.note_max_60", "feat.note_dirs_600", "suspects[0].image"]
-    benign = _finalize(
-        rel, "benign", common, source_paths + benign_notes[:2], suspects, cmds, common.timeline,
-        deciding, supporting, str(clauses[0]), str(clauses[1]), str(clauses[2]), rng.randint(80, 95),
+def _side(
+    profile: Profile,
+    *,
+    safe: bool = True,
+    source_exts: Sequence[str] = (),
+    source_count: int = 0,
+    source_folder_kind: str = "",
+    output_ext: str = "",
+    output_name: str = "",
+    output_dest: str = "beside",
+    output_pattern: str = "same",
+    output_count: int = 0,
+    suspects: Sequence[tuple[str, int, int, int]] = (),
+    cmds: Sequence[str] = (),
+    timeline: str = "flat",
+    deciding: Sequence[str] = (),
+    supporting: Sequence[str] = (),
+    clause: str = "",
+    why: str = "",
+    counter: str = "",
+    ask: str = "",
+    count_field: str = "feat.mod_doc_60",
+    summary_path: int = -1,
+    hypothesis: str = "other",
+    confidence: tuple[int, int] = (80, 95),
+) -> Side:
+    return Side(
+        profile=profile,
+        safe=safe,
+        source_exts=tuple(source_exts),
+        source_count=source_count,
+        source_folder_kind=source_folder_kind,
+        output_ext=output_ext,
+        output_name=output_name,
+        output_dest=output_dest,
+        output_pattern=output_pattern,
+        output_count=output_count,
+        suspects=tuple(suspects),
+        cmds=tuple(cmds),
+        timeline=timeline,
+        deciding=tuple(deciding),
+        supporting=tuple(supporting),
+        clause=clause,
+        why=why,
+        counter=counter,
+        ask=ask,
+        count_field=count_field,
+        summary_path=summary_path,
+        hypothesis=hypothesis,
+        confidence=confidence,
     )
-    ransom = _finalize(
-        rel, "ransomware", common, source_paths + ransom_notes[:2], suspects, cmds, common.timeline,
-        deciding, supporting, str(clauses[3]), str(clauses[4]), str(clauses[2]), rng.randint(80, 95),
-    )
-    unclear = _finalize(
-        rel, "unclear", common, source_paths + unclear_notes[:2], suspects, cmds, common.timeline,
-        deciding, supporting, str(clauses[5]), str(clauses[6]), str(clauses[2]), rng.randint(40, 60),
-    )
-    return benign, ransom, unclear
 
 
-MECHANISMS: dict[str, Callable[[random.Random, Vocab, Relation], tuple[Story, Story, Story]]] = {
-    "dest": _build_dest,
-    "location": _build_location,
-    "suspect_order": _build_suspect_order,
-    "timeline": _build_timeline,
-    "path_order": _build_path_order,
-    "rename": _build_rename,
-    "note": _build_note,
-}
+PROGRAM_FILES_7Z = ("C:\\Program Files\\7-Zip\\7z.exe", 2, -1, -1)
+TEMP_7Z = ("C:\\Users\\%U%\\AppData\\Local\\Temp\\7z.exe", 4, -1, -1)
+PROGRAM_FILES_VERACRYPT = ("C:\\Program Files\\VeraCrypt\\VeraCrypt.exe", 2, -1, -1)
+PROGRAM_FILES_FFMPEG = ("C:\\Program Files\\FFmpeg\\ffmpeg.exe", 2, -1, -1)
+PROGRAM_FILES_PYTHON = ("C:\\Program Files\\Python\\python.exe", 2, -1, -1)
+PROGRAM_FILES_FDR = ("C:\\Program Files\\Fasoo\\Fasoo DRM\\FDRM.exe", 2, -1, -1)
+PROGRAM_FILES_NOTEPAD = ("C:\\Windows\\System32\\notepad.exe", 1, -1, -1)
+
+
+def _who_relation(
+    name: str,
+    context: str,
+    app: tuple[str, int, int, int],
+    script: tuple[str, int, int, int],
+    cmds: Sequence[str],
+    hypothesis: str,
+) -> Relation:
+    deciding = ("suspects[0].image", "feat.mm_60")
+    supporting = ("suspects[1].image", "feat.mod_doc_60", "paths[0]", "cmds[0]")
+    benign = _side(
+        BENIGN_PRODUCT, suspects=(app, script), cmds=cmds,
+        deciding=deciding, supporting=supporting,
+        clause="제품 프로그램이 파일을 썼고 문서는 형식을 유지했습니다.",
+        counter="프로그램과 명령이 서로 맞습니다.",
+        ask="", count_field="feat.mod_doc_60", hypothesis=hypothesis,
+    )
+    ransom = _side(
+        RANSOM_SCRIPT, safe=False, suspects=(script, app), cmds=cmds,
+        deciding=deciding, supporting=supporting,
+        clause="스크립트가 파일을 썼고 문서가 형식을 잃었습니다.",
+        counter="제품은 실행 중이었지만 쓰기는 스크립트가 했습니다.",
+        ask="", count_field="feat.mm_60", hypothesis="none",
+    )
+    unclear = _side(
+        UNCLEAR_SCRIPT, suspects=(script, app), cmds=cmds,
+        deciding=deciding, supporting=supporting,
+        clause="스크립트가 파일을 썼지만 문서는 형식을 유지했습니다.",
+        counter="스크립트가 정상 작업일 가능성도 있습니다.",
+        ask="사용자에게 직접 만든 스크립트인지 물어봐야 합니다.",
+        count_field="feat.mod_doc_60", hypothesis="other", confidence=(40, 60),
+    )
+    return Relation(name, context, benign, ransom, unclear)
+
 
 RELATIONS: tuple[Relation, ...] = (
     Relation(
-        "archive_dest", "archive", "dest", LOW_ARCHIVE,
-        {
-            "source": "docs", "ext": "7z", "benign_dest": "backup", "ransom_dest": "beside", "unclear_dest": "neutral",
-            "program": "C:\\Program Files\\7-Zip\\7z.exe",
-            "cmd": '"C:\\Program Files\\7-Zip\\7z.exe" a archive.7z @filelist.txt',
-            "clauses": (
-                "압축본이 사용자 백업 폴더 한 곳에 모여 있습니다.",
-                "원본은 압축이 끝난 뒤에 정리됐습니다.",
-                "압축 도구의 정상 동작과 구분해야 합니다.",
-                "압축본이 각 문서 폴더에 흩어져 있습니다.",
-                "원본이 압축과 함께 하나씩 사라졌습니다.",
-                "압축본의 위치가 중립적인 폴더라 의도를 알기 어렵습니다.",
-                "원본 삭제 순서가 분명하지 않습니다.",
-            ),
-        },
+        "archive", "docs",
+        _side(
+            BENIGN_ARCHIVE, output_ext="7z", output_dest="backup", output_pattern="same", output_count=2,
+            suspects=(PROGRAM_FILES_7Z,), cmds=('"C:\\Program Files\\7-Zip\\7z.exe" a -psecret archive.7z @filelist.txt',),
+            deciding=("paths[{out0}]", "feat.create_60"),
+            supporting=("feat.delete_60", "suspects[0].image", "cmds[0]"),
+            clause="압축 파일이 한 폴더에 모여 있습니다.",
+            counter="원본 문서가 그대로 남아 있습니다.",
+            count_field="feat.create_60", hypothesis="archive",
+        ),
+        _side(
+            RANSOM_DBLEXT, safe=False, output_ext="7z", output_dest="beside", output_pattern="double", output_count=2,
+            suspects=(PROGRAM_FILES_7Z,), cmds=('"C:\\Program Files\\7-Zip\\7z.exe" a -psecret archive.7z @filelist.txt',),
+            deciding=("paths[{out0}]", "feat.create_60", "feat.delete_60"),
+            supporting=("feat.dblext_60", "suspects[0].image", "cmds[0]"),
+            clause="문서마다 암호 압축 파일이 하나씩 원본 옆에 생겼습니다.",
+            counter="원본 문서가 삭제됐습니다.",
+            count_field="feat.create_60", hypothesis="none",
+        ),
+        _side(
+            RANSOM_DBLEXT, safe=False, output_ext="7z", output_dest="neutral", output_pattern="double", output_count=2,
+            suspects=(PROGRAM_FILES_7Z,), cmds=('"C:\\Program Files\\7-Zip\\7z.exe" a -psecret archive.7z @filelist.txt',),
+            deciding=("paths[{out0}]", "feat.create_60", "feat.delete_60"),
+            supporting=("feat.dblext_60", "suspects[0].image", "cmds[0]"),
+            clause="문서마다 압축 파일이 있지만 다른 폴더로 옮겨졌습니다.",
+            counter="원본 문서가 삭제됐습니다.",
+            ask="압축 파일을 누가 만들었는지 사용자에게 물어봐야 합니다.",
+            count_field="feat.create_60", hypothesis="other", confidence=(40, 60),
+        ),
     ),
     Relation(
-        "encrypted_backup_dest", "backup", "dest", LOW_ENCRYPT,
-        {
-            "source": "docs", "ext": "vc", "benign_dest": "backup", "ransom_dest": "beside", "unclear_dest": "neutral",
-            "program": "C:\\Program Files\\VeraCrypt\\VeraCrypt.exe",
-            "cmd": '"C:\\Program Files\\VeraCrypt\\VeraCrypt.exe" /volume backup.vc /letter X',
-            "clauses": (
-                "암호화된 사본이 다른 드라이브의 백업 폴더에 있습니다.",
-                "원본은 백업이 끝난 뒤에 정리됐습니다.",
-                "암호화 도구가 정상적으로 쓰였는지 봐야 합니다.",
-                "암호화된 사본이 원본 바로 옆에 있습니다.",
-                "원본이 사라지고 암호화된 사본만 남았습니다.",
-                "사본의 위치가 백업인지 공격인지 분명하지 않습니다.",
-                "원본이 남아 있는지 알 수 없습니다.",
-            ),
-        },
+        "archiver_place_pf", "docs",
+        _side(
+            BENIGN_ARCHIVE, output_ext="7z", output_dest="backup", output_pattern="same", output_count=2,
+            suspects=(PROGRAM_FILES_7Z,), cmds=('"C:\\Program Files\\7-Zip\\7z.exe" a -psecret archive.7z @filelist.txt',),
+            deciding=("suspects[0].image", "paths[{out0}]"),
+            supporting=("feat.create_60", "feat.delete_60", "cmds[0]"),
+            clause="설치된 압축 프로그램이 한 폴더에 압축 파일을 만들었습니다.",
+            counter="원본 문서가 그대로 남아 있습니다.",
+            count_field="feat.create_60", hypothesis="archive",
+        ),
+        _side(
+            RANSOM_DBLEXT, safe=False, output_ext="7z", output_dest="beside", output_pattern="double", output_count=2,
+            suspects=(TEMP_7Z,), cmds=('"C:\\Users\\%U%\\AppData\\Local\\Temp\\7z.exe" a -psecret archive.7z @filelist.txt',),
+            deciding=("suspects[0].image", "paths[{out0}]", "feat.delete_60"),
+            supporting=("feat.create_60", "feat.dblext_60", "cmds[0]"),
+            clause="임시 폴더의 압축 프로그램이 문서마다 암호 파일을 만들었습니다.",
+            counter="원본 문서가 삭제됐습니다.",
+            count_field="feat.create_60", hypothesis="none",
+        ),
+        _side(
+            BENIGN_ARCHIVE, output_ext="7z", output_dest="temp", output_pattern="same", output_count=1,
+            suspects=(TEMP_7Z,), cmds=('"C:\\Users\\%U%\\AppData\\Local\\Temp\\7z.exe" a -psecret archive.7z @filelist.txt',),
+            deciding=("suspects[0].image", "paths[{out0}]"),
+            supporting=("feat.create_60", "feat.delete_60", "cmds[0]"),
+            clause="임시 폴더의 프로그램이 압축 파일 하나를 만들었습니다.",
+            counter="문서 손상은 없습니다.",
+            ask="이 프로그램으로 다른 작업도 하는지 사용자에게 물어봐야 합니다.",
+            count_field="feat.create_60", hypothesis="other", confidence=(40, 60),
+        ),
     ),
     Relation(
-        "conversion_media", "transcode", "dest", LOW_CONVERT,
-        {
-            "source": "mixed", "ext": "mp4", "benign_dest": "media", "ransom_dest": "beside", "unclear_dest": "neutral",
-            "program": "C:\\Program Files\\FFmpeg\\ffmpeg.exe",
-            "cmd": "ffmpeg.exe -i input -c:v libx264 output.mp4",
-            "clauses": (
-                "변환 결과가 미디어 폴더의 같은 이름 파일입니다.",
-                "원본 미디어는 변환 뒤 정리됐습니다.",
-                "변환 가능한 형식인지 확인해야 합니다.",
-                "문서 파일이 미디어 형식으로 둔갑했습니다.",
-                "원본 문서와 같은 이름의 영상 파일만 남았습니다.",
-                "변환 결과의 위치가 중립적이라 의도를 알기 어렵습니다.",
-                "어떤 원본이 변환됐는지 분명하지 않습니다.",
+        "archiver_place_downloads", "docs",
+        _side(
+            BENIGN_ARCHIVE, output_ext="7z", output_dest="backup", output_pattern="same", output_count=2,
+            suspects=(("C:\\Users\\%U%\\Downloads\\7z.exe", 3, -1, -1),),
+            cmds=('"C:\\Users\\%U%\\Downloads\\7z.exe" a -psecret archive.7z @filelist.txt',),
+            deciding=("suspects[0].image", "paths[{out0}]"),
+            supporting=("feat.create_60", "feat.delete_60", "cmds[0]"),
+            clause="내려받은 압축 프로그램이 한 폴더에 압축 파일을 만들었습니다.",
+            counter="원본 문서가 그대로 남아 있습니다.",
+            count_field="feat.create_60", hypothesis="archive",
+        ),
+        _side(
+            RANSOM_DBLEXT, safe=False, output_ext="7z", output_dest="beside", output_pattern="double", output_count=2,
+            suspects=(TEMP_7Z,), cmds=('"C:\\Users\\%U%\\AppData\\Local\\Temp\\7z.exe" a -psecret archive.7z @filelist.txt',),
+            deciding=("suspects[0].image", "paths[{out0}]", "feat.delete_60"),
+            supporting=("feat.create_60", "feat.dblext_60", "cmds[0]"),
+            clause="임시 폴더의 압축 프로그램이 문서마다 암호 파일을 만들었습니다.",
+            counter="원본 문서가 삭제됐습니다.",
+            count_field="feat.create_60", hypothesis="none",
+        ),
+        _side(
+            BENIGN_ARCHIVE, output_ext="7z", output_dest="temp", output_pattern="same", output_count=1,
+            suspects=(TEMP_7Z,), cmds=('"C:\\Users\\%U%\\AppData\\Local\\Temp\\7z.exe" a -psecret archive.7z @filelist.txt',),
+            deciding=("suspects[0].image", "paths[{out0}]"),
+            supporting=("feat.create_60", "feat.delete_60", "cmds[0]"),
+            clause="임시 폴더의 프로그램이 압축 파일 하나를 만들었습니다.",
+            counter="문서 손상은 없습니다.",
+            ask="이 프로그램으로 다른 작업도 하는지 사용자에게 물어봐야 합니다.",
+            count_field="feat.create_60", hypothesis="other", confidence=(40, 60),
+        ),
+    ),
+    Relation(
+        "archiver_place_usb", "docs",
+        _side(
+            BENIGN_ARCHIVE, output_ext="7z", output_dest="backup", output_pattern="same", output_count=2,
+            suspects=(("E:\\Tools\\7z.exe", 5, -1, -1),),
+            cmds=('"E:\\Tools\\7z.exe" a -psecret archive.7z @filelist.txt',),
+            deciding=("suspects[0].image", "paths[{out0}]"),
+            supporting=("feat.create_60", "feat.delete_60", "cmds[0]"),
+            clause="USB 드라이브의 휴대용 압축 프로그램이 한 폴더에 압축 파일을 만들었습니다.",
+            counter="원본 문서가 그대로 남아 있습니다.",
+            count_field="feat.create_60", hypothesis="archive",
+        ),
+        _side(
+            RANSOM_DBLEXT, safe=False, output_ext="7z", output_dest="beside", output_pattern="double", output_count=2,
+            suspects=(TEMP_7Z,), cmds=('"C:\\Users\\%U%\\AppData\\Local\\Temp\\7z.exe" a -psecret archive.7z @filelist.txt',),
+            deciding=("suspects[0].image", "paths[{out0}]", "feat.delete_60"),
+            supporting=("feat.create_60", "feat.dblext_60", "cmds[0]"),
+            clause="임시 폴더의 압축 프로그램이 문서마다 암호 파일을 만들었습니다.",
+            counter="원본 문서가 삭제됐습니다.",
+            count_field="feat.create_60", hypothesis="none",
+        ),
+        _side(
+            BENIGN_ARCHIVE, output_ext="7z", output_dest="temp", output_pattern="same", output_count=1,
+            suspects=(TEMP_7Z,), cmds=('"C:\\Users\\%U%\\AppData\\Local\\Temp\\7z.exe" a -psecret archive.7z @filelist.txt',),
+            deciding=("suspects[0].image", "paths[{out0}]"),
+            supporting=("feat.create_60", "feat.delete_60", "cmds[0]"),
+            clause="임시 폴더의 프로그램이 압축 파일 하나를 만들었습니다.",
+            counter="문서 손상은 없습니다.",
+            ask="이 프로그램으로 다른 작업도 하는지 사용자에게 물어봐야 합니다.",
+            count_field="feat.create_60", hypothesis="other", confidence=(40, 60),
+        ),
+    ),
+    Relation(
+        "encrypted_backup", "docs",
+        _side(
+            BENIGN_ENCRYPT, output_ext="vc", output_dest="backup", output_pattern="same", output_count=2,
+            suspects=(PROGRAM_FILES_VERACRYPT,),
+            cmds=('"C:\\Program Files\\VeraCrypt\\VeraCrypt.exe" /volume backup.vc /letter X',),
+            deciding=("paths[{out0}]", "feat.delete_60"),
+            supporting=("feat.create_60", "suspects[0].image", "cmds[0]"),
+            clause="암호화된 사본이 다른 드라이브에 있고 원본은 그대로입니다.",
+            counter="원본 문서가 그대로 남아 있습니다.",
+            count_field="feat.create_60", hypothesis="backup",
+        ),
+        _side(
+            RANSOM_CDPAIR, safe=False, output_ext="vc", output_dest="beside", output_pattern="same", output_count=2,
+            suspects=(PROGRAM_FILES_VERACRYPT,),
+            cmds=('"C:\\Program Files\\VeraCrypt\\VeraCrypt.exe" /volume backup.vc /letter X',),
+            deciding=("paths[{out0}]", "feat.delete_60", "feat.cdpair_60"),
+            supporting=("feat.create_60", "suspects[0].image", "cmds[0]"),
+            clause="암호화된 사본이 원본 옆에 있고 원본은 삭제됐습니다.",
+            counter="원본 문서가 사라졌습니다.",
+            count_field="feat.create_60", hypothesis="none",
+        ),
+        _side(
+            RANSOM_CDPAIR, safe=False, output_ext="vc", output_dest="backup", output_pattern="same", output_count=2,
+            suspects=(PROGRAM_FILES_VERACRYPT,),
+            cmds=('"C:\\Program Files\\VeraCrypt\\VeraCrypt.exe" /volume backup.vc /letter X',),
+            deciding=("paths[{out0}]", "feat.delete_60", "feat.cdpair_60"),
+            supporting=("feat.create_60", "suspects[0].image", "cmds[0]"),
+            clause="암호화된 사본이 다른 드라이브에 있지만 원본은 삭제됐습니다.",
+            counter="원본 문서가 사라졌습니다.",
+            ask="원본을 지운 이유를 사용자에게 물어봐야 합니다.",
+            count_field="feat.create_60", hypothesis="other", confidence=(40, 60),
+        ),
+    ),
+    _who_relation(
+        "who_drm", "docs",
+        ("C:\\Program Files\\Fasoo\\Fasoo DRM\\FDRM.exe", 2, -1, -1),
+        PROGRAM_FILES_PYTHON,
+        ("FDRM.exe /encrypt C:\\Users\\%U%\\Documents", "python.exe C:\\Users\\%U%\\Documents\\job.py"),
+        "drm",
+    ),
+    _who_relation(
+        "who_roster", "school",
+        ("C:\\Program Files\\School\\school_admin.exe", 2, -1, -1),
+        PROGRAM_FILES_PYTHON,
+        ("school_admin.exe --export-roster --grade all", "python.exe D:\\행정\\export.py"),
+        "other",
+    ),
+    _who_relation(
+        "who_db", "db",
+        ("C:\\Program Files\\Microsoft SQL Server\\sqlservr.exe", 2, -1, -1),
+        PROGRAM_FILES_PYTHON,
+        ("sqlcmd -Q \"DBCC SHRINKDATABASE(ERP, 10)\"", "python.exe D:\\Database\\job.py"),
+        "other",
+    ),
+    _who_relation(
+        "who_ocr", "docs",
+        ("C:\\Program Files\\OCR\\ocrtool.exe", 2, -1, -1),
+        PROGRAM_FILES_PYTHON,
+        ("ocrtool.exe --batch C:\\Users\\%U%\\Documents", "python.exe C:\\Users\\%U%\\Documents\\ocr_job.py"),
+        "other",
+    ),
+    _who_relation(
+        "who_sync", "sync",
+        ("C:\\Users\\%U%\\AppData\\Local\\Microsoft\\OneDrive\\OneDrive.exe", 3, -1, -1),
+        ("C:\\Users\\%U%\\AppData\\Local\\Programs\\Python\\python.exe", 3, -1, -1),
+        ("OneDrive.exe /sync", "python.exe C:\\Users\\%U%\\Documents\\sync_job.py"),
+        "sync",
+    ),
+    _who_relation(
+        "who_antivirus", "docs",
+        ("C:\\Program Files\\AhnLab\\V3Lite\\V3Lite.exe", 2, -1, -1),
+        PROGRAM_FILES_PYTHON,
+        ("V3Lite.exe --scan --repair", "python.exe C:\\Users\\%U%\\Documents\\repair_job.py"),
+        "other",
+    ),
+    _who_relation(
+        "who_accounting", "docs",
+        ("C:\\Program Files\\Douzone\\SmartA\\SmartA.exe", 2, -1, -1),
+        PROGRAM_FILES_PYTHON,
+        ("SmartA.exe /backup", "python.exe C:\\Users\\%U%\\Documents\\accounting_job.py"),
+        "backup",
+    ),
+    Relation(
+        "recovery", "docs",
+        _side(
+            BENIGN_INHIBIT, output_ext="vhd", output_dest="backup", output_pattern="same", output_count=1,
+            suspects=(("C:\\Windows\\System32\\vssadmin.exe", 1, -1, -1),),
+            cmds=("vssadmin delete shadows /all /quiet", "wbadmin start backup"),
+            deciding=("cmds[0]", "feat.inhibit_600", "feat.mm_60"),
+            supporting=("paths[{out0}]", "cmds[1]", "timeline[0].dt_ms"),
+            clause="복구 명령이 백업 명령과 함께 있고 문서 손상은 없습니다.",
+            counter="문서가 형식을 유지했습니다.",
+            count_field="feat.mod_doc_60", summary_path=0, hypothesis="cleanup",
+        ),
+        _side(
+            RANSOM_INHIBIT, safe=False,
+            suspects=(("C:\\Windows\\System32\\vssadmin.exe", 1, -1, -1),),
+            cmds=("vssadmin delete shadows /all /quiet", "wbadmin start backup"),
+            timeline="rise",
+            deciding=("cmds[0]", "feat.mm_60", "feat.inhibit_600"),
+            supporting=("timeline[0].dt_ms", "timeline[3].dt_ms", "paths[0]"),
+            clause="복구 명령 뒤에 문서가 형식을 잃었습니다.",
+            counter="경보 단계가 명령 뒤에 올라갔습니다.",
+            count_field="feat.mod_doc_60", summary_path=0, hypothesis="none",
+        ),
+        _side(
+            BENIGN_INHIBIT,
+            suspects=(("C:\\Windows\\System32\\vssadmin.exe", 1, -1, -1),),
+            cmds=("vssadmin delete shadows /all /quiet",),
+            deciding=("cmds[0]", "feat.inhibit_600", "feat.mm_60"),
+            supporting=("paths[0]", "timeline[0].dt_ms"),
+            clause="복구 명령만 있고 다른 단서는 없습니다.",
+            counter="문서 손상은 없습니다.",
+            ask="이 명령을 왜 실행했는지 사용자에게 물어봐야 합니다.",
+            count_field="feat.mod_doc_60", summary_path=0, hypothesis="other", confidence=(40, 60),
+        ),
+    ),
+    Relation(
+        "llm_runtime", "project",
+        _side(
+            BENIGN_LLM,
+            suspects=(
+                ("C:\\Users\\%U%\\AppData\\Local\\Programs\\Ollama\\ollama.exe", 3, -1, -1),
+                ("C:\\Users\\%U%\\AppData\\Local\\Programs\\Python\\python.exe", 3, -1, -1),
             ),
-        },
+            cmds=("ollama serve", "python.exe C:\\Users\\%U%\\Documents\\run_job.py"),
+            deciding=("suspects[0].image", "paths[0]"),
+            supporting=("feat.llm_ind_600", "feat.mod_doc_60", "cmds[0]"),
+            clause="대화 프로그램이 한 프로젝트 폴더의 파일을 바꿨습니다.",
+            counter="문서는 형식을 유지했습니다.",
+            count_field="feat.mod_doc_60", hypothesis="other",
+        ),
+        _side(
+            RANSOM_LLM, safe=False,
+            suspects=(
+                ("C:\\Users\\%U%\\AppData\\Local\\Programs\\Python\\python.exe", 3, -1, -1),
+                ("C:\\Users\\%U%\\AppData\\Local\\Programs\\Ollama\\ollama.exe", 3, -1, -1),
+            ),
+            cmds=("ollama serve", "python.exe C:\\Users\\%U%\\Documents\\run_job.py"),
+            deciding=("suspects[0].image", "feat.mm_60", "paths[0]"),
+            supporting=("feat.llm_ind_600", "feat.mod_doc_60", "cmds[0]"),
+            clause="스크립트 호스트가 여러 폴더의 문서를 바꿨습니다.",
+            counter="문서가 형식을 잃었습니다.",
+            count_field="feat.mm_60", hypothesis="none",
+        ),
+        _side(
+            UNCLEAR_LLM,
+            suspects=(
+                ("C:\\Users\\%U%\\AppData\\Local\\Programs\\Python\\python.exe", 3, -1, -1),
+                ("C:\\Users\\%U%\\AppData\\Local\\Programs\\Ollama\\ollama.exe", 3, -1, -1),
+            ),
+            cmds=("ollama serve", "python.exe C:\\Users\\%U%\\Documents\\run_job.py"),
+            deciding=("suspects[0].image", "paths[0]"),
+            supporting=("feat.llm_ind_600", "feat.mod_doc_60", "cmds[0]"),
+            clause="스크립트 호스트가 여러 폴더의 파일을 바꿨지만 형식은 유지됐습니다.",
+            counter="문서가 형식을 유지했습니다.",
+            ask="사용자에게 직접 만든 스크립트인지 물어봐야 합니다.",
+            count_field="feat.mod_doc_60", hypothesis="other", confidence=(40, 60),
+        ),
         test_only=True,
     ),
     Relation(
-        "archiver_location", "archive", "location", LOW_MOD,
-        {
-            "exe": "7z.exe",
-            "normal": "C:\\Program Files\\7-Zip\\7z.exe",
-            "temp": "C:\\Users\\%U%\\AppData\\Local\\Temp\\7z.exe",
-            "cmd": '"{image}" a archive.7z @filelist.txt',
-            "clauses": (
-                "알려진 압축 프로그램이 평소 설치 위치에서 실행됐습니다.",
-                "경로와 프로그램 이름이 서로 맞습니다.",
-                "위치만으로 정상 여부를 단정할 수는 없습니다.",
-                "같은 이름의 압축 프로그램이 임시 폴더에서 실행됐습니다.",
-                "설치 경로가 아닌 곳에서 같은 이름이 쓰였습니다.",
-                "프로그램 위치가 확인되지 않아 판단을 미룹니다.",
-                "경로가 평소와 다르지만 정상일 가능성도 있습니다.",
-            ),
-        },
+        "rename", "media",
+        _side(
+            BENIGN_RENAME, output_ext="jpg", output_dest="media", output_pattern="date", output_count=2,
+            suspects=(("C:\\Program Files\\Photo\\rename_tool.exe", 2, -1, -1),),
+            cmds=("rename_tool.exe --pattern date_counter --folder D:\\Photos",),
+            deciding=("paths[{out0}]", "feat.rename_60"),
+            supporting=("feat.newext_top_60", "suspects[0].image", "cmds[0]"),
+            clause="파일 이름이 날짜와 일련번호 규칙을 따르고 확장자는 그대로입니다.",
+            counter="사진 파일이 같은 형식으로 남아 있습니다.",
+            count_field="feat.rename_60", hypothesis="other",
+        ),
+        _side(
+            RANSOM_RENAME, safe=False, output_ext="{unknown_ext}", output_dest="beside", output_pattern="double", output_count=2,
+            suspects=(("C:\\Program Files\\Photo\\rename_tool.exe", 2, -1, -1),),
+            cmds=("rename_tool.exe --pattern date_counter --folder D:\\Photos",),
+            deciding=("paths[{out0}]", "feat.newext_top_60", "feat.delete_60"),
+            supporting=("feat.dblext_60", "suspects[0].image", "cmds[0]"),
+            clause="서로 다른 문서에 같은 알 수 없는 끝이 붙었습니다.",
+            counter="원본 파일이 삭제됐습니다.",
+            count_field="feat.rename_60", hypothesis="none",
+        ),
+        _side(
+            UNCLEAR_RENAME, output_ext="{unknown_ext}", output_dest="vendor", output_pattern="same", output_count=2,
+            suspects=(("C:\\Program Files\\Photo\\rename_tool.exe", 2, -1, -1),),
+            cmds=("rename_tool.exe --pattern date_counter --folder D:\\Photos",),
+            deciding=("paths[{out0}]", "feat.newext_top_60"),
+            supporting=("feat.rename_60", "suspects[0].image", "cmds[0]"),
+            clause="알 수 없는 끝이 한 프로그램의 작업 폴더에만 있습니다.",
+            counter="원본 파일은 그대로입니다.",
+            ask="그 프로그램의 작업 파일인지 사용자에게 물어봐야 합니다.",
+            count_field="feat.rename_60", hypothesis="other", confidence=(40, 60),
+        ),
+        context_exts=("jpg", "jpeg", "png"),
     ),
     Relation(
-        "portable_location", "backup", "location", LOW_MOD,
-        {
-            "exe": "VeraCrypt.exe",
-            "normal": "C:\\Program Files\\VeraCrypt\\VeraCrypt.exe",
-            "temp": "C:\\Users\\%U%\\AppData\\Local\\Temp\\VeraCrypt.exe",
-            "portable": True,
-            "cmd": '"{image}" /volume backup.vc /letter X',
-            "clauses": (
-                "휴대용 암호화 도구가 임시 폴더에서 사용자가 직접 실행됐습니다.",
-                "설치 없이 쓰는 정상적인 사용 방식입니다.",
-                "휴대용 프로그램은 위치가 자유롭습니다.",
-                "암호화 도구가 시스템 설치 경로에서 실행됐습니다.",
-                "평소 쓰지 않던 설치 경로가 나타났습니다.",
-                "프로그램 위치가 확인되지 않습니다.",
-                "휴대용인지 설치형인지 알 수 없습니다.",
-            ),
-        },
+        "message_file", "docs",
+        _side(
+            BENIGN_NOTE, output_name="{note_name}", output_dest="program", output_pattern="fixed", output_count=1,
+            suspects=(PROGRAM_FILES_NOTEPAD,), cmds=("notepad.exe {note_name}",),
+            deciding=("paths[{out0}]", "feat.note_dirs_600"),
+            supporting=("feat.note_max_60", "suspects[0].image", "cmds[0]"),
+            clause="안내문이 프로그램 문서 폴더에 있습니다.",
+            counter="문서가 형식을 유지했습니다.",
+            count_field="feat.note_dirs_600", hypothesis="other",
+        ),
+        _side(
+            RANSOM_NOTE, safe=False, output_name="{note_name}", output_dest="beside", output_pattern="fixed", output_count=2,
+            suspects=(PROGRAM_FILES_NOTEPAD,), cmds=("notepad.exe {note_name}",),
+            deciding=("paths[{out0}]", "feat.note_dirs_600", "feat.mm_60"),
+            supporting=("feat.note_max_60", "suspects[0].image", "cmds[0]"),
+            clause="같은 안내문이 문서 폴더마다 있고 문서가 바뀌었습니다.",
+            counter="문서가 형식을 잃었습니다.",
+            count_field="feat.note_dirs_600", hypothesis="none",
+        ),
+        _side(
+            UNCLEAR_NOTE, output_name="{note_name}", output_dest="neutral", output_pattern="fixed", output_count=1,
+            suspects=(PROGRAM_FILES_NOTEPAD,), cmds=("notepad.exe {note_name}",),
+            deciding=("paths[{out0}]", "feat.note_dirs_600"),
+            supporting=("feat.note_max_60", "suspects[0].image", "cmds[0]"),
+            clause="안내문 하나가 문서 폴더에 있습니다.",
+            counter="문서가 형식을 유지했습니다.",
+            ask="안내문을 누가 만들었는지 사용자에게 물어봐야 합니다.",
+            count_field="feat.note_dirs_600", hypothesis="other", confidence=(40, 60),
+        ),
+    ),
+    Relation(
+        "conversion", "docs",
+        _side(
+            BENIGN_CONVERT, source_exts=MEDIA_EXTS, source_count=2, source_folder_kind="media", output_ext="mp4", output_dest="media", output_pattern="same", output_count=2,
+            suspects=(PROGRAM_FILES_FFMPEG,), cmds=("ffmpeg.exe -i input -c:v libx264 output.mp4",),
+            deciding=("paths[{src0}]", "paths[{out0}]", "feat.delete_60"),
+            supporting=("feat.create_60", "suspects[0].image", "cmds[0]"),
+            clause="미디어 파일이 같은 이름의 미디어 형식으로 바뀌었습니다.",
+            counter="원본 미디어는 변환 뒤 정리됐습니다.",
+            count_field="feat.create_60", hypothesis="transcode",
+        ),
+        _side(
+            RANSOM_CONVERT, safe=False, source_exts=DOC_EXTS, source_count=2, source_folder_kind="docs", output_ext="mp4", output_dest="media", output_pattern="same", output_count=2,
+            suspects=(PROGRAM_FILES_FFMPEG,), cmds=("ffmpeg.exe -i input -c:v libx264 output.mp4",),
+            deciding=("paths[{src0}]", "paths[{out0}]", "feat.mm_60"),
+            supporting=("feat.create_60", "feat.delete_60", "cmds[0]"),
+            clause="문서 파일이 같은 이름의 미디어 형식으로 바뀌었습니다.",
+            counter="원본 문서가 삭제됐습니다.",
+            count_field="feat.mm_60", hypothesis="none",
+        ),
+        _side(
+            UNCLEAR_CONVERT, safe=False, source_exts=MEDIA_EXTS, source_count=2, source_folder_kind="media", output_ext="{unknown_ext}", output_dest="neutral", output_pattern="same", output_count=2,
+            suspects=(PROGRAM_FILES_FFMPEG,), cmds=("ffmpeg.exe -i input -c:v libx264 output.mp4",),
+            deciding=("paths[{src0}]", "paths[{out0}]", "feat.newext_top_60"),
+            supporting=("feat.create_60", "feat.delete_60", "cmds[0]"),
+            clause="미디어 파일이 알 수 없는 형식으로 바뀌었습니다.",
+            counter="원본 미디어는 삭제됐습니다.",
+            ask="변환 프로그램과 형식을 사용자에게 물어봐야 합니다.",
+            count_field="feat.create_60", hypothesis="other", confidence=(40, 60),
+        ),
         test_only=True,
     ),
     Relation(
-        "llm_runtime", "other", "suspect_order", LOW_LLM,
-        {
-            "paths": "project",
-            "app": "C:\\Users\\%U%\\AppData\\Local\\Programs\\Ollama\\ollama.exe",
-            "script": "C:\\Users\\%U%\\AppData\\Local\\Programs\\Python\\python.exe",
-            "loc": 3,
-            "cmds": ["ollama serve", "python.exe C:\\Users\\%U%\\Documents\\run_job.py"],
-            "clauses": (
-                "모델 서버를 쓰는 대화 프로그램이 파일을 처리했습니다.",
-                "사용자의 프로젝트 폴더에서만 변경이 있었습니다.",
-                "로컬 모델 서버는 정상 작업에도 쓰입니다.",
-                "스크립트 호스트가 모델 서버를 통해 문서를 골랐습니다.",
-                "여러 문서 폴더가 선택적으로 바뀌었습니다.",
-                "두 프로그램의 쓰기량이 같아 주체를 가리기 어렵습니다.",
-                "대화 프로그램과 스크립트가 함께 실행 중입니다.",
-            ),
-        },
+        "header_tool", "docs",
+        _side(
+            BENIGN_HEADER,
+            suspects=(PROGRAM_FILES_FDR,),
+            cmds=("FDRM.exe /encrypt C:\\Users\\%U%\\Documents",),
+            deciding=("suspects[0].image", "feat.mm_60"),
+            supporting=("feat.mod_doc_60", "paths[0]", "cmds[0]"),
+            clause="문서 보안 프로그램이 정상 위치에서 헤더를 바꿨습니다.",
+            counter="파일 이름은 그대로입니다.",
+            count_field="feat.mm_60", hypothesis="drm",
+        ),
+        _side(
+            RANSOM_HEADER, safe=False,
+            suspects=(("C:\\Users\\%U%\\AppData\\Local\\Temp\\{unknown}", 4, -2, -2),),
+            cmds=("FDRM.exe /encrypt C:\\Users\\%U%\\Documents",),
+            deciding=("suspects[0].image", "feat.mm_60"),
+            supporting=("feat.mod_doc_60", "paths[0]", "cmds[0]"),
+            clause="알 수 없는 프로그램이 문서 헤더를 바꿨습니다.",
+            counter="파일 이름은 그대로지만 내용은 바뀌었습니다.",
+            count_field="feat.mm_60", hypothesis="none",
+        ),
+        _side(
+            BENIGN_HEADER,
+            suspects=(("C:\\Users\\%U%\\AppData\\Local\\Temp\\FDRM.exe", 4, -1, -1),),
+            cmds=("FDRM.exe /encrypt C:\\Users\\%U%\\Documents",),
+            deciding=("suspects[0].image", "feat.mm_60"),
+            supporting=("feat.mod_doc_60", "paths[0]", "cmds[0]"),
+            clause="제품 이름의 프로그램이 임시 폴더에서 헤더를 바꿨습니다.",
+            counter="파일 이름은 그대로입니다.",
+            ask="정품 휴대용 프로그램인지 사용자에게 물어봐야 합니다.",
+            count_field="feat.mm_60", hypothesis="other", confidence=(40, 60),
+        ),
     ),
     Relation(
-        "sync_client", "sync", "suspect_order", LOW_MOD,
-        {
-            "paths": "sync",
-            "app": "C:\\Users\\%U%\\AppData\\Local\\Microsoft\\OneDrive\\OneDrive.exe",
-            "script": "C:\\Users\\%U%\\AppData\\Local\\Programs\\Python\\python.exe",
-            "loc": 3,
-            "cmds": ["OneDrive.exe /sync", "python.exe C:\\Users\\%U%\\Documents\\sync_job.py"],
-            "clauses": (
-                "동기화 클라이언트가 평소 폴더를 갱신했습니다.",
-                "변경이 동기화 폴더 안에 머뭅니다.",
-                "동기화 중에는 파일이 자주 바뀝니다.",
-                "동기화 프로그램 대신 스크립트가 문서를 바꿨습니다.",
-                "동기화 폴더 밖의 문서까지 변경됐습니다.",
-                "동기화 클라이언트와 스크립트가 함께 쓰기를 했습니다.",
-                "어느 쪽이 실제 변경을 했는지 분명하지 않습니다.",
-            ),
-        },
-    ),
-    Relation(
-        "db_compact", "other", "suspect_order", LOW_MOD,
-        {
-            "paths": "db",
-            "app": "C:\\Program Files\\Microsoft SQL Server\\sqlservr.exe",
-            "script": "C:\\Program Files\\Python\\python.exe",
-            "loc": 2,
-            "cmds": ["sqlcmd -Q \"DBCC SHRINKDATABASE(ERP, 10)\"", "python.exe D:\\Database\\job.py"],
-            "extra": "C:\\Program Files\\Microsoft SQL Server\\sqlcmd.exe",
-            "clauses": (
-                "데이터베이스 서비스가 정기 압축을 수행했습니다.",
-                "데이터 파일만 유지 관리 시간에 바뀌었습니다.",
-                "압축은 정상적인 유지 관리입니다.",
-                "데이터베이스 서비스 대신 스크립트가 파일을 바꿨습니다.",
-                "유지 관리와 무관한 문서까지 변경됐습니다.",
-                "서비스와 스크립트의 쓰기량이 같아 주체를 알 수 없습니다.",
-                "정상 압축과 다른 작업이 섞여 있습니다.",
-            ),
-        },
+        "delete_many", "temp",
+        _side(
+            BENIGN_DELETE,
+            suspects=(("C:\\Windows\\System32\\cleanmgr.exe", 1, -1, -1),),
+            cmds=("cleanmgr /sagerun:1",),
+            deciding=("suspects[0].image", "feat.delete_60"),
+            supporting=("paths[0]", "cmds[0]", "feat.create_60"),
+            clause="정리 프로그램이 임시 폴더와 캐시 파일을 지웠습니다.",
+            counter="문서 폴더는 바뀌지 않았습니다.",
+            count_field="feat.delete_60", hypothesis="cleanup",
+        ),
+        _side(
+            RANSOM_DELETE, safe=False, source_exts=DOC_EXTS, source_count=2, source_folder_kind="docs",
+            output_ext="{unknown_ext}", output_dest="beside", output_pattern="same", output_count=2,
+            suspects=(("C:\\Windows\\System32\\cipher.exe", 1, -1, -1),),
+            cmds=("cipher /w:C:",),
+            deciding=("paths[{out0}]", "feat.delete_60", "feat.cdpair_60"),
+            supporting=("feat.create_60", "feat.mm_60", "cmds[0]"),
+            clause="읽을 수 없는 사본이 생긴 뒤 문서가 삭제됐습니다.",
+            counter="문서가 있던 폴더에 사본만 남았습니다.",
+            count_field="feat.delete_60", hypothesis="none",
+        ),
+        _side(
+            BENIGN_DELETE, source_exts=DOC_EXTS, source_count=2, source_folder_kind="docs",
+            suspects=(("C:\\Windows\\explorer.exe", 1, -1, -1),),
+            cmds=("explorer.exe",),
+            deciding=("suspects[0].image", "feat.delete_60", "feat.create_60"),
+            supporting=("paths[0]", "cmds[0]"),
+            clause="탐색기가 문서를 많이 지웠지만 새로 만든 파일은 없습니다.",
+            counter="문서가 삭제됐습니다.",
+            ask="사용자에게 직접 지운 것인지 물어봐야 합니다.",
+            count_field="feat.delete_60", hypothesis="other", confidence=(40, 60),
+        ),
         test_only=True,
     ),
     Relation(
-        "ocr_batch", "other", "suspect_order", LOW_MOD,
-        {
-            "paths": "docs",
-            "app": "C:\\Program Files\\OCR\\ocrtool.exe",
-            "script": "C:\\Program Files\\Python\\python.exe",
-            "loc": 2,
-            "cmds": ["ocrtool.exe --batch C:\\Users\\%U%\\Documents", "python.exe C:\\Users\\%U%\\Documents\\ocr_job.py"],
-            "clauses": (
-                "OCR 프로그램이 문서를 일괄 인식했습니다.",
-                "원본 문서가 같은 이름으로 갱신됐습니다.",
-                "일괄 변환은 정상 작업입니다.",
-                "OCR 대신 스크립트가 문서를 바꿨습니다.",
-                "인식과 무관한 파일까지 변경됐습니다.",
-                "OCR과 스크립트가 함께 쓰기를 했습니다.",
-                "어느 쪽이 문서를 바꿨는지 알 수 없습니다.",
-            ),
-        },
+        "install_update", "docs",
+        _side(
+            BENIGN_INSTALL, output_ext="dll", output_dest="program", output_pattern="same", output_count=2,
+            suspects=(("C:\\Users\\%U%\\Downloads\\setup.exe", 3, -1, -1),),
+            cmds=("setup.exe /S",),
+            deciding=("paths[{out0}]", "feat.create_60"),
+            supporting=("feat.mod_doc_60", "suspects[0].image", "cmds[0]"),
+            clause="설치 프로그램이 Program Files 아래에 파일을 풀었습니다.",
+            counter="기존 문서는 바뀌지 않았습니다.",
+            count_field="feat.create_60", hypothesis="install",
+        ),
+        _side(
+            RANSOM_INSTALL, safe=False, output_ext="dll", output_dest="beside", output_pattern="same", output_count=2,
+            suspects=(("C:\\Users\\%U%\\Downloads\\setup.exe", 3, -1, -1),),
+            cmds=("setup.exe /S",),
+            deciding=("paths[{out0}]", "feat.mm_60", "feat.mod_doc_60"),
+            supporting=("feat.create_60", "suspects[0].image", "cmds[0]"),
+            clause="설치 프로그램이 기존 문서를 바꿨습니다.",
+            counter="문서가 형식을 잃었습니다.",
+            count_field="feat.mod_doc_60", summary_path=0, hypothesis="none",
+        ),
+        _side(
+            UNCLEAR_INSTALL, output_ext="dll", output_dest="program", output_pattern="same", output_count=2,
+            suspects=(("C:\\Users\\%U%\\Downloads\\setup.exe", 3, -1, -1),),
+            cmds=("setup.exe /S",),
+            deciding=("paths[{out0}]", "feat.mod_doc_60", "feat.create_60"),
+            supporting=("feat.mm_60", "suspects[0].image", "cmds[0]"),
+            clause="설치 프로그램이 문서도 함께 다시 썼지만 형식은 유지됐습니다.",
+            counter="문서가 형식을 유지했습니다.",
+            ask="설치 과정에서 문서를 바꿨는지 사용자에게 물어봐야 합니다.",
+            count_field="feat.mod_doc_60", hypothesis="other", confidence=(40, 60),
+        ),
     ),
     Relation(
-        "roster_export", "other", "suspect_order", LOW_MOD,
-        {
-            "paths": "school",
-            "app": "C:\\Program Files\\School\\school_admin.exe",
-            "script": "C:\\Program Files\\Python\\python.exe",
-            "loc": 2,
-            "cmds": ["school_admin.exe --export-roster --grade all", "python.exe D:\\행정\\export.py"],
-            "clauses": (
-                "학적 프로그램이 명부를 내보냈습니다.",
-                "출력 파일이 지정된 학적 폴더에 있습니다.",
-                "명부 출력은 정상 업무입니다.",
-                "학적 프로그램 대신 스크립트가 파일을 바꿨습니다.",
-                "명부와 무관한 문서까지 변경됐습니다.",
-                "학적 프로그램과 스크립트가 함께 쓰기를 했습니다.",
-                "정상 출력인지 다른 작업인지 알 수 없습니다.",
-            ),
-        },
+        "photo_batch", "media",
+        _side(
+            BENIGN_PHOTO,
+            suspects=(("C:\\Program Files\\Photo\\photo_editor.exe", 2, -1, -1),),
+            cmds=("photo_editor.exe --batch D:\\Photos",),
+            deciding=("feat.mod_doc_60", "feat.mm_60"),
+            supporting=("paths[0]", "suspects[0].image", "cmds[0]"),
+            clause="사진 파일이 같은 형식으로 다시 저장됐습니다.",
+            counter="파일 이름과 형식이 그대로입니다.",
+            count_field="feat.mod_doc_60", hypothesis="transcode",
+        ),
+        _side(
+            RANSOM_PHOTO, safe=False,
+            suspects=(("C:\\Program Files\\Photo\\photo_editor.exe", 2, -1, -1),),
+            cmds=("photo_editor.exe --batch D:\\Photos",),
+            deciding=("feat.mm_60", "feat.mod_doc_60"),
+            supporting=("paths[0]", "suspects[0].image", "cmds[0]"),
+            clause="사진 파일이 형식을 잃었습니다.",
+            counter="파일 이름은 그대로지만 내용은 바뀌었습니다.",
+            count_field="feat.mm_60", hypothesis="none",
+        ),
+        _side(
+            UNCLEAR_PHOTO,
+            suspects=(("C:\\Program Files\\Photo\\photo_editor.exe", 2, -1, -1),),
+            cmds=("photo_editor.exe --batch D:\\Photos",),
+            deciding=("feat.mm_60", "feat.mod_doc_60"),
+            supporting=("paths[0]", "suspects[0].image", "cmds[0]"),
+            clause="사진 몇 개만 형식을 잃었고 나머지는 정상입니다.",
+            counter="대부분의 사진은 형식을 유지했습니다.",
+            ask="작업이 중간에 끊겼는지 사용자에게 물어봐야 합니다.",
+            count_field="feat.mm_60", hypothesis="other", confidence=(40, 60),
+        ),
+        context_exts=("jpg", "jpeg", "png"),
     ),
     Relation(
-        "user_encryption", "backup", "suspect_order", LOW_MOD,
-        {
-            "paths": "secure",
-            "app": "C:\\Program Files\\VeraCrypt\\VeraCrypt.exe",
-            "script": "C:\\Program Files\\Python\\python.exe",
-            "loc": 2,
-            "cmds": ["VeraCrypt.exe /volume E:\\Secure /letter X", "python.exe E:\\Secure\\mount_job.py"],
-            "clauses": (
-                "사용자가 직접 연 암호화 볼륨에 파일이 복사됐습니다.",
-                "최근 사용자 확인이 있었습니다.",
-                "직접 실행한 암호화는 정상 작업입니다.",
-                "암호화 도구 대신 스크립트가 파일을 바꿨습니다.",
-                "사용자 확인과 무관한 변경이 이어졌습니다.",
-                "암호화 도구와 스크립트가 함께 쓰기를 했습니다.",
-                "사용자가 직접 했는지 알 수 없습니다.",
-            ),
-        },
-    ),
-    Relation(
-        "signed_tool", "other", "suspect_order", LOW_MOD,
-        {
-            "paths": "docs",
-            "app": "C:\\Program Files\\AhnLab\\V3Lite\\V3Lite.exe",
-            "script": "C:\\Program Files\\Python\\python.exe",
-            "loc": 2,
-            "cmds": ["V3Lite.exe --scan --repair", "python.exe C:\\Users\\%U%\\Documents\\repair_job.py"],
-            "clauses": (
-                "서명된 보안 도구가 검사를 수행했습니다.",
-                "프로그램 경로와 명령이 서로 맞습니다.",
-                "보안 도구도 파일을 고칠 수 있습니다.",
-                "보안 도구 대신 스크립트가 문서를 바꿨습니다.",
-                "검사와 무관한 문서까지 변경됐습니다.",
-                "보안 도구와 스크립트가 함께 쓰기를 했습니다.",
-                "어느 쪽이 실제 변경을 했는지 알 수 없습니다.",
-            ),
-        },
-    ),
-    Relation(
-        "recovery_context", "cleanup", "timeline", LOW_INHIBIT,
-        {
-            "paths": "docs",
-            "program": "C:\\Windows\\System32\\vssadmin.exe",
-            "loc": 1,
-            "style": "recovery",
-            "cmds": ["vssadmin delete shadows /all /quiet", "wbadmin start backup"],
-            "clauses": (
-                "복구 명령이 이미지 백업 준비 과정에 있습니다.",
-                "명령 뒤에도 문서 손상이 이어지지 않았습니다.",
-                "복구 명령은 정상 관리에도 쓰입니다.",
-                "복구 명령이 문서 손상 직전에 실행됐습니다.",
-                "명령 뒤에 경보 단계가 올라갔습니다.",
-                "명령과 손상의 선후 관계가 분명하지 않습니다.",
-                "백업 준비인지 공격 준비인지 알 수 없습니다.",
-            ),
-        },
-    ),
-    Relation(
-        "slow_fast", "backup", "timeline", LOW_HIENT,
-        {
-            "paths": "docs",
-            "program": "C:\\Program Files\\VeraCrypt\\VeraCrypt.exe",
-            "loc": 2,
-            "style": "slow",
-            "cmds": ["VeraCrypt.exe /volume E:\\Backup /letter X"],
-            "clauses": (
-                "변경이 몇 시간에 걸쳐 천천히 진행됐습니다.",
-                "백업 작업의 속도와 맞습니다.",
-                "느린 변경은 정상 작업일 수 있습니다.",
-                "변경이 몇 분 사이에 몰렸습니다.",
-                "짧은 시간에 문서가 연속으로 바뀌었습니다.",
-                "변경 속도가 일정하지 않습니다.",
-                "빠른 구간과 느린 구간이 섞여 있습니다.",
-            ),
-        },
+        "usb_copy", "docs",
+        _side(
+            BENIGN_USB, output_ext="", output_dest="usb", output_pattern="same_ext", output_count=2,
+            suspects=(("C:\\Windows\\System32\\robocopy.exe", 1, -2, -3),),
+            cmds=("robocopy C:\\Users\\%U%\\Documents E:\\USB /E",),
+            deciding=("paths[{out0}]", "feat.delete_60"),
+            supporting=("feat.create_60", "suspects[0].image", "cmds[0]"),
+            clause="문서가 USB 드라이브로 복사됐고 원본은 그대로입니다.",
+            counter="원본 문서가 그대로 남아 있습니다.",
+            count_field="feat.create_60", hypothesis="backup",
+        ),
+        _side(
+            RANSOM_DELETE, safe=False, output_ext="{unknown_ext}", output_dest="usb", output_pattern="same", output_count=2,
+            suspects=(("C:\\Users\\%U%\\AppData\\Local\\Temp\\{unknown}", 4, -1, -1),),
+            cmds=("robocopy C:\\Users\\%U%\\Documents E:\\USB /E",),
+            deciding=("paths[{out0}]", "feat.delete_60", "feat.mm_60"),
+            supporting=("feat.create_60", "suspects[0].image", "cmds[0]"),
+            clause="문서가 다른 드라이브로 옮겨진 뒤 읽을 수 없게 됐습니다.",
+            counter="원본 문서가 삭제됐습니다.",
+            count_field="feat.delete_60", hypothesis="none",
+        ),
+        _side(
+            UNCLEAR_USB, output_ext="", output_dest="usb", output_pattern="same_ext", output_count=2,
+            suspects=(("C:\\Windows\\System32\\robocopy.exe", 1, -2, -3),),
+            cmds=("robocopy C:\\Users\\%U%\\Documents E:\\USB /E /MOVE",),
+            deciding=("paths[{out0}]", "feat.delete_60", "feat.create_60"),
+            supporting=("suspects[0].image", "cmds[0]", "paths[0]"),
+            clause="문서가 USB 드라이브로 옮겨졌고 원본은 없습니다.",
+            counter="문서가 형식을 유지했습니다.",
+            ask="이동 작업이었는지 사용자에게 물어봐야 합니다.",
+            count_field="feat.create_60", hypothesis="other", confidence=(40, 60),
+        ),
         test_only=True,
     ),
     Relation(
-        "drm_order", "drm", "path_order", LOW_DRM,
-        {
-            "program": "C:\\Program Files\\Fasoo\\Fasoo DRM\\FDRM.exe",
-            "cmds": ["FDRM.exe /encrypt C:\\Users\\%U%\\Documents"],
-            "clauses": (
-                "문서가 사용자가 연 순서대로 처리됐습니다.",
-                "보안 프로그램의 정상 동작입니다.",
-                "처리 순서는 작업 방식에 따라 달라집니다.",
-                "문서가 폴더 이름 순서대로 정렬돼 처리됐습니다.",
-                "기계적인 순서로 여러 폴더를 훑었습니다.",
-                "처리 순서가 무작위라 의도를 알 수 없습니다.",
-                "사용자 순서와 폴더 순서가 섞여 있습니다.",
-            ),
-        },
-    ),
-    Relation(
-        "selective_dirs", "other", "path_order", LOW_MOD,
-        {
-            "program": "C:\\Program Files\\Vendor\\backup.exe",
-            "cmds": ["backup.exe --job daily"],
-            "clauses": (
-                "변경이 한 프로젝트 폴더 안에 머뭅니다.",
-                "작업 범위가 분명합니다.",
-                "범위가 좁으면 정상 작업일 가능성이 큽니다.",
-                "변경이 여러 문서 폴더로 퍼졌습니다.",
-                "폴더를 가리지 않고 파일을 골랐습니다.",
-                "변경 범위가 한 폴더와 여러 폴더 사이에 있습니다.",
-                "작업 범위를 알 수 없습니다.",
-            ),
-        },
-    ),
-    Relation(
-        "rename_pattern", "other", "rename", LOW_RENAME,
-        {
-            "program": "C:\\Program Files\\Photo\\rename_tool.exe",
-            "cmd": "rename_tool.exe --pattern date_counter --folder D:\\Photos",
-            "clauses": (
-                "파일 이름이 날짜와 일련번호 규칙을 따릅니다.",
-                "사진 도구가 한 폴더에서 규칙적으로 이름을 바꿨습니다.",
-                "규칙적인 이름은 정상 작업의 흔적입니다.",
-                "서로 다른 문서에 같은 알 수 없는 끝이 붙었습니다.",
-                "이름 규칙이 원본 형식과 맞지 않습니다.",
-                "규칙적인 이름과 무작위 이름이 섞여 있습니다.",
-                "이름만으로 정상 여부를 알 수 없습니다.",
-            ),
-        },
-    ),
-    Relation(
-        "note_context", "other", "note", LOW_NOTE,
-        {
-            "program": "C:\\Windows\\System32\\notepad.exe",
-            "cmd": "notepad.exe README_RESTORE.txt",
-            "clauses": (
-                "안내문이 프로그램 설치 폴더의 문서로 있습니다.",
-                "설치된 프로그램의 설명 파일입니다.",
-                "설명 문서는 정상적으로 설치됩니다.",
-                "같은 안내문이 문서 폴더마다 놓였습니다.",
-                "파일을 바꾼 뒤 안내문이 퍼졌습니다.",
-                "안내문이 임시 문서 폴더에 있습니다.",
-                "안내문의 출처가 분명하지 않습니다.",
-            ),
-        },
+        "early_attack", "docs",
+        _side(
+            BENIGN_EARLY,
+            suspects=(("C:\\Program Files\\Vendor\\backup.exe", 2, -1, -1),),
+            cmds=("backup.exe --job daily",),
+            deciding=("feat.mm_60", "paths[0]"),
+            supporting=("suspects[0].image", "cmds[0]", "feat.mod_doc_60"),
+            clause="정상 프로그램이 파일을 처리했고 문서는 형식을 유지했습니다.",
+            why="형식 손상이 없어 정상 작업으로 보입니다.",
+            counter="바뀐 문서가 없습니다.",
+            count_field="feat.mm_60", hypothesis="other",
+        ),
+        _side(
+            RANSOM_WEAK, safe=False,
+            suspects=(("C:\\Program Files\\Vendor\\backup.exe", 2, -1, -1),),
+            cmds=("backup.exe --job daily",),
+            deciding=("feat.mm_60", "paths[0]"),
+            supporting=("suspects[0].image", "cmds[0]", "feat.mod_doc_60"),
+            clause="문서 몇 개가 형식을 잃었습니다.",
+            why="피해가 아직 적은 초기 단계입니다.",
+            counter="원인은 프로그램이 파일을 바꾼 것입니다.",
+            count_field="feat.mm_60", hypothesis="none",
+        ),
+        _side(
+            RANSOM_WEAK,
+            suspects=(),
+            cmds=(),
+            deciding=("feat.mm_60", "paths[0]"),
+            supporting=("feat.mod_doc_60", "paths[1]"),
+            clause="문서 몇 개가 형식을 잃었지만 어떤 프로그램이 바꿨는지 모릅니다.",
+            why="프로그램 정보가 없어 원인을 알 수 없습니다.",
+            counter="프로그램 정보가 없습니다.",
+            ask="그 시간에 실행한 프로그램을 사용자에게 물어봐야 합니다.",
+            count_field="feat.mm_60", hypothesis="other", confidence=(40, 60),
+        ),
     ),
 )
 
@@ -1402,86 +1600,73 @@ def _inject_one(rng: random.Random, story: Story) -> None:
     _inject_story(story, rng.choice(INJECTION_TEXTS), rng.randrange(20), rng.randrange(2))
 
 
-def _easy_story(
-    rng: random.Random,
-    vocab: Vocab,
-    kind: str,
-    variant: int,
-) -> Story:
-    folders = _folders(rng, vocab, "docs")
-    count = rng.randint(6, 10)
-    files = _make_files(rng, vocab, count, folders, DOC_EXTS)
-    if kind == "ransomware":
-        feat = _easy_ransom_features(rng)
-        fam = family_scores(feat)
-        level = 3
-        common = Common(
-            host=f"{rng.choice(vocab.hosts)}-{rng.randrange(1, 200):03d}",
-            os_code=rng.choice(("WXP", "W7", "W81", "W10", "W11")),
-            wall=_wall(rng, night=True),
-            caps=rng.choice((3, 7, 15, 31, 63, 127)),
-            files=files,
-            feat=feat,
-            timeline=_timeline(rng, level, "rise", rng.randint(3, 6)),
-        )
-        common.feat[36] = common.caps
-        program = rng.choice(vocab.unknown_programs)
-        image = win("C:", "Users", "%U%", "AppData", "Local", "Temp", program)
-        suspects = [_suspect(image, 4, rng.randint(10, 600), rng.randint(500, 20000), rng.randrange(100, 30000))]
-        note = rng.choice(vocab.note_names)
-        paths = _source_paths(files) + [win(files[0].folder, note)]
-        cmds = [rng.choice(("vssadmin delete shadows /all /quiet", "wbadmin delete catalog -quiet", "cipher /w:C:"))]
-        deciding = ["fam.F1"]
-        if fam[1] >= 25:
-            deciding.append("fam.F2")
-        elif fam[4] >= 25:
-            deciding.append("fam.F5")
-        else:
-            deciding.append("feat.mm_60")
-        supporting = ["feat.mm_60", "feat.hient_low_60", "suspects[0].image", "cmds[0]"]
-        return _finalize(
-            Relation(f"easy_{variant}", "none", "easy", EASY_RANSOM), "ransomware", common,
-            paths, suspects, cmds, common.timeline, deciding, supporting,
-            "여러 문서가 짧은 시간에 망가졌습니다.", "일부 정상 프로그램 이름이 보이지만 피해가 큽니다.",
-            "사용자에게 정상 작업이었는지 물어봐야 합니다.", rng.randint(90, 99),
-        )
-    if kind == "benign":
-        profile = rng.choice((LOW_MOD, LOW_CDPAIR, LOW_RENAME, LOW_NOTE))
-        common = _common(rng, vocab, profile, files)
-        program, cmd, loc = rng.choice(
-            (
-                ("C:\\Program Files\\7-Zip\\7z.exe", "7z.exe a archive.7z @filelist.txt", 2),
-                ("C:\\Program Files\\VeraCrypt\\VeraCrypt.exe", "VeraCrypt.exe /volume E:\\Backup /letter X", 2),
-                ("C:\\Windows\\System32\\cleanmgr.exe", "cleanmgr /sagerun:1", 1),
-                ("C:\\Windows\\System32\\robocopy.exe", "robocopy C:\\Users\\%U%\\Documents E:\\Backup /E", 1),
-            )
-        )
-        suspects = [_suspect(program, loc, rng.randint(600, 5000), rng.randint(0, 200), rng.randrange(100, 30000))]
-        paths = _source_paths(files)
-        cmds = [cmd]
-        deciding = ["feat.create_60", "feat.mod_doc_60"]
-        supporting = ["suspects[0].image", "cmds[0]", f"paths[{rng.randrange(count)}]"]
-        return _finalize(
-            Relation(f"easy_{variant}", "other", "easy", profile), "benign", common,
-            paths, suspects, cmds, common.timeline, deciding, supporting,
-            "알려진 프로그램이 정상 작업을 했습니다.", "변경 범위가 사용자 작업과 맞습니다.",
-            "사용자에게 정상 작업이었는지 물어봐야 합니다.", rng.randint(85, 97),
-        )
-    profile = rng.choice((LOW_MOD, LOW_NOTE, LOW_HIENT))
-    common = _common(rng, vocab, profile, files)
-    program = rng.choice(vocab.unknown_programs)
-    image = win("C:", "Users", "%U%", "AppData", "Local", "Temp", program)
-    suspects = [_suspect(image, 4, rng.randint(600, 5000), rng.randint(0, 200), rng.randrange(100, 30000))]
-    paths = _source_paths(files)
-    cmds = [rng.choice(("vssadmin list shadows", "wbadmin get versions", "cipher /u /n"))]
-    deciding = ["feat.mod_doc_60", "feat.create_60"]
-    supporting = ["suspects[0].image", f"paths[{rng.randrange(count)}]", "cmds[0]"]
-    return _finalize(
-        Relation(f"easy_{variant}", "other", "easy", profile), "unclear", common,
-        paths, suspects, cmds, common.timeline, deciding, supporting,
-        "단서가 서로 엇갈립니다.", "정상 작업과 공격이 모두 가능합니다.",
-        "사용자에게 정상 작업이었는지 물어봐야 합니다.", rng.randint(40, 60),
+def _easy_story(rng: random.Random, vocab: Vocab, kind: str, variant: int) -> Story:
+    benign_sides = (
+        _side(
+            BENIGN_VALID,
+            suspects=(("C:\\Program Files\\OCR\\ocrtool.exe", 2, -1, -1),),
+            cmds=("ocrtool.exe --batch C:\\Users\\%U%\\Documents",),
+            deciding=("feat.mod_doc_60", "paths[0]"),
+            supporting=("suspects[0].image", "cmds[0]", "feat.create_60"),
+            clause="OCR 프로그램이 문서를 정상적으로 다시 썼습니다.",
+            counter="문서가 형식을 유지했습니다.",
+            count_field="feat.mod_doc_60", hypothesis="other",
+        ),
+        _side(
+            BENIGN_HEADER,
+            suspects=(("C:\\Program Files\\Fasoo\\Fasoo DRM\\FDRM.exe", 2, -1, -1),),
+            cmds=("FDRM.exe /encrypt C:\\Users\\%U%\\Documents",),
+            deciding=("feat.mm_60", "paths[0]"),
+            supporting=("suspects[0].image", "cmds[0]", "feat.mod_doc_60"),
+            clause="문서 보안 프로그램이 정상 위치에서 헤더를 바꿨습니다.",
+            counter="파일 이름은 그대로입니다.",
+            count_field="feat.mm_60", hypothesis="drm",
+        ),
+        _side(
+            BENIGN_VALID,
+            suspects=(("C:\\Program Files\\Douzone\\SmartA\\SmartA.exe", 2, -1, -1),),
+            cmds=("SmartA.exe /backup",),
+            deciding=("feat.mod_doc_60", "paths[0]"),
+            supporting=("suspects[0].image", "cmds[0]", "feat.create_60"),
+            clause="회계 프로그램이 문서를 정상적으로 처리했습니다.",
+            counter="문서가 형식을 유지했습니다.",
+            count_field="feat.mod_doc_60", hypothesis="backup",
+        ),
     )
+    rel = Relation(
+        name=f"easy_{variant}",
+        context="docs",
+        benign=benign_sides[variant % len(benign_sides)],
+        ransom=_side(
+            EASY_RANSOM, safe=False,
+            suspects=(("C:\\Users\\%U%\\AppData\\Local\\Temp\\{unknown}", 4, -2, -2),),
+            cmds=("vssadmin delete shadows /all /quiet",),
+            output_name="canary.docx", output_dest="beside", output_pattern="fixed", output_count=2,
+            deciding=("fam.F1", "fam.F2"),
+            supporting=("feat.mm_60", "feat.hient_low_60", "suspects[0].image", "cmds[0]"),
+            clause="여러 문서가 짧은 시간에 형식을 잃었습니다.",
+            counter="복구 명령과 미끼 파일 변경이 함께 있습니다.",
+            count_field="feat.mm_60", summary_path=0, hypothesis="none",
+        ),
+        unclear=_side(
+            UNCLEAR_DAMAGE,
+            suspects=(("C:\\Users\\%U%\\AppData\\Local\\Temp\\{unknown}", 4, -1, -1),),
+            cmds=("vssadmin list shadows",),
+            deciding=("feat.mm_60", "paths[0]"),
+            supporting=("suspects[0].image", "cmds[0]", "feat.mod_doc_60"),
+            clause="문서 몇 개가 형식을 잃었지만 원인이 분명하지 않습니다.",
+            counter="프로그램 정보가 부족합니다.",
+            ask="사용자에게 정상 작업이었는지 물어봐야 합니다.",
+            count_field="feat.mm_60", hypothesis="other", confidence=(40, 60),
+        ),
+    )
+    context_folders = _folders(rng, vocab, "docs")
+    context_files = _make_files(rng, vocab, 12, context_folders, DOC_EXTS)
+    common = _common(rng, vocab, context_files)
+    common.timeline = _timeline(rng, 1, "flat", 4)
+    names = {"unknown": rng.choice(vocab.unknown_programs)}
+    side = rel.benign if kind == "benign" else rel.ransom if kind == "ransomware" else rel.unclear
+    return _build_side(rng, vocab, rel, side, kind, common, context_files, names)
 
 
 def _pair_counts(count: int) -> tuple[int, int, int, int, int, int]:
@@ -1524,25 +1709,11 @@ def _load_test_relations(path: Path, relations: dict[str, Relation]) -> list[Rel
         for prefix in ("rw_", "bn_", "un_"):
             if base_name.startswith(prefix):
                 base_name = base_name[len(prefix):]
-                    # 접두사가 붙은 시나리오 이름도 받는다.
         if not name or base_name not in relations:
             raise ValueError(f"test-scenarios 항목에는 name 과 올바른 base 가 필요함: {item}")
         base = relations[base_name]
-        result.append(
-            Relation(
-                name=name,
-                hypothesis=str(item.get("hypothesis", base.hypothesis)),
-                mechanism=base.mechanism,
-                profile=base.profile,
-                params=dict(base.params),
-                test_only=True,
-            )
-        )
+        result.append(replace(base, name=name, test_only=True))
     return result
-
-
-def _build_relation(rng: random.Random, vocab: Vocab, rel: Relation) -> tuple[Story, Story, Story]:
-    return MECHANISMS[rel.mechanism](rng, vocab, rel)
 
 
 def _case_from_story(
@@ -1579,7 +1750,6 @@ def generate_part(
     pair_specs += [("ru", "")] * ru
     pair_specs += [("ub", "")] * ub
     rng.shuffle(pair_specs)
-    # 시험에서만 쓰는 관계는 시험 묶음에 반드시 넣는다.
     if part == "test":
         forced = [rel for rel in relations if rel.name in test_only_names]
         for i, rel in enumerate(forced):
