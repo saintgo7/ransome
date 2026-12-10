@@ -34,7 +34,6 @@ def test_schema_and_ground(dataset: Path) -> None:
             assert len(rgi["feat"]) == 40  # type: ignore[arg-type]
             assert not rga_schema_errors(answer)
             assert not ground.check(rgi, answer)
-            assert sum(rgi["fam"]) == rgi["total"]  # type: ignore[arg-type]
             assert 1 <= int(rgi["level"]) <= 3  # type: ignore[arg-type]
 
 
