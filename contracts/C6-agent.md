@@ -36,7 +36,7 @@
 **사건 요약**: 단계가 0 에서 올라가면 사건 번호를 새로 만든다(무작위 32비트, 0 제외). `files_est` = 그 뒤 `MAGIC_BAD`, `CANARY_BAD`, 문서의 `DOUBLE_EXT` 이름 변경 가운데 하나라도 해당하는 서로 다른 파일 수(안쪽 이름 기준, 추정).
 
 **다음 행동**: 기본은 멈추기 → 선 뽑기 → 전화. 명령 번호 15 를 보았고 문서가 망가진 증거가 없으면(F1, F2, F4 가 모두 25 미만) 켜 둔 채 선을 뽑고 전화하라고 권하고, 멈추기 단추를 보이지 않으며 눌러도 듣지 않는다. 잠금 명령이 끝난 디스크는 다시 켤 때 열쇠를 요구할 수 있기 때문이다. 문서가 망가진 증거가 한 번이라도 나오면 그 사건이 끝날 때까지 멈추기를 권한다. 증거가 명령보다 먼저 나왔어도 같다(평범한 랜섬웨어가 잠금 명령을 흉내 내어 멈추기 단추를 숨기지 못하게). 협박문(F3)은 손상 증거로 치지 않는다: 디스크를 잠그는 공격도 협박문을 남긴다. 권하는 행동이 바뀌면 이미 답했거나 작게 줄인 화면도 다시 띄우고, 끝난 사건의 경고가 남아 있으면 지금 사건의 안내로 바꾼다.
-명령 번호 15 로 세는 것: `manage-bde` 의 `-on -lock -changekey -changepassword -changepin -forcerecovery -fr` 와 `-protectors -delete`, `bcdedit` 의 `safeboot`(`/deletevalue` 제외). `powershell` 에 통째로 넘긴 명령은 벗겨서 같은 규칙으로 본다, 스크립트 호스트 명령줄의 `enable-bitlocker lock-bitlocker remove-bitlockerkeyprotector`, `win32_encryptablevolume` 의 열쇠 바꾸기. 세지 않는 것: 조회, 해제, `-protectors -disable`(BIOS 갱신이 쓴다), `-protectors -add`, `diskpart /s`(명령줄에 스크립트 이름만 보인다).
+명령 번호 15 로 세는 것: `manage-bde` 의 `-on -lock -changekey -changepassword -changepin -forcerecovery -fr` 와 `-protectors -delete`, `bcdedit` 의 `safeboot`(`/deletevalue` 제외), 스크립트 호스트 명령줄의 `enable-bitlocker lock-bitlocker remove-bitlockerkeyprotector`, `win32_encryptablevolume` 의 열쇠 바꾸기. `powershell` 에 통째로 넘긴 명령은 벗겨서 모든 번호에 같은 규칙을 쓴다. 세지 않는 것: 조회, 해제, `-protectors -disable`(BIOS 갱신이 쓴다), `-protectors -add`, `diskpart /s`(명령줄에 스크립트 이름만 보인다).
 
 **화면의 입력**: 경고 화면이 뜰 때 어떤 단추도 골라 두지 않는다. 화면이 뜨기 전 30초 동안 입력이 없었으면 첫 입력은 화면을 깨우는 것으로만 쓴다. 막 뜬 화면에 들어온 누름은 500ms 동안 버리고, 글을 치던 중이면 1초 조용해진 뒤에야 Enter·Space·Esc 를 받는다. 2단계에서 멈추기가 전원 끄기(최대 절전을 못 쓰는 PC)이면 30초 안에 한 번 더 눌러야 한다. 끝난 사건의 질문에 한 대답은 다음 사건에 적용하지 않는다. 2단계 이상의 경고는 단계가 0 이 되어도 사람이 닫을 때까지 남는다.
 
