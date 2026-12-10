@@ -1534,7 +1534,8 @@ class _Pending:
 
 
 def _magic_state(path, content, size):
-    ext = _ext(path)
+    # C6: DOUBLE_EXT 이면 안쪽 확장자로 검사한다(a.docx.locked 는 docx 로).
+    ext = _ext(path.rsplit(".", 1)[0] if double_ext(path) else path)
     kind = MAGIC_KIND.get(ext)
     if kind is None:
         return 0
@@ -1654,7 +1655,8 @@ def _build_events(ctx, emitted):
                 pass
             else:
                 sampled = True
-                last_sample[op.path] = t
+                if op.kind != "rename":  # C6: 이름 변경의 표본은 2초 제한을 시작하지 않는다
+                    last_sample[op.path] = t
                 rate_count += 1
                 rate_bytes += total
         if sampled:
@@ -1666,7 +1668,7 @@ def _build_events(ctx, emitted):
             flags |= F_SAMPLED
             magic = _magic_state(op.path, content, op.size)
             flags |= magic
-            if magic == F_MAGIC_OK and ext_id in ZIP_EXT_IDS:
+            if magic == F_MAGIC_OK and (second_ext_id(op.path.rsplit("/", 1)[-1]) if flags & F_DOUBLE_EXT else ext_id) in ZIP_EXT_IDS:
                 # rgrec 는 꼬리 66KB 를 더 읽어 같은 초 예산에 넣는다.
                 rate_bytes += min(op.size, 66 * 1024)
                 if not content.tail_intact(op.size):

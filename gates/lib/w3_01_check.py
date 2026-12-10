@@ -36,7 +36,7 @@ for part in ("train", "val", "test"):
             bad.append(f"{part}: RGA1 틀이 아님")
             break
         strong = sum(x >= 25 for x in i["fam"][:5])
-        tot = sum(i["fam"])
+        tot = sum(i["fam"]) - i["fam"][7]
         raw = 3 if tot >= 100 and strong >= 2 else 2 if tot >= 60 and strong >= 1 else 1 if tot >= 25 or i["feat"][38] else 0
         if tot != i["total"] or raw > i["level"] or i["level"] < 1:
             bad.append(f"{part}: 점수가 계약과 안 맞음 fam={i['fam']} total={i['total']} level={i['level']}")

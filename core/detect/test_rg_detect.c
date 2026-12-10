@@ -1013,14 +1013,14 @@ static void test_score_levels(void) {
   CK(v.total == 25 && v.strong == 0 && v.level == 1);
   rg_score_init(&s);
   feat_zero(f);
-  f[9] = 1; f[30] = 1; /* 15 + 5 = 20 */
+  f[9] = 1; f[30] = 1; /* 15. F8 은 합계에 넣지 않는다 */
   step(&s, 1000, f, 0, 0, &v);
-  CK(v.total == 20 && v.level == 0);
+  CK(v.total == 15 && v.fam[7] == 5 && v.level == 0);
 
   /* 55 -> 1, 60 -> 2 */
   rg_score_init(&s);
   feat_zero(f);
-  f[9] = 8; f[30] = 1; /* 50 + 5 = 55 */
+  f[23] = 2; f[30] = 1; /* F2 55. 로컬 AI 가 있어도 경고로 올리지 않는다 */
   step(&s, 1000, f, 0, 0, &v);
   CK(v.total == 55 && v.strong == 1 && v.level == 1);
   rg_score_init(&s);
@@ -1029,7 +1029,7 @@ static void test_score_levels(void) {
   step(&s, 1000, f, 0, 0, &v);
   CK(v.total == 60 && v.strong == 1 && v.level == 2);
 
-  /* total 100 이어도 strong 이 1 이면 2 */
+  /* total 이 커도 strong 이 1 이면 2 */
   rg_score_init(&s);
   feat_zero(f);
   f[11] = 10;             /* F1 60 */
@@ -1037,16 +1037,16 @@ static void test_score_levels(void) {
   f[33] = 4; f[32] = 599; f[31] = 256; /* F7 15 */
   f[30] = 1;              /* F8 5 */
   step(&s, 1000, f, 0, 0, &v);
-  CK(v.total == 100 && v.strong == 1 && v.level == 2);
+  CK(v.total == 95 && v.strong == 1 && v.level == 2);
 
   /* total 95 strong 2 -> 2, total 100 strong 2 -> 3 */
   rg_score_init(&s);
   feat_zero(f);
   f[11] = 10;             /* F1 60 */
   f[21] = 5;              /* F4 30 */
-  f[30] = 1;              /* F8 5 */
+  f[30] = 1;              /* F8 은 빼고 90 */
   step(&s, 1000, f, 0, 0, &v);
-  CK(v.total == 95 && v.strong == 2 && v.level == 2);
+  CK(v.total == 90 && v.strong == 2 && v.level == 2);
   rg_score_init(&s);
   feat_zero(f);
   f[11] = 10;             /* F1 60 */

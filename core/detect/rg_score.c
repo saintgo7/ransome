@@ -244,7 +244,7 @@ void rg_score_step(rg_score *s, uint32_t now_ms, const int32_t feat[RG_NFEAT],
   out->total = 0;
   out->strong = 0;
   for (i = 0; i < 9; i++) {
-    out->total += out->fam[i];
+    if (i != 7) out->total += out->fam[i]; /* F8 은 꼬리표. 단계를 바꾸지 않는다 */
     if (i < 5 && out->fam[i] >= RG_STRONG_MIN) out->strong++;
   }
 

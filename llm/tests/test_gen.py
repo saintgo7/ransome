@@ -34,7 +34,6 @@ def test_schema_and_ground(dataset: Path) -> None:
             assert len(rgi["feat"]) == 40  # type: ignore[arg-type]
             assert not rga_schema_errors(answer)
             assert not ground.check(rgi, answer)
-            assert sum(rgi["fam"]) == rgi["total"]  # type: ignore[arg-type]
             assert 1 <= int(rgi["level"]) <= 3  # type: ignore[arg-type]
 
 
@@ -164,3 +163,12 @@ def test_custom_test_scenarios(tmp_path: Path) -> None:
     assert "bn_custom_relation" in test_names
     assert "rw_custom_relation" not in train_names
     assert "bn_custom_relation" not in train_names
+
+def test_total_leaves_out_local_ai_tag(dataset: Path) -> None:
+    for part in ("train", "val", "test"):
+        for row in read_jsonl(dataset / f"{part}.jsonl"):
+            rgi = row["input"]
+            assert isinstance(rgi, dict)
+            fam = rgi["fam"]
+            assert isinstance(fam, list)
+            assert rgi["total"] == sum(fam) - fam[7]

@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from .gold import sentence_for_field
-from .score import family_scores, strong_count
+from .score import family_scores, family_total, strong_count
 from .util import basename, josa
 
 RANSOM_SUMMARIES = (
@@ -78,7 +78,7 @@ def analyze(rgi: dict[str, object]) -> dict[str, object]:
     feat_raw = rgi.get("feat")
     feat = list(feat_raw) if isinstance(feat_raw, list) and len(feat_raw) == 40 else [0] * 40
     fam = family_scores(feat)
-    total = sum(fam)
+    total = family_total(fam)
     strong = strong_count(fam)
     level_raw = rgi.get("level")
     level = level_raw if isinstance(level_raw, int) else 0

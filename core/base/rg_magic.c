@@ -142,6 +142,43 @@ static const char *rg_ext_of_component(const char *comp, size_t *ext_len)
     return last_dot + 1;
 }
 
+static int rg_is_zip_head(const uint8_t *p, size_t n)
+{
+    return n >= 4 && p[0] == 0x50 && p[1] == 0x4B &&
+           ((p[2] == 0x03 && p[3] == 0x04) || (p[2] == 0x05 && p[3] == 0x06) ||
+            (p[2] == 0x07 && p[3] == 0x08));
+}
+
+/*
+ * Text that a program exported under an Office name (HTML, RTF, CSV).  Text
+ * made only of base64 characters does not count: an attacker could write
+ * encrypted content that way.
+ */
+static int rg_is_export_text(const uint8_t *p, size_t n)
+{
+    size_t i;
+    int plain = 0;
+
+    if (p[0] == 0xFF && p[1] == 0xFE) {
+        return 1;
+    }
+    if (n > 256) {
+        n = 256;
+    }
+    for (i = 0; i < n; ++i) {
+        uint8_t c = p[i];
+
+        if ((c < 0x20 && c != 0x09 && c != 0x0A && c != 0x0D) || c == 0x7F) {
+            return 0;
+        }
+        if (!((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') ||
+              c == '+' || c == '/' || c == '=' || c == 0x0A || c == 0x0D)) {
+            plain = 1;
+        }
+    }
+    return plain;
+}
+
 int rg_ext_mismatch(const char *path, const uint8_t *head, size_t n)
 {
     const char *comp;
@@ -167,17 +204,13 @@ int rg_ext_mismatch(const char *path, const uint8_t *head, size_t n)
         if (n < 4) {
             return -1;
         }
-        if (head[0] == 0x50 && head[1] == 0x4B &&
-            head[2] == 0x03 && head[3] == 0x04) {
+        if (rg_is_zip_head(head, n)) {
             return 0;
         }
-        if (head[0] == 0x50 && head[1] == 0x4B &&
-            head[2] == 0x05 && head[3] == 0x06) {
-            return 0;
-        }
-        if (head[0] == 0x50 && head[1] == 0x4B &&
-            head[2] == 0x07 && head[3] == 0x08) {
-            return 0;
+        /* a password-protected document; zip and jar are never wrapped so */
+        if (!rg_ext_eq(ext, ext_len, "zip") && !rg_ext_eq(ext, ext_len, "jar") &&
+            memcmp(head, rg_ole_sig, n < 8 ? n : 8) == 0) {
+            return -1;
         }
         return 1;
 
@@ -185,7 +218,19 @@ int rg_ext_mismatch(const char *path, const uint8_t *head, size_t n)
         if (n < 8) {
             return -1;
         }
-        return memcmp(head, rg_ole_sig, 8) == 0 ? 0 : 1;
+        if (memcmp(head, rg_ole_sig, 8) == 0) {
+            return 0;
+        }
+        if (rg_ext_eq(ext, ext_len, "msi")) {
+            return 1;
+        }
+        if (rg_is_zip_head(head, n)) {
+            return -1;
+        }
+        if (rg_ext_eq(ext, ext_len, "hwp")) {
+            return n >= 17 && memcmp(head, "HWP Document File", 17) == 0 ? 0 : 1;
+        }
+        return rg_is_export_text(head, n) ? -1 : 1;
 
     case RG_KIND_PDF: {
         size_t start;

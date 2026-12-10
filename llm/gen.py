@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Sequence
 
 from . import gold
-from .score import family_scores, raw_level, strong_count
+from .score import family_scores, family_total, raw_level, strong_count
 from .util import json_dumps, win, write_jsonl
 
 Span = tuple[int, int]
@@ -633,7 +633,7 @@ def _finalize(
         feat[32] = _as_int(suspects[0].get("age_s"), 86400)
         feat[33] = _as_int(suspects[0].get("loc"))
     fam = family_scores(feat)
-    total = sum(fam)
+    total = family_total(fam)
     raw = raw_level(fam, feat)
     if side == "ransomware" and raw >= 3:
         level = 3
@@ -806,7 +806,7 @@ def _build_side(
 def _assign_feat(story: Story, feat: list[int]) -> None:
     story.feat = feat
     story.fam = family_scores(feat)
-    story.total = sum(story.fam)
+    story.total = family_total(story.fam)
     raw = raw_level(story.fam, feat)
     story.level = 3 if story.kind == "ransomware" and raw >= 3 else max(1, raw)
 

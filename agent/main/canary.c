@@ -118,7 +118,7 @@ void canary_place_root(rg_host *h, int root) {
           h->canaries[idx].state = 0;
           h->canaries[idx].hash = canary_hash;
           h->canaries[idx].size = CANARY_SIZE;
-          h->canaries[idx].owned = (old_owned && rg_w_ieq(old_name, name)) ? 1 : 0;
+          h->canaries[idx].owned = h->adopt_decoys || (old_owned && rg_w_ieq(old_name, name));
           break;
         }
         if (er != 0) continue; /* 다른 내용이 있는 파일은 덮어쓰지 않는다 */

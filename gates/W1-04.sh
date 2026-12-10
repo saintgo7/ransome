@@ -27,22 +27,40 @@ for s in 800x600 1024x768 1920x1080; do
 done
 qr 800x600 normal-L2-en --level 2 --lang en
 for f in nocontact nopower unplug; do qr 800x600 $f-L3-ko --level 3 --fixture $f; done
+qr 800x600 lock-L2-ko --level 2 --fixture lock
 
 act(){ # <기대 기록> <누를 것> <시연 인자...>
   local want=$1 keys=$2; shift 2; xw_run 4000 "$@" || fail "$want"; sleep 1.2; eval "$keys"; xw_wait
   grep -qx "$want" "$XW/log" || { cat "$XW/log"; fail "기록에 '$want' 가 없음"; }; echo "act ok: $want"; }
 xw_size 1024x768
-act "RG STOP dry hibernate" "xdotool key Return" --level 3
-act "RG STOP dry poweroff" "xdotool key Tab Tab space" --level 2 --fixture poweroff
-act "RG STOP dry hibernate" "xdotool mousemove 400 320 mousedown 1; sleep .2; xdotool mouseup 1" --level 3
-act "RG DEMO ack" "xdotool mousemove 800 646 mousedown 1; sleep .2; xdotool mouseup 1" --level 1
-act "RG DEMO ack" "xdotool mousemove 800 545 click 1; sleep .3; xdotool key Tab; sleep .2; xdotool key Return" --level 1 # 제목 줄로 활성화한 뒤 키보드만
+nostop(){ # <까닭> <누를 것> <시연 인자...>: 멈추기가 눌리면 안 된다
+  local why=$1 keys=$2; shift 2; xw_run 4000 "$@" || fail "$why"; sleep 1.2; eval "$keys"; xw_wait
+  grep -q "RG STOP" "$XW/log" && fail "멈추기가 눌림: $why"; echo "nostop ok: $why"; }
+# 아무도 없던 화면의 첫 입력은 깨우기만 한다. 시험 화면은 늘 그 상태로 시작한다
+WAKE="xdotool mousemove 300 200; sleep .1; xdotool mousemove 320 210; sleep .7"
+CLICK="xdotool mousedown 1; sleep .2; xdotool mouseup 1"
+act "RG STOP dry hibernate" "$WAKE; xdotool key Tab; sleep .1; xdotool key Return" --level 3
+act "RG STOP dry hibernate" "$WAKE; xdotool mousemove 400 320; $CLICK" --level 3
+act "RG STOP dry poweroff" "$WAKE; xdotool mousemove 400 320; $CLICK; sleep .4; $CLICK" --level 2 --fixture poweroff
+nostop "고르지 않고 Enter" "$WAKE; xdotool key Return" --level 3
+nostop "아무도 없던 화면에서 첫 키" "xdotool key Return" --level 3
+nostop "2단계에서 전원이 꺼지는 PC 는 한 번 더 묻는다" "$WAKE; xdotool mousemove 400 320; $CLICK" --level 2 --fixture poweroff
+act "RG DEMO ack" "$WAKE; xdotool mousemove 800 646; $CLICK" --level 1
+act "RG DEMO ack" "$WAKE; xdotool mousemove 800 545 click 1; sleep .3; xdotool key Tab; sleep .2; xdotool key Return" --level 1 # 제목 줄로 활성화한 뒤 키보드만
+# 움직임이 멎어 단계가 0 이 되어도 경고는 사람이 닫을 때까지 남는다
+xw_run 5000 --level 2 --fall 1500 || fail "fall"; sleep 3; xw_shot "$XW/s.png"; xw_wait
+[ "$(zbarimg --raw -q "$XW/s.png")" = "$(cat $D/expect/normal-L2-ko.txt)" ] || fail "조용해지자 경고가 사라짐"
+win(){ xdotool search --onlyvisible --name '랜섬 경보기' 2>/dev/null | wc -l; }
+xw_run 8000 --level 2 --fall 1500 || fail "close"; sleep 2; eval "$WAKE"; n=$(win); xdotool key Escape; sleep 1.2; m=$(win); xdotool mousemove 972 696; eval "$CLICK"; sleep .8; k=$(win); xw_wait
+[ "$n" -ge 1 ] && [ "$m" -ge 1 ] && [ "$k" -eq 0 ] || fail "조용해진 뒤 작은 띠를 거쳐 닫히지 않음($n $m $k)"
+echo "persist ok"
 # 작게 줄여 놓아도 단계가 오르면 다시 화면 전체로 뜬다
-xw_run 6000 --level 2 --rise 3 || fail "rise"; sleep 1.2; xdotool key Escape; sleep 0.5; xw_shot "$XW/strip.png"; sleep 2.5; xw_shot "$XW/s.png"; xw_wait
+xw_run 6000 --level 2 --rise 3 || fail "rise"; sleep 1.2; eval "$WAKE"; xdotool key Escape; sleep 0.5; xw_shot "$XW/strip.png"; sleep 2.5; xw_shot "$XW/s.png"; xw_wait
 [ -z "$(zbarimg --raw -q "$XW/strip.png")" ] && [ "$(zbarimg --raw -q "$XW/s.png")" = "$(cat $D/expect/normal-L3-ko.txt)" ] || fail "작은 띠에서 다시 커지지 않음"
 xw_run 800 --level 3 --fixture record || fail "record"; [ -z "$(xdotool search --name '랜섬 경보기' 2>/dev/null)" ] || fail "기록만 하는 설정인데 창이 뜸"; xw_wait
 grep -qx "RG UI 3" "$XW/log" || fail "기록만 할 때 RG UI 줄이 없음"
-xw_run 1200 --level 3 --fixture nopower && xdotool key Return && xw_wait; grep -q "RG STOP" "$XW/log" && fail "단추 없는 화면에서 멈추기가 눌림"
+nostop "단추 없는 화면" "$WAKE; xdotool key Tab Return" --level 3 --fixture nopower
+nostop "디스크 잠금 안내 화면" "$WAKE; xdotool mousemove 400 320; $CLICK; xdotool key Tab Return" --level 3 --fixture lock
 
 bash tools/lsp-check.sh agent/ui || fail "언어 서버 진단"
 echo "W1-04 ok"

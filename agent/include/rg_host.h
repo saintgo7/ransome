@@ -52,6 +52,7 @@ typedef struct {
   int nsus;
   rg_suspect sus[RG_MAX_SUSPECTS];
   int lan_sent;           /* 0 사용 안 함, 1 알림, -1 실패 */
+  int keep_on;            /* 1 이면 디스크를 잠그는 명령만 보이고 문서는 멀쩡함. 끄면 다시 못 열 수 있어 켜 두라고 안내한다 */
 } rg_incident;
 
 typedef struct rg_host rg_host;
