@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""완성된 에이전트로 보는 시험: 긴 경로, 남은 미끼 치우기, 이름표 가로채기, 디스크 잠금 안내, 암호 걸린 오피스 문서.
+"""완성된 에이전트로 보는 시험: 긴 경로, 남은 미끼 치우기, 이름표 가로채기, 디스크 잠금 안내, 암호 걸린 오피스 문서,
+글자로 감싼 암호문, 이름부터 바꾸는 공격.
 
 r1_agent.py <rgagent.exe> <idle.exe> <squat.exe>
 """
+import base64
 import hashlib
 import os
 import pathlib
@@ -95,6 +97,36 @@ time.sleep(2)
 check(top(ag) >= 2, "같은 xls 가 정말 망가지면 경고한다", ag)
 ag.p.kill()
 
+# 암호문을 글자로 감싸도(certutil -encode, gpg --armor) 망가진 문서로 본다
+d = base / "글자"
+x = docs(d, 14, "xls")
+time.sleep(1.5)
+ag = start([d])
+for i, p in enumerate(x):
+    k = b"CERTIFICATE" if i % 2 else b"PGP MESSAGE"
+    p.write_bytes(b"-----BEGIN " + k + b"-----\r\n" + base64.encodebytes(os.urandom(5000)) + b"-----END " + k + b"-----\r\n")
+    time.sleep(0.05)
+time.sleep(2)
+check(top(ag) >= 2, "글자로 감싼 암호문으로 바뀐 xls 에 경고한다", ag)
+ag.p.kill()
+
+# 이름부터 바꾸고 덮어써도, 이름을 바꾼 파일이 원래 있던 문서임을 안다
+d = base / "이름"
+f = docs(d, 300)
+INI.write_text("[ransome]\npreexist_sec=3600\n", encoding="utf-8")  # 시작할 때 있던 파일만 헌 파일이 되게
+ag = start([d])
+INI.write_text("[ransome]\npreexist_sec=1\n", encoding="utf-8")
+t = time.time()
+for i, p in enumerate(f):
+    q = p.with_name(p.name + ".locked")
+    p.rename(q)
+    with open(q, "r+b") as h:
+        h.write(os.urandom(3026))
+    time.sleep(max(0.0, t + (i + 1) / 100 - time.time()))
+time.sleep(3)
+check(top(ag) == 3, "이름부터 바꾸고 빠르게 덮어쓰는 공격이 위험 단계에 이른다", ag)
+ag.p.kill()
+
 # 강제로 끝난 실행이 남긴 미끼는 다음 실행이 치우고, 이름만 같은 사용자 파일은 건드리지 않는다
 d = base / "미끼" / "a"
 u = base / "미끼" / "b"
@@ -112,6 +144,45 @@ ag = start([d, u], canary=True, ms=4000)
 ag.close(40)
 check(not list(d.iterdir()), "다음 실행이 끝나며 남은 미끼까지 치운다", ag)
 check([hashlib.sha256(p.read_bytes()).hexdigest() for p in u.iterdir()] == [hashlib.sha256(b"my own budget").hexdigest()], "이름이 같은 사용자 파일은 그대로다", ag)
+
+# 같은 폴더를 보는 둘째 실행은 첫째가 쓰는 미끼를 치우지 않는다
+ag = start([d], canary=True)
+two = start([d], canary=True, ms=4000)
+two.close(40)
+time.sleep(1)
+check(len(list(d.iterdir())) == 2, "먼저 켠 에이전트의 미끼는 그대로 둔다", two)
+ag.p.kill()
+subprocess.run(["pkill", "-f", exe], check=False)
+
+# 미끼가 망가진 것도 문서 손상으로 본다
+d = base / "잠금2"
+f = docs(d, 6, "xls")
+time.sleep(1.5)
+ag = start([d], canary=True)
+kid = spawn("manage-bde.exe", "-on", "C:", "-RecoveryPassword")
+time.sleep(3)
+for p in sorted(d.iterdir()):
+    b = p.read_bytes()
+    p.write_bytes(b[:1024] + os.urandom(len(b) - 1024))
+time.sleep(4)
+check(said(ag, "RG ADVICE keep-on") and said(ag, "RG ADVICE stop"), "머리를 남기고 망가뜨려도 미끼가 바뀌면 멈추라고 한다", ag)
+kid.wait(30)
+ag.p.kill()
+
+# 문서가 먼저 망가졌으면 나중에 온 잠금 명령이 멈추기 안내를 없애지 못한다
+d = base / "잠금3"
+f = docs(d, 24)
+time.sleep(1.5)
+ag = start([d], ms=120000)
+for p in f:
+    p.rename(p.with_name(p.name + ".locked"))
+    time.sleep(0.03)
+time.sleep(75)  # 1분 창에서 손상 증거가 빠진 뒤
+kid = spawn("manage-bde.exe", "-on", "C:", "-RecoveryPassword")
+time.sleep(4)
+check(ag.p.poll() is None and top(ag) == 1 and not said(ag, "RG ADVICE keep-on"), "손상 뒤의 잠금 명령은 안내를 바꾸지 못한다", ag)
+kid.wait(30)
+ag.p.kill()
 
 # 잠그는 명령만 보이면 켜 두라고, 문서까지 망가지면 멈추라고 안내한다
 d = base / "잠금"
@@ -137,17 +208,20 @@ def resident(ms: int) -> "subprocess.Popen[bytes]":
     return subprocess.Popen(["wine", exe, "--resident", "--portable", "Z:" + str(d).replace("/", "\\"), "--no-canary", "--record-only", "--log-stdout", "--run-ms", str(ms)], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, cwd=base)
 
 
-shutil.copy(sys.argv[3], base / "squat.exe")
-sq = subprocess.Popen(["wine", str(base / "squat.exe")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-time.sleep(2)
-a = resident(5000)
-out = a.communicate(timeout=60)[0].decode("utf-8", "replace")
-check("RG READY" in out and "RG LEVEL 1" in out, "이름표를 빼앗겨도 돌고 주의를 띄운다")
-if err and err[-1].startswith("이름표"):
-    print(out[-800:])
-sq.kill()
-subprocess.run(["pkill", "-f", str(base / "squat.exe")], check=False)
-time.sleep(1)
+for name in ("squat.exe", "rgagent.exe"):
+    fake = base / "남의것" / name
+    fake.parent.mkdir(exist_ok=True)
+    shutil.copy(sys.argv[3], fake)
+    sq = subprocess.Popen(["wine", str(fake)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    time.sleep(2)
+    a = resident(5000)
+    out = a.communicate(timeout=60)[0].decode("utf-8", "replace")
+    check("RG READY" in out and "RG LEVEL 1" in out, f"이름표를 {name} 에 빼앗겨도 돌고 주의를 띄운다")
+    if err and err[-1].startswith("이름표"):
+        print(out[-800:])
+    sq.kill()
+    subprocess.run(["pkill", "-f", str(fake)], check=False)
+    time.sleep(1)
 a = resident(9000)
 time.sleep(4)
 t = time.time()

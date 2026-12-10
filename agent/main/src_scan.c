@@ -123,6 +123,24 @@ int file_lookup_meta(rg_host *h, uint32_t dir_hash, uint32_t name_hash,
   return 1;
 }
 
+/* 이름을 바꿔도 같은 파일이다. 적어 둔 만든 시각을 새 이름으로 옮긴다(덮어쓸 때 만든 시각이 새로 바뀌는 파일 시스템이 있다) */
+void file_carry(rg_host *h, int root, const char *old_u8, const char *new_u8) {
+  rg_pathinfo a, b;
+  rg_file_ent *e, *to;
+  uint32_t size, mtime, created;
+  uint8_t initial;
+  if (!h->files) return;
+  rg_path_info(old_u8, &a);
+  rg_path_info(new_u8, &b);
+  e = file_find(h, a.dir_hash, a.name_hash);
+  if (!e || !e->used || !e->created_sec) return;
+  size = e->size; mtime = e->mtime_sec; created = e->created_sec; initial = e->pad;
+  to = file_find(h, b.dir_hash, b.name_hash);
+  if (to && to->used && to->created_sec && to->created_sec <= created) { if (initial) to->pad = 1; return; }
+  to = file_upsert(h, root, &b, size, mtime, created);
+  if (to && initial) to->pad = 1;
+}
+
 static uint64_t dir_key_of(const rg_pathinfo *pi) {
   uint64_t k = ((uint64_t)pi->dir_hash << 32) | pi->name_hash;
   return k + 1u;

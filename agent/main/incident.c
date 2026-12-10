@@ -120,7 +120,7 @@ void incident_on_event(rg_host *h, const uint8_t raw[RG_EVENT_SIZE]) {
   rg_event e;
   uint64_t key;
   rg_event_get(raw, &e);
-  if (e.kind == RG_EV_CMD_INHIBIT && e.aux == RG_CMD_DISK_LOCK && !h->disk_lock) h->disk_lock = 1;
+  if (e.kind == RG_EV_CMD_INHIBIT && e.aux == RG_CMD_DISK_LOCK) h->disk_lock = 1;
   if (!path_candidate(&e)) return;
   if (e.flags & RG_F_DOUBLE_EXT) key = ((uint64_t)e.dir_hash << 32) | e.stem_hash;
   else key = ((uint64_t)e.dir_hash << 32) | e.name_hash;
@@ -156,6 +156,7 @@ void incident_level(rg_host *h, int new_level, uint32_t now) {
     h->npaths = 0;
     h->ncmd = 0;
     h->disk_lock = 0;
+    h->damage = 0;
     set_clear(h->cand_keys, h->cand_used, &h->cand_count);
     set_clear(h->pend_keys, h->pend_used, &h->pend_count);
   }
@@ -166,11 +167,12 @@ void incident_level(rg_host *h, int new_level, uint32_t now) {
 }
 
 /* 잠긴 디스크는 다시 켤 때 열리지 않을 수 있어 켜 두는 편이 낫다. 다만 문서가 망가지고 있으면 멈추기가 먼저다.
-   이 조건이 없으면 보통 랜섬웨어가 잠금 명령을 한 번 불러 멈추기 안내를 없앨 수 있다 */
+   이 조건이 없으면 보통 랜섬웨어가 잠금 명령을 한 번 불러 멈추기 안내를 없앨 수 있다.
+   협박문(F3)은 손상으로 치지 않는다: 디스크를 잠그는 공격도 협박문을 남기고, 그때는 켜 두는 쪽이 맞다 */
 void incident_advice(rg_host *h) {
   int keep;
-  if (h->disk_lock == 1 && (h->verdict.fam[0] >= 25 || h->verdict.fam[3] >= 25)) h->disk_lock = 2;
-  keep = h->inc.level > 0 && h->disk_lock == 1;
+  if (h->inc.level > 0 && (h->verdict.fam[0] >= 25 || h->verdict.fam[1] >= 25 || h->verdict.fam[3] >= 25)) h->damage = 1;
+  keep = h->inc.level > 0 && h->disk_lock && !h->damage;
   if (keep == h->inc.keep_on) return;
   h->inc.keep_on = keep;
   rg_out_line(h, keep ? "RG ADVICE keep-on" : "RG ADVICE stop", 0);
@@ -179,6 +181,7 @@ void incident_advice(rg_host *h) {
 void incident_clear(rg_host *h) {
   h->ncmd = 0;
   h->disk_lock = 0;
+  h->damage = 0;
   h->inc.keep_on = 0;
   h->inc.id = 0;
   h->inc.level = 0;

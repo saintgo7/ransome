@@ -127,6 +127,14 @@ static void test_office_variants(void)
 
     CHECK(rg_ext_mismatch("a.xls", (const uint8_t *)html, sizeof(html) - 1) == -1);
     CHECK(rg_ext_mismatch("a.doc", (const uint8_t *)"{\\rtf1\\ansi", 11) == -1);
+    /* text tables count as exports; armoured ciphertext, dumps and JSON do not */
+    CHECK(rg_ext_mismatch("a.xls", (const uint8_t *)"\r\n <?xml version=\"1.0\"?>", 24) == -1);
+    CHECK(rg_ext_mismatch("a.xls", (const uint8_t *)"No\tName\tTotal\r\n1\tKim\t30\r\n", 25) == -1);
+    CHECK(rg_ext_mismatch("a.xls", (const uint8_t *)"\xEB\xA7\xA4\xEC\xB6\x9C,2026,30\r\n", 16) == -1);
+    CHECK(rg_ext_mismatch("a.xls", (const uint8_t *)"-----BEGIN CERTIFICATE-----\r\nMIIB", 33) == 1);
+    CHECK(rg_ext_mismatch("a.doc", (const uint8_t *)"-----BEGIN PGP MESSAGE-----\nComment: a, b\n", 42) == 1);
+    CHECK(rg_ext_mismatch("a.xls", (const uint8_t *)"8f 3a 01 c4 55 0e 9b 77", 23) == 1);
+    CHECK(rg_ext_mismatch("a.ppt", (const uint8_t *)"{\"iv\":\"Zm9v\",\"data\":\"YmFy\"}", 27) == 1);
     CHECK(rg_ext_mismatch("a.xls", (const uint8_t *)tsv, sizeof(tsv) - 1) == -1);
     CHECK(rg_ext_mismatch("a.xls", utf16, 8) == -1);
     CHECK(rg_ext_mismatch("a.xls", (const uint8_t *)b64, sizeof(b64) - 1) == 1);

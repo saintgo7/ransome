@@ -53,6 +53,7 @@ static void root_volume_info(rg_root *r) {
   }
   type = GetDriveTypeW(drv[0] ? drv : NULL);
   r->removable = type == DRIVE_REMOVABLE;
+  r->remote = type == DRIVE_REMOTE || (plain[0] == L'\\' && plain[1] == L'\\');
   r->fat = 0;
   fs[0] = 0;
   if (GetVolumeInformationW(drv[0] ? drv : plain, NULL, 0, NULL, NULL, NULL, fs, 32)) {

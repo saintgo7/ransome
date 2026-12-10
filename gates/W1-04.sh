@@ -33,6 +33,7 @@ act(){ # <기대 기록> <누를 것> <시연 인자...>
   local want=$1 keys=$2; shift 2; xw_run 4000 "$@" || fail "$want"; sleep 1.2; eval "$keys"; xw_wait
   grep -qx "$want" "$XW/log" || { cat "$XW/log"; fail "기록에 '$want' 가 없음"; }; echo "act ok: $want"; }
 xw_size 1024x768
+bash $D/build.sh "$XW/drv.exe" gates/lib/ui_drv.c && timeout 90 wine "$XW/drv.exe" | tr -d "\r" | tee "$XW/drv"; grep -qx "UI DRIVER ok" "$XW/drv" || fail "사건이 바뀔 때의 화면"
 nostop(){ # <까닭> <누를 것> <시연 인자...>: 멈추기가 눌리면 안 된다
   local why=$1 keys=$2; shift 2; xw_run 4000 "$@" || fail "$why"; sleep 1.2; eval "$keys"; xw_wait
   grep -q "RG STOP" "$XW/log" && fail "멈추기가 눌림: $why"; echo "nostop ok: $why"; }

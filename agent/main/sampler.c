@@ -324,6 +324,7 @@ void emit_delete(rg_host *h, int root, const char *path_u8, int src, uint32_t no
 }
 
 void emit_rename(rg_host *h, int root, const char *old_u8, const char *new_u8, uint32_t now) {
+  file_carry(h, root, old_u8, new_u8);
   (void)sampler_emit_now(h, root, new_u8, old_u8, RG_EV_RENAME, RG_SRC_RDCW, now, 1, 0);
 }
 

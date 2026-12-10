@@ -319,7 +319,7 @@ static int dispatch(const rg_tok *t, int n) {
   if (eq_lit(prog, "bcdedit")) {
     if (has_tok(t, n, "recoveryenabled") && has_tok(t, n, "no")) return 5;
     if (has_tok(t, n, "bootstatuspolicy") && has_tok(t, n, "ignoreallfailures")) return 6;
-    if (has_tok(t, n, "safeboot") && !has_tok(t, n, "/deletevalue")) return RG_CMD_DISK_LOCK;
+    if (has_tok(t, n, "safeboot") && !has_tok(t, n, "/deletevalue") && !has_tok(t, n, "-deletevalue")) return RG_CMD_DISK_LOCK;
     return 0;
   }
   if (eq_lit(prog, "manage-bde")) return locks_disk(t, n) ? RG_CMD_DISK_LOCK : 0;
@@ -414,7 +414,18 @@ int rg_cmd_inhibit(const uint16_t *cmdline) {
     }
 
     basename_noext(tok[0].s, prog, 80);
-    if (!eq_lit(prog, "cmd")) return dispatch(tok, n);
+    if (!eq_lit(prog, "cmd")) {
+      uint16_t *tmp;
+      int r = dispatch(tok, n);
+      if (r || !(eq_lit(prog, "powershell") || eq_lit(prog, "pwsh"))) return r;
+      /* powershell -Command "manage-bde -on C:" 처럼 다른 명령을 통째로 넘긴 것 */
+      for (i = 1; i < n && !looks_like_command(tok[i].s); i++) { }
+      if (i == n) return 0;
+      copy16(nxt, cur + tok[i - 1].end, CMD_BUF);
+      strip_outer(nxt);
+      tmp = cur; cur = nxt; nxt = tmp;
+      continue;
+    }
 
     for (i = 1; i < n; i++) {
       if (eq_lit(tok[i].s, "/c") || eq_lit(tok[i].s, "/k")) {

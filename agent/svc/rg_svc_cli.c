@@ -110,7 +110,7 @@ static void watchdog_tick(void)
   mutex = OpenMutexW(SYNCHRONIZE, FALSE, name);
   if (mutex) {
     CloseHandle(mutex);
-    if (rg_twin_running(session)) { g_missing = 0; return; }
+    if (rg_twin_running(session, RG_TWIN_SAME_FILE)) { g_missing = 0; return; }
   }
   if (!WTSQueryUserToken(session, &user)) { g_missing = 0; return; }
   CloseHandle(user);

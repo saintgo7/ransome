@@ -150,14 +150,15 @@ static int rg_is_zip_head(const uint8_t *p, size_t n)
 }
 
 /*
- * Text that a program exported under an Office name (HTML, RTF, CSV).  Text
- * made only of base64 characters does not count: an attacker could write
- * encrypted content that way.
+ * Text that a program exported under an Office name: markup, RTF, UTF-16 or a
+ * delimited table.  Plain text alone does not count, because armoured
+ * ciphertext (certutil -encode, gpg --armor, a hex dump) is text as well.
  */
 static int rg_is_export_text(const uint8_t *p, size_t n)
 {
     size_t i;
-    int plain = 0;
+    size_t start = 0;
+    int cells = 0;
 
     if (p[0] == 0xFF && p[1] == 0xFE) {
         return 1;
@@ -165,18 +166,29 @@ static int rg_is_export_text(const uint8_t *p, size_t n)
     if (n > 256) {
         n = 256;
     }
-    for (i = 0; i < n; ++i) {
+    if (p[0] == 0xEF && p[1] == 0xBB && p[2] == 0xBF) {
+        start = 3;
+    }
+    while (start < n && (p[start] == 0x20 || p[start] == 0x09 || p[start] == 0x0A || p[start] == 0x0D)) {
+        ++start;
+    }
+    for (i = start; i < n; ++i) {
         uint8_t c = p[i];
 
         if ((c < 0x20 && c != 0x09 && c != 0x0A && c != 0x0D) || c == 0x7F) {
             return 0;
         }
-        if (!((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') ||
-              c == '+' || c == '/' || c == '=' || c == 0x0A || c == 0x0D)) {
-            plain = 1;
+        if (c == 0x09 || c == ',') {
+            cells = 1;
         }
     }
-    return plain;
+    if (start == n) {
+        return 1;
+    }
+    if (p[start] == '<' || (n - start >= 5 && memcmp(p + start, "{\\rtf", 5) == 0)) {
+        return 1;
+    }
+    return cells && p[start] != '-' && p[start] != '{' && p[start] != '[';
 }
 
 int rg_ext_mismatch(const char *path, const uint8_t *head, size_t n)

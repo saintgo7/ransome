@@ -496,7 +496,7 @@ static void session_window(void) {
 }
 
 /* 이 세션을 맡은 다른 에이전트가 없으면 1 */
-static int resident_lock(void) {
+static int resident_lock(int how) {
   DWORD sess = 0;
   wchar_t name[80];
   if (!ProcessIdToSessionId(GetCurrentProcessId(), &sess)) sess = 0;
@@ -505,7 +505,7 @@ static int resident_lock(void) {
   if (g_mutex && GetLastError() == ERROR_ALREADY_EXISTS) {
     CloseHandle(g_mutex);
     g_mutex = NULL;
-    if (rg_twin_running(sess)) return 0;
+    if (rg_twin_running(sess, how)) return 0;
     g_squat = 1;
   }
   return 1;
@@ -540,13 +540,13 @@ int rg_main(int argc, wchar_t **argv) {
   parse_args(argc, argv);
   if (A.version) { rg_out_line(h, "RG VERSION 0.1.0.0", 1); return 0; }
   if (A.selftest) return selftest();
-  if (A.resident && !resident_lock()) return 0;
+  if (A.resident && !resident_lock(RG_TWIN_SAME_FILE)) return 0;
   if (!A.resident) {
-    int alone = resident_lock();
+    int alone = resident_lock(RG_TWIN_SAME_NAME);
     if (argc <= 1 && !alone) return 0; /* 상주 에이전트가 이미 이 화면을 맡고 있다 */
     if (g_mutex) CloseHandle(g_mutex);  /* 나중에 설치해도 상주 에이전트가 뜰 수 있게 바로 놓는다 */
     g_mutex = NULL;
-    h->adopt_decoys = alone;
+    h->adopt_decoys = !rg_twin_running(0, RG_TWIN_ANYWHERE); /* 휴대 실행은 이름표를 쥐지 않으므로 프로세스로 본다 */
     if (argc <= 1) default_roots();
   }
 

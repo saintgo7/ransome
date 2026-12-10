@@ -9,6 +9,7 @@
 #define AFTER_MS 30000u  /* [아니요] 뒤 안내를 두는 시간 */
 #define CLICK_GUARD_MS 500u /* 막 뜬 화면에 잘못 들어온 누름을 버린다 */
 #define KEY_GUARD_MS 1000u  /* 글을 치던 중이면 이만큼 조용해진 뒤에야 Enter 를 받는다 */
+#define SURE_MS 30000u      /* "한 번 더 누르면" 상태를 이만큼만 둔다. 한참 뒤의 실수 한 번으로 꺼지지 않게 */
 #define AWAY_MS 30000u      /* 이만큼 입력이 없었으면 아무도 없는 것으로 보고, 첫 입력은 화면을 깨우는 것으로만 받는다 */
 
 static struct {
@@ -19,7 +20,7 @@ static struct {
   uint32_t id, acked, drawn; /* drawn 은 화면에 있는 사건. 조용해져 사건이 지워져도 그 내용을 그대로 둔다 */
   int pressed, sure, away, focus, down, shift, deliberate, beeps, keep_on;
   LPARAM at;                 /* 자리를 비웠을 때 마우스가 있던 곳. -1 이면 아직 모름 */
-  DWORD since, refreshed, last_key;
+  DWORD since, refreshed, last_key, sure_at;
   rg_ui_view view;
   rg_ui_rects rects;
 } g;
@@ -179,8 +180,9 @@ static void refresh(int force) {
 }
 
 static void stop(void) {
+  if (rg_host_incident(g.h)->keep_on) return; /* 끝난 사건의 화면이 남아 있어도, 지금 켜 두어야 하면 끄지 않는다 */
   /* "일 수 있습니다" 단계에서 저장하지 않은 작업까지 잃을 때만 한 번 더 묻는다 */
-  if (!g.sure && g.shown < 3 && rg_ui_stop_cuts(rg_host_cfg(g.h))) { g.sure = 1; refresh(1); return; }
+  if (!g.sure && g.shown < 3 && rg_ui_stop_cuts(rg_host_cfg(g.h))) { g.sure = 1; g.sure_at = GetTickCount(); refresh(1); return; }
   g.sure = 0;
   g.pressed = 1;
   g.focus = HIT_NONE;
@@ -194,7 +196,10 @@ static void act(int id) {
     case HIT_STOP: stop(); break;
     case HIT_HIDE: show(VIEW_STRIP); break;
     case HIT_SHOW: show(VIEW_FULL); break;
-    case HIT_YES: g.acked = g.id; g.shown = 0; hide(); rg_host_ack(g.h); break;
+    case HIT_YES: /* 화면에 있던 사건이 이미 끝났으면 대답을 다음 사건에 적용하지 않는다 */
+      g.acked = g.drawn; g.shown = 0; hide();
+      if (rg_host_incident(g.h)->id == g.drawn) rg_host_ack(g.h);
+      break;
     case HIT_NO: show(VIEW_AFTER); break;
     case HIT_CLOSE: g.shown = 0; hide(); break;
     default: break;
@@ -348,7 +353,11 @@ static void on_verdict(rg_host *h, const rg_verdict *v, const int32_t feat[RG_NF
   int was = g.level, fresh = v->level > 0 && inc->id != g.id, rose;
   (void)feat;
   rose = v->level > was || fresh;
-  if (inc->keep_on && !g.keep_on) { rose = 1; g.acked = 0; } /* 다른 질문에 이미 답했어도 다시 묻는다 */
+  if (v->level > 0 && inc->keep_on != g.keep_on) { /* 권하는 행동이 바뀌면, 답했거나 작게 줄였어도 다시 알린다 */
+    rose = 1;
+    g.acked = 0;
+    if (inc->keep_on && inc->id != g.drawn) g.shown = 0; /* 끝난 사건의 경고가 지금의 안내를 가리지 않게 */
+  }
   g.keep_on = inc->keep_on;
   g.level = v->level;
   if (v->level > 0) g.id = inc->id;
@@ -381,6 +390,7 @@ static void tick(rg_host *h, uint32_t now) {
   (void)h; (void)now;
   /* Beep 은 소리가 끝날 때까지 멈추므로 한 번에 40ms 씩 나누어 낸다 */
   if (g.beeps > 0) Beep(g.beeps-- & 1 ? 784 : 1047, 40);
+  if (g.sure && GetTickCount() - g.sure_at >= SURE_MS) { g.sure = 0; refresh(1); }
   if (g.mode == VIEW_AFTER && g.view.ask != ASK_LOCK && GetTickCount() - g.since >= AFTER_MS) hide();
 }
 

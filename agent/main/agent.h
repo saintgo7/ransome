@@ -47,6 +47,7 @@ typedef struct {
   int active;
   int fat;
   int removable;
+  int remote;
   int exempt_exclude;
   uint32_t retry_at;
   uint32_t check_at;
@@ -194,7 +195,8 @@ struct rg_host {
   int npaths;
   wchar_t cmd[5][260];
   int ncmd;
-  int disk_lock;  /* 0 본 적 없음, 1 잠그는 명령을 봄, 2 문서 손상도 보여 멈추기가 먼저 */
+  int disk_lock;  /* 이 사건에서 디스크를 잠그는 명령을 봄 */
+  int damage;     /* 이 사건에서 문서가 망가진 증거를 봄(명령보다 먼저든 나중이든) */
 
   char log_ring[RG_LOG_LINES][RG_LOG_LINE];
   uint16_t log_len[RG_LOG_LINES];
@@ -258,6 +260,7 @@ int scan_initial_done(rg_host *h);
 void scan_dir_remember(rg_host *h, const wchar_t *path);
 int scan_dir_known(rg_host *h, const wchar_t *path);
 int file_pre_lookup(rg_host *h, uint32_t name_hash, uint32_t *created_sec, int *initial);
+void file_carry(rg_host *h, int root, const char *old_u8, const char *new_u8);
 int file_lookup_meta(rg_host *h, uint32_t dir_hash, uint32_t name_hash,
                      uint32_t *size, uint32_t *created_sec, int *initial);
 

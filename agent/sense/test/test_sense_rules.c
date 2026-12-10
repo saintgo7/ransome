@@ -102,6 +102,16 @@ static void test_cmd(void) {
   CHECK(rg_cmd_inhibit(U("powershell \"(gwmi -ns root/cimv2/security/microsoftvolumeencryption Win32_EncryptableVolume).ProtectKeyWithPassphrase(1)\"")) == 15);
   CHECK(rg_cmd_inhibit(U("bcdedit /set {default} safeboot network")) == 15);
   CHECK(rg_cmd_inhibit(U("bcdedit /deletevalue {default} safeboot")) == 0);
+  CHECK(rg_cmd_inhibit(U("bcdedit -deletevalue {default} safeboot")) == 0);
+  CHECK(rg_cmd_inhibit(U("powershell -Command \"manage-bde -on C:\"")) == 15);
+  CHECK(rg_cmd_inhibit(U("powershell.exe -NoProfile -Command \"vssadmin delete shadows /all /quiet\"")) == 1);
+  CHECK(rg_cmd_inhibit(U("powershell vssadmin delete shadows /all")) == 1);
+  CHECK(rg_cmd_inhibit(U("powershell -c \"cmd /c vssadmin delete shadows\"")) == 1);
+  CHECK(rg_cmd_inhibit(U("powershell -Command \"manage-bde -status\"")) == 0);
+  CHECK(rg_cmd_inhibit(U("powershell -File \"vssadmin delete shadows.ps1\"")) == 0);
+  CHECK(rg_cmd_inhibit(U("powershell -Command Get-Process python")) == 0);
+  /* 그림자 복사본 삭제와 디스크 잠금이 한 줄에 있으면 잠금으로 친다: 끄면 다시 열지 못할 수 있다 */
+  CHECK(rg_cmd_inhibit(U("powershell \"gwmi Win32_ShadowCopy | Remove-WmiObject; Enable-BitLocker C:\"")) == 15);
   CHECK(rg_cmd_inhibit(U("manage-bde -status")) == 0);
   CHECK(rg_cmd_inhibit(U("manage-bde -off C:")) == 0);
   CHECK(rg_cmd_inhibit(U("manage-bde -unlock D: -RecoveryPassword 1")) == 0);
