@@ -340,7 +340,7 @@
 <li><b>Not yet verified on real Windows PCs.</b> How lightly it runs on old PCs has not been measured either.</li>
 <li><b>Tested only with harmless simulated behaviour.</b> Real ransomware samples are not used, so we do not claim to detect any particular one.</li>
 <li><b>Losses can continue after the warning.</b> Files can keep breaking until a person stops the PC.</li>
-<li><b>An attacker with administrator rights can turn it off.</b> With the console, a PC that has been silent for three minutes is shown separately.</li>
+<li><b>An attacking program can turn the alarm off.</b> The same user rights are enough to end it. When installed, a watch service starts it again, but with administrator rights that can be stopped too. With the console, a PC that has been silent for three minutes is shown separately.</li>
 <li><b>It can warn wrongly or miss things.</b> Legitimate programs that rewrite whole files, such as document protection tools, may set it off.</li>
 <li><b>It cannot bring damaged files back.</b> You still need a backup kept disconnected.</li>
 </ul>
@@ -359,7 +359,7 @@
 <tbody>
 <tr><th scope="row">Documents lost before the warning<small>with simulated behaviour</small></th><td data-status="metrics.files_lost_before_warning">Not measured</td></tr>
 <tr><th scope="row">Time until the warning<small>from the first damaged file</small></th><td data-status="metrics.seconds_to_warning">Not measured</td></tr>
-<tr><th scope="row">Wrong warnings<small>during everyday work</small></th><td data-status="metrics.false_warnings">Not measured</td></tr>
+<tr><th scope="row">Wrong warnings<small>during simulated everyday work</small></th><td data-status="metrics.false_warnings">Not measured</td></tr>
 <tr><th scope="row">Memory while idle<small>on an old PC</small></th><td data-status="metrics.idle_memory">Not measured</td></tr>
 </tbody>
 </table>

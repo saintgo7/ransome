@@ -256,8 +256,13 @@ section { position: relative; }
 .status th, .status td { padding: 7px 0; border-top: 1px solid var(--line); text-align: left; line-height: 1.5; }
 .status th { width: 42%; font-weight: 700; }
 .status small { display: block; color: var(--soft); font-size: 14px; font-weight: 400; }
-.status td { text-align: right; text-wrap: pretty; color: var(--soft); padding-left: 16px; }
-.status td.has { color: var(--ink); font-weight: 800; }
+.status td { text-wrap: pretty; color: var(--soft); padding-left: 16px; }
+.status td.has { color: var(--ink); font-weight: 700; }
+@media (max-width: 560px) {
+  .status tr, .status th, .status td { display: block; width: auto; }
+  .status td { padding: 0 0 10px; border-top: 0; }
+  .status th { padding-bottom: 2px; }
+}
 .updated { margin-top: 10px; font-size: 14px; color: var(--soft); }
 .get { padding-top: 64px; padding-bottom: 72px; }
 .get p { margin-top: 12px; }

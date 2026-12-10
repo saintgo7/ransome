@@ -24,7 +24,7 @@ PACK = ROOT / "tools" / "pack.py"
 KEYS = [
     "site_name", "contact_name", "contact_phone", "lang", "watch_roots",
     "exclude", "lan_enable", "lan_port", "lan_dest", "site_key", "console",
-    "canary", "stop_action", "order", "no_poweroff", "auto_stop_sec",
+    "canary", "stop_action", "order", "no_poweroff",
     "pin_hash", "record_only", "preexist_sec", "known_magic",
 ]
 

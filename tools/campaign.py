@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """공식 측정: 모의 공격과 일상 작업을 하나씩 차례로 돌려 경고 전 손실, 걸린 시간, 잘못 울린 경고를 잰다.
 
-campaign.py <에이전트.exe> <결과.json> [--seeds 1,2,3] [--rates 2,20,100] [--note 글]
-wine 에서 미끼 없이, 초당 2·20·100개 속도로 잰다(느린 공격만 초당 1개). 여럿을 함께 돌리면 값이 흐려지므로 한 번에 하나만 돌린다.
+campaign.py <에이전트.exe> <결과.json> [--seeds 1,2,3] [--rates 2,20,100] [--only attack|benign] [--note 글]
+wine 에서 둘 다 불리한 쪽으로 잰다: 공격은 미끼 없이, 일상 작업은 미끼를 켜고(꾸러미의 기본값). 공격 속도는 초당 2·20·100개다(느린 공격만 초당 1개). 여럿을 함께 돌리면 값이 흐려지므로 한 번에 하나만 돌린다.
 """
 import argparse
 import datetime
@@ -16,7 +16,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "gates" / "lib"))
-import e2e  # noqa: E402
+import e2e  # noqa: E402  # pyright: ignore[reportMissingImports]
 
 SLOW = {"slow_1min": (1.0, 120)}
 
@@ -32,6 +32,7 @@ def main() -> int:
     a.add_argument("out")
     a.add_argument("--seeds", default="1,2,3")
     a.add_argument("--rates", default="2,20,100")
+    a.add_argument("--only", choices=("attack", "benign"))
     a.add_argument("--note", default="")
     o = a.parse_args()
     exe = pathlib.Path(o.exe).resolve()
@@ -39,10 +40,12 @@ def main() -> int:
     rows: "list[dict[str, object]]" = []
     for seed in map(int, o.seeds.split(",")):
         for kind, mod in (("attack", "ransim"), ("benign", "benign")):
+            if o.only not in (None, kind):
+                continue
             for n in names(mod):
                 plan = [SLOW[n]] if n in SLOW else [(float(x), 240) for x in (o.rates.split(",") if kind == "attack" else ["20"])]
                 for rate, files in plan:
-                    r = e2e.one(str(exe), kind, n, argparse.Namespace(files=files, seed=seed, decoys=0, agent_decoys=0, rate=rate))
+                    r = e2e.one(str(exe), kind, n, argparse.Namespace(files=files, seed=seed, decoys=0, agent_decoys=int(kind == "benign"), rate=rate))
                     r["seed"] = seed
                     rows.append(r)
                     print(json.dumps({k: v for k, v in r.items() if k != "lines"}, ensure_ascii=False), flush=True)
@@ -68,7 +71,7 @@ def main() -> int:
     pathlib.Path(o.out).write_text(json.dumps({
         "date": datetime.date.today().isoformat(), "commit": sh("git", "rev-parse", "--short", "HEAD"), "note": o.note,
         "agent_sha256": hashlib.sha256(exe.read_bytes()).hexdigest(), "agent_bytes": exe.stat().st_size,
-        "where": f"wine {sh('wine', '--version')}, Linux {platform.release()}", "rule": f"미끼 없이, 초당 {o.rates}개(slow_1min 은 초당 1개), 문서 240개(120개), 시작 시각을 1초 안에서 흔듦",
+        "where": f"wine {sh('wine', '--version')}, Linux {platform.release()}", "rule": f"공격은 미끼 없이 초당 {o.rates}개(slow_1min 은 초당 1개), 일상 작업은 미끼를 켜고. 문서 240개(120개), 시작 시각을 1초 안에서 흔듦",
         "summary": summary, "runs": rows}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(json.dumps(summary, ensure_ascii=False))
     return bool(summary["benign_warned"] or summary["warned"] != summary["attack_runs"] or summary["not_restored"])

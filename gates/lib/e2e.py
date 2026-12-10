@@ -61,7 +61,7 @@ def one(exe: str, kind: str, name: str, o: argparse.Namespace) -> "dict[str, obj
     # 에이전트의 계산 주기와 시작이 맞물려 늘 같은 값이 나오지 않게 흔든다. 같은 seed 면 같은 만큼이다
     time.sleep(2 + random.Random(f"{name} {o.seed} {o.rate}").random())
     truth = base / "truth.jsonl"
-    res: "dict[str, object]" = {"kind": kind, "name": name, "rate": o.rate, "files": o.files}
+    res: "dict[str, object]" = {"kind": kind, "name": name, "rate": o.rate, "files": o.files, "bait": bool(o.agent_decoys)}
     if kind == "attack":
         p = subprocess.Popen([sys.executable, "-m", "sim.ransim", "run", str(box), "--profile", name, "--rate", str(o.rate), "--truth", str(truth), "--seed", str(o.seed)], cwd=ROOT, env=env,
                              stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)

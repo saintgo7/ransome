@@ -32,7 +32,7 @@ typedef struct {
   int portable;       /* 1 이면 자기 폴더에 아무것도 쓰지 않는다 */
   int resident;       /* --resident: 설치된 상태. 뿌리를 안 주면 모든 고정 디스크 */
   int restarted;      /* --restarted: 감시 서비스가 다시 띄웠다 */
-  int auto_stop_sec;  /* 0 이면 스스로 멈추지 않는다(기본) */
+  int auto_stop_sec;  /* 자리만 잡아 둔 값. 쓰는 곳이 없다(C5) */
   int have_site_key, have_pin;
   unsigned char site_key[32];   /* 사내망 메시지 열쇠 */
   unsigned char pin_hash[32];   /* SHA-256(PIN UTF-8). 제거할 때 확인 */

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """공식 측정 결과(tools/campaign.py)를 사이트의 검증 상태표로 옮긴다. 숫자를 손으로 적지 않는다.
 
-status.py <campaign.py 결과.json> <fast.py 결과.json>
+status.py <공격 결과.json> <일상 작업 결과.json> <빠른 공격 결과.json> [--check]
+앞의 둘은 campaign.py, 셋째는 fast.py 가 만든다. --check 는 쓰지 않고 지금 파일과 같은지만 본다.
 """
 import json
 import pathlib
@@ -11,11 +12,13 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 
 def main() -> int:
-    d = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
-    fast = json.loads(pathlib.Path(sys.argv[2]).read_text(encoding="utf-8"))
-    if fast["agent_sha256"] != d["agent_sha256"] or any(x["warned"] != x["runs"] for x in fast["summary"]):
-        sys.exit("두 결과의 에이전트가 다르거나, 빠른 공격을 놓친 적이 있음. 문장을 다시 정한다")
-    s = d["summary"]
+    d, daily, fast = (json.loads(pathlib.Path(x).read_text(encoding="utf-8")) for x in sys.argv[1:4])
+    if len({x["agent_sha256"] for x in (d, daily, fast)}) != 1 or any(x["warned"] != x["runs"] for x in fast["summary"]):
+        sys.exit("결과마다 에이전트가 다르거나, 빠른 공격을 놓친 적이 있음. 문장을 다시 정한다")
+    if not all(r["bait"] for r in daily["runs"] if r["kind"] == "benign"):
+        sys.exit("일상 작업은 꾸러미의 기본값대로 미끼를 켜고 잰 결과여야 함")
+    s, b = d["summary"], daily["summary"]
+    slow = s["by_rate"]["2"]["ms_to_warning"]
     at = s["by_rate"]["20"]
     loss, ms = at["files_before_warning"], at["ms_to_warning"]
     missed = s["attack_runs"] - s["warned"]
@@ -23,7 +26,7 @@ def main() -> int:
     rate = max(x["rate"] for x in fast["summary"])
     worst = max(x["max"] for x in fast["summary"] if x["rate"] == rate)
     out = {
-        "updated": d["date"],
+        "updated": max(d["date"], daily["date"]),
         "stages": {
             "simulated": {
                 "ko": f"공격 흉내 {s['attack_kinds']}종 {s['attack_runs']}번 가운데 {s['warned']}번 경고" + (f", {missed}번 놓침" if missed else ""),
@@ -33,21 +36,24 @@ def main() -> int:
         },
         "metrics": {
             "files_lost_before_warning": {
-                "ko": f"보통 {loss['median']:g}개, 많으면 {loss['max']:g}개 (1초에 20개씩 망가뜨릴 때). 빠를수록 더 잃습니다: 1초에 100개면 최대 {top:g}개, {rate:,.0f}개면 최대 {worst:,}개",
-                "en": f"Typically {loss['median']:g}, at most {loss['max']:g} (at 20 files a second). Faster attacks cost more: up to {top:g} at 100 a second, up to {worst:,} at {rate:,.0f} a second",
+                "ko": f"보통 {loss['median']:g}개, 가장 많았을 때 {loss['max']:g}개 (1초에 20개씩 망가뜨릴 때). 빠를수록 더 잃습니다: 1초에 100개면 {top:g}개, {rate:,.0f}개면 {worst:,}개까지 잃은 적이 있습니다",
+                "en": f"Typically {loss['median']:g}, most seen {loss['max']:g} (at 20 files a second). Faster attacks cost more: most seen {top:g} at 100 a second and {worst:,} at {rate:,.0f} a second",
             },
             "seconds_to_warning": {
-                "ko": f"보통 {ms['median'] / 1000:.1f}초, 길면 {ms['max'] / 1000:.1f}초 (1초에 20개씩 망가뜨릴 때)",
-                "en": f"Typically {ms['median'] / 1000:.1f} s, at most {ms['max'] / 1000:.1f} s (at 20 files a second)",
+                "ko": f"보통 {ms['median'] / 1000:.1f}초, 가장 길었을 때 {ms['max'] / 1000:.1f}초 (1초에 20개씩 망가뜨릴 때). 느린 공격은 늦게 압니다: 1초에 2개면 보통 {slow['median'] / 1000:.1f}초, 가장 길었을 때 {slow['max'] / 1000:.1f}초",
+                "en": f"Typically {ms['median'] / 1000:.1f} s, longest seen {ms['max'] / 1000:.1f} s (at 20 files a second). Slow attacks take longer to notice: typically {slow['median'] / 1000:.1f} s, longest seen {slow['max'] / 1000:.1f} s at 2 a second",
             },
             "false_warnings": {
-                "ko": f"일상 작업 {s['benign_kinds']}종 {s['benign_runs']}번 가운데 경고 {s['benign_warned']}번, 작은 창으로 물은 것 {s['benign_asked']}번",
-                "en": f"{s['benign_warned']} warnings and {s['benign_asked']} small questions in {s['benign_runs']} runs of {s['benign_kinds']} everyday tasks",
+                "ko": f"흉내 낸 일상 작업 {b['benign_kinds']}종 {b['benign_runs']}번 가운데 경고 {b['benign_warned']}번, 작은 창으로 물은 것 {b['benign_asked']}번 (문서 보안 프로그램은 설정에 미리 적어 두고)",
+                "en": f"{b['benign_warned']} warnings and {b['benign_asked']} small questions in {b['benign_runs']} runs of {b['benign_kinds']} simulated everyday tasks (document-protection software entered in the settings first)",
             },
             "idle_memory": None,
         },
     }
-    (ROOT / "site" / "data" / "status.json").write_text(json.dumps(out, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    path, text = ROOT / "site" / "data" / "status.json", json.dumps(out, ensure_ascii=False, indent=2) + "\n"
+    if "--check" in sys.argv:
+        return 0 if path.read_text(encoding="utf-8") == text else print("상태표가 측정 결과와 다름") or 1
+    path.write_text(text, encoding="utf-8")
     print(json.dumps(out["metrics"], ensure_ascii=False, indent=1))
     return 0
 

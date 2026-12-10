@@ -8,7 +8,16 @@ H=$1; V=$(git rev-parse --short HEAD); D=/srv/ransome; U=${RANSOME_URL:-https://
 bash gates/S-01.sh > /dev/null || { echo "사이트 검사 실패"; exit 1; }
 S=$(mktemp -d); trap 'rm -rf "$S"' EXIT
 cp -r site "$S/site"; printf '%s\n' "$V" > "$S/site/version.txt"
-[ -d "${RANSOME_RELEASE:-}" ] && cp "$RANSOME_RELEASE"/* "$S/site/download/"
+# RANSOME_RELEASE=<내려받을 파일 폴더>: release.json 에 적힌 파일만, 확인값이 맞을 때만 올린다
+python3 - "${RANSOME_RELEASE:?내려받을 파일 폴더를 정해야 함}" "$S/site/download" <<'PY'
+import hashlib, json, pathlib, shutil, sys
+src, dst = map(pathlib.Path, sys.argv[1:])
+files = json.loads(pathlib.Path("site/data/release.json").read_text(encoding="utf-8"))["files"] or sys.exit("release.json 이 비어 있음. tools/release.sh 를 먼저 돌린다")
+for f in files:
+    if hashlib.sha256((src / f["name"]).read_bytes()).hexdigest() != f["sha256"]: sys.exit(f"확인값이 다름: {f['name']}")
+    shutil.copyfile(src / f["name"], dst / f["name"])
+(dst / "SHA256SUMS.txt").write_text("".join(f"{f['sha256']}  {f['name']}\n" for f in files))
+PY
 # 컨테이너에 파일로 물린 설정이라 같은 파일에 덮어쓴다(바꿔치기하면 컨테이너는 옛 파일을 본다)
 rsync -a --inplace deploy/compose.yml deploy/nginx.conf deploy/console_proxy.conf "$H:$D/"
 # RANSOME_CONSOLE=<리눅스용 rg-console>: 콘솔 시연판도 바꾼다
