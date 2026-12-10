@@ -62,7 +62,8 @@ void rg_ui_make_view(const rg_cfg *c, const rg_incident *inc, int level, int pre
   v->stop = !c->no_poweroff && c->stop_action != 2;
   v->unplug_first = c->unplug_first;
   v->pressed = pressed;
-  if (inc->files_est > 0) wsprintfW(v->why, rg_str(RGS_WHY_FMT, c->lang_en), inc->files_est);
+  if (inc->files_est > 0) wsprintfW(v->why, rg_str(v->stop ? RGS_WHY_FMT : RGS_WHY_KEEPON_FMT, c->lang_en), inc->files_est);
+  else lstrcpynW(v->why, rg_str(v->stop ? RGS_WHY_ZERO : RGS_WHY_ZERO_KEEPON, c->lang_en), (int)(sizeof v->why / sizeof v->why[0]));
   lstrcpynW(phone, c->contact_phone, 32);
   for (wchar_t *p = phone; *p; p++) if (*p == L' ') *p = 0xA0; /* 전화번호가 두 줄로 나뉘지 않게 */
   wsprintfW(v->call, rg_str(v->stop ? RGS_STEP_CALL_FMT : RGS_STEP_CALL_ONLY_FMT, c->lang_en),

@@ -44,6 +44,9 @@ static const wchar_t *const ko[RGS_COUNT] = {
   L"확인한 파일 %d개에서 이상한 점을 찾지 못했습니다.",
   L"확인한 파일 %d개 가운데 %d개가 수상합니다.\\n열지 말고 담당자에게 보여 주세요.",
   L"문서 %d개 가운데 %d개의 속이 망가진 것으로 보입니다.\\n이 저장 장치를 다른 PC 에 꽂지 마세요.",
+  L"문서 %u개가 망가진 것으로 보이고 계속 늘 수 있습니다. 선을 뽑으면 다른 컴퓨터와 백업을 지킬 수 있습니다.",
+  L"파일을 망가뜨리려는 움직임이 있습니다. 지금 멈추면 파일을 지킬 수 있습니다.",
+  L"파일을 망가뜨리려는 움직임이 있습니다. 선을 뽑으면 다른 컴퓨터와 백업을 지킬 수 있습니다.",
 };
 static const wchar_t *const en[RGS_COUNT] = {
   L"Ransom Alarm",
@@ -88,6 +91,9 @@ static const wchar_t *const en[RGS_COUNT] = {
   L"Checked %d files. Nothing suspicious was found.",
   L"%d files checked, %d look suspicious.\\nDo not open them. Show your contact.",
   L"%d documents checked, %d look damaged.\\nDo not plug this drive into another PC.",
+  L"About %u documents look damaged and more may follow. Unplugging can save other computers and backups.",
+  L"Something is trying to damage your files. Stopping now can save them.",
+  L"Something is trying to damage your files. Unplugging can save other computers and backups.",
 };
 const wchar_t *rg_str(int id, int lang_en) {
   if (id < 0 || id >= RGS_COUNT) return L"";
