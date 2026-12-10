@@ -2,9 +2,8 @@
 
 static wchar_t scan_dir[RG_FULL_MAXW] RG_BSS;
 static wchar_t scan_pat[RG_FULL_MAXW] RG_BSS;
-static wchar_t scan_nt[RG_FULL_MAXW] RG_BSS;
 static wchar_t scan_full[RG_FULL_MAXW] RG_BSS;
-static char scan_u8[RG_PATH_MAXU8] RG_BSS;
+static char scan_u8[32768] RG_BSS;
 
 static uint32_t file_hkey(uint32_t d, uint32_t n) { return d * 16777619u ^ n; }
 
@@ -53,12 +52,14 @@ static rg_file_ent *file_upsert(rg_host *h, int root, const rg_pathinfo *pi,
   uint32_t b = file_hkey(pi->dir_hash, pi->name_hash) & (RG_FILE_BUCKETS - 1u);
   uint32_t cur = (uint32_t)h->file_bucket[b];
   rg_file_ent *e = NULL;
+  int was_used = 0;
   while (cur) {
     e = &h->files[cur - 1u];
     if (e->dir_hash == pi->dir_hash && e->name_hash == pi->name_hash) break;
     cur = e->next;
     e = NULL;
   }
+  if (e) was_used = e->used;
   if (!e) {
     uint32_t idx;
     uint32_t nb;
@@ -85,34 +86,40 @@ static rg_file_ent *file_upsert(rg_host *h, int root, const rg_pathinfo *pi,
   e->root = (uint8_t)root;
   e->used = 1;
   e->seen = 1;
+  if (h->scan.type == 1) e->pad = 1;
+  else if (!was_used) e->pad = 0;
   return e;
 }
 
-int file_pre_lookup(rg_host *h, uint32_t name_hash, uint32_t *created_sec) {
+int file_pre_lookup(rg_host *h, uint32_t name_hash, uint32_t *created_sec, int *initial) {
   uint32_t b = name_hash & (RG_FILE_BUCKETS - 1u);
   uint32_t cur = (uint32_t)h->name_bucket[b];
   uint32_t best = 0;
+  int init = 0;
   if (!h->files) return 0;
   while (cur) {
     rg_file_ent *e = &h->files[cur - 1u];
     if (e->used && e->name_hash == name_hash && e->created_sec) {
       if (best == 0 || e->created_sec < best) best = e->created_sec;
+      if (e->pad) init = 1;
     }
     cur = e->next_name;
   }
   if (!best) return 0;
   *created_sec = best;
+  if (initial) *initial = init;
   return 1;
 }
 
 int file_lookup_meta(rg_host *h, uint32_t dir_hash, uint32_t name_hash,
-                     uint32_t *size, uint32_t *created_sec) {
+                     uint32_t *size, uint32_t *created_sec, int *initial) {
   rg_file_ent *e;
   if (!h->files) return 0;
   e = file_find(h, dir_hash, name_hash);
   if (!e || !e->used) return 0;
   if (size) *size = e->size;
   if (created_sec) *created_sec = e->created_sec;
+  if (initial) *initial = e->pad;
   return 1;
 }
 
@@ -217,11 +224,12 @@ static void scan_emit_delete(rg_host *h, rg_file_ent *e, uint32_t now) {
   ev.size = e->size;
   ev.ent_head = RG_ENT_NONE;
   ev.ent_max = RG_ENT_NONE;
-  if (rg_ext_is_doc(e->ext_id)) ev.flags |= RG_F_DOC;
-  if (rg_ext_is_lowent(e->ext_id)) ev.flags |= RG_F_LOWENT;
-  if (e->created_sec && (e->created_sec + 600u <= now_sec || (fat && e->created_sec + 598u <= now_sec))) {
-    ev.flags |= RG_F_PREEXIST;
+  {
+    uint16_t cls = rg_event_class_ext(&ev);
+    if (rg_ext_is_doc(cls)) ev.flags |= RG_F_DOC;
+    if (rg_ext_is_lowent(cls)) ev.flags |= RG_F_LOWENT;
   }
+  if (rg_preexist(h, e->created_sec, fat, now_sec, e->pad)) ev.flags |= RG_F_PREEXIST;
   ev.seq = (uint16_t)h->seq++;
   rg_event_put(raw, &ev);
   eq_push(h, raw);
@@ -272,6 +280,7 @@ static void scan_one_file(rg_host *h, int root, const wchar_t *full, const WIN32
   if (!e->used) {
     e->used = 1;
     e->seen = 1;
+    e->pad = 0;
     e->size = size;
     e->mtime_sec = mtime;
     if (created) e->created_sec = created;
@@ -314,8 +323,8 @@ void scan_slice(rg_host *h, uint32_t now) {
         if (j->depth >= 0) scan_dir[j->fr[j->depth].dir_len] = 0;
         continue;
       }
-      rg_nt_path(scan_nt, RG_FULL_MAXW, scan_pat);
-      f->find = FindFirstFileW(scan_nt, &f->fd);
+      rg_nt_path(scan_full, RG_FULL_MAXW, scan_pat);
+      f->find = FindFirstFileW(scan_full, &f->fd);
       if (f->find == INVALID_HANDLE_VALUE) {
         j->depth--;
         if (j->depth >= 0) scan_dir[j->fr[j->depth].dir_len] = 0;

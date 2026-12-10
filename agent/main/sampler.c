@@ -32,13 +32,6 @@ static int path_same(const char *a, const char *b) {
   return *a == 0 && *b == 0;
 }
 
-static int preexist_sec(uint32_t created, int fat, uint32_t now_sec) {
-  if (!created) return 0;
-  if ((uint64_t)created + 600u <= now_sec) return 1;
-  if (fat && (uint64_t)created + 598u <= now_sec) return 1;
-  return 0;
-}
-
 static uint32_t sat64(uint64_t v) { return v > 0xFFFFFFFFULL ? 0xFFFFFFFFu : (uint32_t)v; }
 
 static int get_attrs(const char *path_u8, WIN32_FILE_ATTRIBUTE_DATA *fad) {
@@ -76,6 +69,15 @@ static void recent_add(rg_host *h, const rg_event *e, uint32_t now) {
   h->recent[i].b = e->name_hash;
   h->recent[i].ms = now;
   if (h->recent_n < RG_RECENT_MAX) h->recent_n++;
+}
+
+static int known_magic_hit(rg_host *h, const uint8_t *head, uint32_t n) {
+  int i;
+  for (i = 0; i < h->cfg.nknown_magic && i < 16; i++) {
+    int len = h->cfg.known_magic_len[i];
+    if (len > 0 && (uint32_t)len <= n && memcmp(head, h->cfg.known_magic[i], (size_t)len) == 0) return 1;
+  }
+  return 0;
 }
 
 static int zip_ext(uint16_t id) { return id >= 1 && id <= 6; }
@@ -135,7 +137,7 @@ static int do_sample(rg_host *h, int root, int fat, const char *path, rg_event *
   }
   size = sat64(((uint64_t)bhi.nFileSizeHigh << 32) | bhi.nFileSizeLow);
   e->size = size;
-  if (preexist_sec(rg_ft_sec(&bhi.ftCreationTime), fat, rg_wall_sec())) e->flags |= RG_F_PREEXIST;
+  if (rg_preexist(h, rg_ft_sec(&bhi.ftCreationTime), fat, rg_wall_sec(), 0)) e->flags |= RG_F_PREEXIST;
   if (size == 0) { CloseHandle(f); return 0; }
   if (size != size_hint) {
     nseg = rg_sample_plan(size, off, len);
@@ -193,6 +195,7 @@ static int do_sample(rg_host *h, int root, int fat, const char *path, rg_event *
   } else {
     mismatch = rg_ext_mismatch(path, smp_head, head_n);
   }
+  if (known_magic_hit(h, smp_head, head_n)) mismatch = -1;
   if (mismatch == 1) e->flags |= RG_F_MAGIC_BAD;
   else if (mismatch == 0) { e->flags |= RG_F_MAGIC_OK; magic_ok = 1; }
 
@@ -231,8 +234,9 @@ static int do_sample(rg_host *h, int root, int fat, const char *path, rg_event *
   return 1;
 }
 
-static int sampler_emit_now(rg_host *h, int root, const char *path, const char *old,
-                            int kind, int src, uint32_t now, int allow_sample, int allow_retry) {
+static int sampler_emit_now2(rg_host *h, int root, const char *path_fields, const char *path_io,
+                             const char *old, int kind, int src, uint32_t now,
+                             int allow_sample, int allow_retry) {
   rg_event e;
   rg_pathinfo pi;
   WIN32_FILE_ATTRIBUTE_DATA fad;
@@ -247,41 +251,49 @@ static int sampler_emit_now(rg_host *h, int root, const char *path, const char *
   e.src = (uint8_t)src;
   e.ent_head = RG_ENT_NONE;
   e.ent_max = RG_ENT_NONE;
-  rg_event_set_path(&e, path, old, rg_double_ext(path));
-  set_common(h, &e, root, path);
+  rg_event_set_path(&e, path_fields, old, rg_double_ext(path_fields));
+  set_common(h, &e, root, path_fields);
   if (root >= 0 && root < h->nroots) fat = h->roots[root].fat;
-  rg_path_info(path, &pi);
+  rg_path_info(path_fields, &pi);
 
   if (kind == RG_EV_DELETE) {
     uint32_t created = 0;
-    if (file_lookup_meta(h, pi.dir_hash, pi.name_hash, &e.size, &created)) {
-      if (preexist_sec(created, fat, now_sec)) e.flags |= RG_F_PREEXIST;
+    int initial = 0;
+    if (file_lookup_meta(h, pi.dir_hash, pi.name_hash, &e.size, &created, &initial)) {
+      if (rg_preexist(h, created, fat, now_sec, initial)) e.flags |= RG_F_PREEXIST;
     }
-    if (file_pre_lookup(h, pi.name_hash, &created)) {
-      if (preexist_sec(created, fat, now_sec)) e.flags |= RG_F_PREEXIST;
+    if (file_pre_lookup(h, pi.name_hash, &created, &initial)) {
+      if (rg_preexist(h, created, fat, now_sec, initial)) e.flags |= RG_F_PREEXIST;
     }
   } else {
-    attrs_ok = get_attrs(path, &fad);
+    attrs_ok = get_attrs(path_io, &fad);
     if (attrs_ok) {
       uint32_t created = rg_ft_sec(&fad.ftCreationTime);
       uint32_t old_created = 0, old_size = 0;
+      int initial = 0;
       e.size = sat64(((uint64_t)fad.nFileSizeHigh << 32) | fad.nFileSizeLow);
       /* 훑을 때 적어 둔 만든 시각이 더 이르면 그 값을 쓴다(파일 시스템마다 만든 시각 갱신이 다르다). */
-      if (file_lookup_meta(h, pi.dir_hash, pi.name_hash, &old_size, &old_created) &&
+      if (file_lookup_meta(h, pi.dir_hash, pi.name_hash, &old_size, &old_created, &initial) &&
           old_created && (!created || old_created < created)) created = old_created;
-      if (preexist_sec(created, fat, now_sec)) e.flags |= RG_F_PREEXIST;
+      if (rg_preexist(h, created, fat, now_sec, initial)) e.flags |= RG_F_PREEXIST;
     }
     if (allow_sample && attrs_ok && e.size > 0 &&
         !(fad.dwFileAttributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT |
                                   RG_FILE_ATTRIBUTE_OFFLINE_ | RG_FILE_ATTRIBUTE_RECALL_))) {
-      int r = do_sample(h, root, fat, path, &e, smp_nt, e.size, now);
+      int r = do_sample(h, root, fat, path_fields, &e, smp_nt, e.size, now);
       if (r < 0 && allow_retry) return 1;
     }
   }
+  incident_track_path(h, path_fields, &e);
   e.seq = (uint16_t)h->seq++;
   rg_event_put(raw, &e);
   eq_push(h, raw);
   return 0;
+}
+
+static int sampler_emit_now(rg_host *h, int root, const char *path, const char *old,
+                            int kind, int src, uint32_t now, int allow_sample, int allow_retry) {
+  return sampler_emit_now2(h, root, path, path, old, kind, src, now, allow_sample, allow_retry);
 }
 
 void emit_simple(rg_host *h, int root, const char *path_u8, int kind, int src, uint32_t now) {
@@ -383,12 +395,10 @@ void sampler_rename_flush(rg_host *h, int root, const char *old_u8, const char *
       int src = p->src;
       int rt = p->root;
       int no_sample = p->no_sample;
+      char fields[RG_PENDING_PATH];
+      memcpy(fields, p->path, sizeof fields);
       p->used = 0;
-      if (strlen(new_u8) < RG_PENDING_PATH) {
-        (void)sampler_emit_now(h, rt, new_u8, NULL, kind, src, now, !no_sample, 0);
-      } else {
-        emit_simple(h, rt, new_u8, kind, src, now);
-      }
+      (void)sampler_emit_now2(h, rt, fields, new_u8, NULL, kind, src, now, !no_sample, 0);
       return;
     }
   }

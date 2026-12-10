@@ -1,54 +1,30 @@
 #include "agent.h"
 #include "rg_magic.h"
 
-#define CANARY_DATA_LEN 4096u
-#define CANARY_NAME_LEN 13u
-#define CANARY_SIZE (30u + CANARY_NAME_LEN + CANARY_DATA_LEN)
+#define CANARY_SIZE 6144u
+#define CANARY_PAT_END 6122u
+#define CANARY_TAIL_AT 6122u
 
 static uint8_t canary_data[CANARY_SIZE] RG_BSS;
 static uint32_t canary_hash;
 static int canary_ready;
 static wchar_t can_path[RG_FULL_MAXW] RG_BSS;
 static wchar_t can_nt[RG_FULL_MAXW] RG_BSS;
-static char can_u8[RG_PATH_MAXU8] RG_BSS;
-static char can_old_u8[RG_PATH_MAXU8] RG_BSS;
-static uint8_t can_buf[8192] RG_BSS;
-
-static void put16(uint8_t *p, uint32_t v) { p[0] = (uint8_t)v; p[1] = (uint8_t)(v >> 8); }
-static void put32(uint8_t *p, uint32_t v) { put16(p, v); put16(p + 2, v >> 16); }
-
-static uint32_t crc32_bytes(const uint8_t *p, size_t n) {
-  uint32_t c = 0xFFFFFFFFu;
-  size_t i;
-  int k;
-  for (i = 0; i < n; i++) {
-    c ^= p[i];
-    for (k = 0; k < 8; k++) c = (c >> 1) ^ (0xEDB88320u & (uint32_t)(-(int32_t)(c & 1u)));
-  }
-  return c ^ 0xFFFFFFFFu;
-}
+static wchar_t can_man[RG_FULL_MAXW] RG_BSS;
+static char can_u8[32768] RG_BSS;
+static char can_old_u8[32768] RG_BSS;
+static uint8_t can_buf[CANARY_SIZE] RG_BSS;
 
 static void canary_make(void) {
-  static const char fname[CANARY_NAME_LEN] = { 'r','g','_','c','a','n','a','r','y','.','t','x','t' };
   uint32_t i;
-  uint32_t crc;
   if (canary_ready) return;
-  for (i = 0; i < CANARY_DATA_LEN; i++) {
-    canary_data[30u + CANARY_NAME_LEN + i] = (uint8_t)((i * 31u + (i >> 8) + 0x5Au) & 0xFFu);
-  }
-  crc = crc32_bytes(canary_data + 30u + CANARY_NAME_LEN, CANARY_DATA_LEN);
-  put32(canary_data, 0x04034B50u);
-  put16(canary_data + 4, 20);
-  put16(canary_data + 6, 0);
-  put16(canary_data + 8, 0);
-  put16(canary_data + 10, 0);
-  put16(canary_data + 12, 0);
-  put32(canary_data + 14, crc);
-  put32(canary_data + 18, CANARY_DATA_LEN);
-  put32(canary_data + 22, CANARY_DATA_LEN);
-  put16(canary_data + 26, CANARY_NAME_LEN);
-  put16(canary_data + 28, 0);
-  memcpy(canary_data + 30, fname, CANARY_NAME_LEN);
+  canary_data[0] = 0x50; canary_data[1] = 0x4B; canary_data[2] = 0x03; canary_data[3] = 0x04;
+  for (i = 4; i < CANARY_PAT_END; i++) canary_data[i] = (uint8_t)((i * 31u + 7u) % 251u);
+  canary_data[CANARY_TAIL_AT] = 0x50;
+  canary_data[CANARY_TAIL_AT + 1] = 0x4B;
+  canary_data[CANARY_TAIL_AT + 2] = 0x05;
+  canary_data[CANARY_TAIL_AT + 3] = 0x06;
+  for (i = CANARY_TAIL_AT + 4; i < CANARY_SIZE; i++) canary_data[i] = 0;
   canary_hash = rg_fnv_bytes(canary_data, CANARY_SIZE);
   canary_ready = 1;
 }
@@ -91,10 +67,34 @@ static int canary_read(rg_host *h, int idx, uint32_t *hash, uint32_t *size) {
   return canary_read_path(can_path, hash, size);
 }
 
+static int canary_managed(rg_host *h, int root) {
+  rg_w_copy(can_man, RG_FULL_MAXW, h->roots[root].path);
+  for (;;) {
+    DWORD a;
+    wchar_t *p;
+    if (!rg_w_join(can_path, RG_FULL_MAXW, can_man, L".rg-sandbox")) return 0;
+    rg_nt_path(can_nt, RG_FULL_MAXW, can_path);
+    a = GetFileAttributesW(can_nt);
+    if (a != INVALID_FILE_ATTRIBUTES && !(a & FILE_ATTRIBUTE_DIRECTORY)) return 1;
+    if (can_man[0] && can_man[1] == L':' && can_man[2] == L'\\' && can_man[3] == 0) break;
+    p = can_man + rg_w_len(can_man);
+    while (p > can_man && p[-1] != L'\\' && p[-1] != L'/') p--;
+    if (p <= can_man) break;
+    if (p - can_man == 3 && can_man[1] == L':') *p = 0;
+    else {
+      if (p - can_man <= 2) break;
+      p[-1] = 0;
+    }
+  }
+  return 0;
+}
+
 void canary_place_root(rg_host *h, int root) {
   int slot;
+  int managed;
   if (!h->cfg.canary || root < 0 || root >= h->nroots || !h->roots[root].active) return;
   canary_make();
+  managed = canary_managed(h, root);
   for (slot = 0; slot < 2; slot++) {
     int attempt;
     int idx = -1;
@@ -102,6 +102,8 @@ void canary_place_root(rg_host *h, int root) {
     for (i = 0; i < h->ncanaries; i++) {
       if (h->canaries[i].root == root && h->canaries[i].slot == slot) { idx = i; break; }
     }
+    int old_owned = 0;
+    wchar_t old_name[80];
     if (idx < 0) {
       if (h->ncanaries >= RG_CANARY_MAX) return;
       idx = h->ncanaries++;
@@ -110,19 +112,19 @@ void canary_place_root(rg_host *h, int root) {
       h->canaries[idx].slot = slot;
       h->canaries[idx].state = 2;
     }
+    old_owned = h->canaries[idx].owned;
+    rg_w_copy(old_name, 80, h->canaries[idx].name);
     h->canaries[idx].placed = 0;
+    h->canaries[idx].owned = 0;
     for (attempt = 0; attempt < 16; attempt++) {
       HANDLE f;
       wchar_t name[80];
-      int n = 0;
       if (slot == 0) {
-        int k;
-        for (k = 0; k <= attempt; k++) name[n++] = L'!';
-        rg_w_copy(name + n, 80 - n, L"000_예산.xlsx");
+        if (attempt == 0) wsprintfW(name, L"!000_예산.xlsx");
+        else wsprintfW(name, L"!000_예산_%d.xlsx", attempt + 1);
       } else {
-        int k;
-        for (k = 0; k <= attempt; k++) name[n++] = L'힣';
-        rg_w_copy(name + n, 80 - n, L"_보관.docx");
+        if (attempt == 0) wsprintfW(name, L"힣_보관.docx");
+        else wsprintfW(name, L"힣_보관_%d.docx", attempt + 1);
       }
       rg_w_copy(h->canaries[idx].name, 80, name);
       if (!canary_build_path(h, idx)) break;
@@ -134,10 +136,12 @@ void canary_place_root(rg_host *h, int root) {
           h->canaries[idx].state = 0;
           h->canaries[idx].hash = canary_hash;
           h->canaries[idx].size = CANARY_SIZE;
+          h->canaries[idx].owned = (old_owned && rg_w_ieq(old_name, name)) ? 1 : 0;
           break;
         }
-        if (er != 0) continue; /* 이미 있는 파일은 덮어쓰지 않는다 */
+        if (er != 0) continue; /* 다른 내용이 있는 파일은 덮어쓰지 않는다 */
       }
+      if (managed) continue; /* 관리 목록이 있는 폴더에는 미끼를 새로 놓지 않는다 */
       rg_nt_path(can_nt, RG_FULL_MAXW, can_path);
       f = CreateFileW(can_nt, GENERIC_WRITE, 0, NULL, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, NULL);
       if (f != INVALID_HANDLE_VALUE) {
@@ -146,6 +150,7 @@ void canary_place_root(rg_host *h, int root) {
         CloseHandle(f);
         if (ok && put == CANARY_SIZE) {
           h->canaries[idx].placed = 1;
+          h->canaries[idx].owned = 1;
           h->canaries[idx].state = 0;
           h->canaries[idx].hash = canary_hash;
           h->canaries[idx].size = CANARY_SIZE;
@@ -182,12 +187,14 @@ static void canary_emit(rg_host *h, int idx, int kind, int src, int bad, uint32_
   e.src = (uint8_t)src;
   e.ent_head = RG_ENT_NONE;
   e.ent_max = RG_ENT_NONE;
+  can_u8[0] = 0;
   if (canary_build_path(h, idx)) {
     rg_path_to_u8(can_path, can_u8, RG_PATH_MAXU8);
     rg_event_set_path(&e, can_u8, NULL, rg_double_ext(can_u8));
   }
   e.flags |= RG_F_CANARY;
   if (bad) e.flags |= RG_F_CANARY_BAD;
+  if (can_u8[0]) incident_track_path(h, can_u8, &e);
   e.size = size;
   e.seq = (uint16_t)h->seq++;
   rg_event_put(raw, &e);
@@ -210,6 +217,7 @@ static void canary_emit_rename(rg_host *h, int idx, const wchar_t *new_path,
   rg_event_set_path(&e, can_u8, can_old_u8, rg_double_ext(can_u8));
   e.flags |= RG_F_CANARY;
   if (bad) e.flags |= RG_F_CANARY_BAD;
+  incident_track_path(h, can_u8, &e);
   e.size = size;
   e.seq = (uint16_t)h->seq++;
   rg_event_put(raw, &e);
@@ -306,7 +314,7 @@ void canary_shutdown(rg_host *h) {
   for (i = 0; i < h->ncanaries; i++) {
     uint32_t hash = 0, size = 0;
     int r;
-    if (!h->canaries[i].placed) continue;
+    if (!h->canaries[i].placed || !h->canaries[i].owned) continue;
     r = canary_read(h, i, &hash, &size);
     if (r == 1 && hash == h->canaries[i].hash && size == h->canaries[i].size) {
       if (canary_build_path(h, i)) {

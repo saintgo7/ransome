@@ -9,10 +9,10 @@
 #define RG_WAIT_MAX 63
 #define RG_MODULE_WAITS 60
 #define RG_PATH_MAXW 32768
-#define RG_PATH_MAXU8 98304
-#define RG_FULL_MAXW 32768
+#define RG_PATH_MAXU8 32768
+#define RG_FULL_MAXW 16384
 #define RG_PENDING_MAX 512
-#define RG_PENDING_PATH 512
+#define RG_PENDING_PATH 256
 #define RG_EVQ_MAX 512
 #define RG_FILE_MAX 65536
 #define RG_FILE_BUCKETS 4096
@@ -63,6 +63,7 @@ typedef struct {
   int root;
   int slot;
   int placed;
+  int owned;              /* 1 이면 우리가 만든 미끼, 0 이면 있던 파일을 삼은 것 */
   int state;              /* 0 그대로, 1 내용 다름, 2 없음 */
   uint32_t hash;
   uint32_t size;
@@ -129,7 +130,7 @@ struct rg_host {
   rg_verdict verdict;
   int32_t feat_vec[RG_NFEAT];
   int have_model;
-  uint8_t *model;
+  const uint8_t *model;
   uint32_t model_size;
   int32_t model_q16;
   uint32_t caps;
@@ -137,7 +138,7 @@ struct rg_host {
   int32_t susp_wr, susp_age, susp_loc;
   uint32_t seq;
   uint32_t events, dropped;
-  uint32_t start_tick, last_self;
+  uint32_t start_tick, last_self, start_wall_sec;
   int quit, quit_code, ready;
   int nroots, nroots_open;
   rg_root roots[RG_MAX_ROOTS];
@@ -186,6 +187,11 @@ struct rg_host {
   uint64_t pend_keys[RG_CAND_SLOTS];
   uint8_t pend_used[RG_CAND_SLOTS];
   uint32_t pend_count;
+  wchar_t paths[20][MAX_PATH];
+  uint64_t path_keys[20];
+  int npaths;
+  wchar_t cmd[5][260];
+  int ncmd;
 
   char log_ring[RG_LOG_LINES][RG_LOG_LINE];
   uint16_t log_len[RG_LOG_LINES];
@@ -210,6 +216,7 @@ uint32_t rg_fnv_bytes(const uint8_t *p, size_t n);
 uint64_t rg_wall_ms(void);
 uint32_t rg_wall_sec(void);
 uint32_t rg_ft_sec(const FILETIME *ft);
+int rg_preexist(rg_host *h, uint32_t created, int fat, uint32_t now_sec, int initial);
 int rg_u32_dec(char *d, uint32_t v);
 int rg_u64_dec(char *d, uint64_t v);
 int rg_app(char *d, int pos, const char *s);
@@ -246,9 +253,9 @@ void scan_slice(rg_host *h, uint32_t now);
 int scan_initial_done(rg_host *h);
 void scan_dir_remember(rg_host *h, const wchar_t *path);
 int scan_dir_known(rg_host *h, const wchar_t *path);
-int file_pre_lookup(rg_host *h, uint32_t name_hash, uint32_t *created_sec);
+int file_pre_lookup(rg_host *h, uint32_t name_hash, uint32_t *created_sec, int *initial);
 int file_lookup_meta(rg_host *h, uint32_t dir_hash, uint32_t name_hash,
-                     uint32_t *size, uint32_t *created_sec);
+                     uint32_t *size, uint32_t *created_sec, int *initial);
 
 /* sampler.c */
 void sampler_init(rg_host *h);
@@ -273,6 +280,7 @@ int canary_is_path(rg_host *h, int root, const wchar_t *path);
 /* incident.c */
 void incident_init(rg_host *h);
 void incident_on_event(rg_host *h, const uint8_t ev[RG_EVENT_SIZE]);
+void incident_track_path(rg_host *h, const char *path_u8, const rg_event *e);
 void incident_level(rg_host *h, int new_level, uint32_t now);
 void incident_clear(rg_host *h);
 

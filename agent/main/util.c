@@ -93,19 +93,15 @@ void rg_plain_path(wchar_t *dst, int cap, const wchar_t *src) {
   dst[n] = 0;
 }
 
-static wchar_t u8_tmp[RG_FULL_MAXW] RG_BSS;
-
 int rg_path_to_u8(const wchar_t *w, char *out, int cap) {
-  wchar_t *tmp = u8_tmp;
   if (w[0] == L'\\' && w[1] == L'\\' && w[2] == L'?' && w[3] == L'\\') {
     if ((w[4] == L'U' || w[4] == L'u') && (w[5] == L'N' || w[5] == L'n') &&
         (w[6] == L'C' || w[6] == L'c') && w[7] == L'\\') {
-      int n = 0;
-      tmp[n++] = L'\\'; tmp[n++] = L'\\';
-      w += 8;
-      while (*w && n < RG_FULL_MAXW - 1) tmp[n++] = *w++;
-      tmp[n] = 0;
-      return rg_utf8_from_w(tmp, out, cap);
+      int n;
+      if (cap < 3) { if (cap > 0) out[0] = 0; return 0; }
+      out[0] = '\\'; out[1] = '\\';
+      n = rg_utf8_from_w(w + 8, out + 2, cap - 2);
+      return n + 2;
     }
     w += 4;
   }
@@ -203,6 +199,17 @@ uint32_t rg_ft_sec(const FILETIME *ft) {
   v /= 10000000ULL;
   if (v < 11644473600ULL) return 0;
   return (uint32_t)(v - 11644473600ULL);
+}
+
+int rg_preexist(rg_host *h, uint32_t created, int fat, uint32_t now_sec, int initial) {
+  uint32_t ps = (uint32_t)h->cfg.preexist_sec;
+  if (created) {
+    if ((uint64_t)created + ps <= now_sec) return 1;
+    if (fat && (uint64_t)created + (ps > 2u ? ps - 2u : 0u) <= now_sec) return 1;
+  }
+  if (initial && h->start_wall_sec && now_sec >= h->start_wall_sec &&
+      now_sec - h->start_wall_sec < ps) return 1;
+  return 0;
 }
 
 int rg_u32_dec(char *d, uint32_t v) {

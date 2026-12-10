@@ -13,14 +13,14 @@ static uint8_t g_mod_ok[16] RG_BSS;
 static uint8_t post_copy[256][RG_EVENT_SIZE] RG_BSS;
 static uint8_t eq_tmp[RG_EVQ_MAX][RG_EVENT_SIZE] RG_BSS;
 static uint16_t eq_idx[RG_EVQ_MAX] RG_BSS;
-static wchar_t exe_path[RG_FULL_MAXW] RG_BSS;
-static wchar_t exe_dir[RG_FULL_MAXW] RG_BSS;
-static wchar_t ini_path[RG_FULL_MAXW] RG_BSS;
-static wchar_t model_path[RG_FULL_MAXW] RG_BSS;
-static wchar_t model_nt[RG_FULL_MAXW] RG_BSS;
+static wchar_t exe_path[4096] RG_BSS;
+static wchar_t exe_dir[4096] RG_BSS;
+static wchar_t ini_path[MAX_PATH] RG_BSS;
+static HANDLE g_mutex RG_BSS;
 
 static struct {
   int portable, log_stdout, record_only, dry_stop, no_canary;
+  int resident, restarted;
   int selftest, version;
   int have_run_ms;
   uint32_t run_ms;
@@ -36,7 +36,7 @@ static void usage(void) {
   static const char u[] =
       "usage: rgagent --portable <folder> [folder...] [--log-stdout]\n"
       "               [--record-only] [--dry-stop] [--run-ms <ms>] [--ini <file>]\n"
-      "               [--no-canary] [--selftest] [--version]\n";
+      "               [--no-canary] [--resident] [--restarted] [--selftest] [--version]\n";
   rg_out_line(&g_host, u, 1);
 }
 
@@ -57,6 +57,8 @@ static void parse_args(int argc, wchar_t **argv) {
     else if (rg_w_ieq(a, L"--record-only")) A.record_only = 1;
     else if (rg_w_ieq(a, L"--dry-stop")) A.dry_stop = 1;
     else if (rg_w_ieq(a, L"--no-canary")) A.no_canary = 1;
+    else if (rg_w_ieq(a, L"--resident")) A.resident = 1;
+    else if (rg_w_ieq(a, L"--restarted")) A.restarted = 1;
     else if (rg_w_ieq(a, L"--selftest")) A.selftest = 1;
     else if (rg_w_ieq(a, L"--version")) A.version = 1;
     else if (rg_w_ieq(a, L"--run-ms")) {
@@ -78,10 +80,10 @@ static void parse_args(int argc, wchar_t **argv) {
 }
 
 static void exe_paths(void) {
-  DWORD n = GetModuleFileNameW(NULL, exe_path, RG_FULL_MAXW);
+  DWORD n = GetModuleFileNameW(NULL, exe_path, 4096);
   int i;
-  if (n == 0 || n >= RG_FULL_MAXW) { exe_path[0] = 0; exe_dir[0] = 0; return; }
-  rg_w_copy(exe_dir, RG_FULL_MAXW, exe_path);
+  if (n == 0 || n >= 4096) { exe_path[0] = 0; exe_dir[0] = 0; return; }
+  rg_w_copy(exe_dir, 4096, exe_path);
   for (i = (int)n - 1; i >= 0; i--) {
     if (exe_dir[i] == L'\\' || exe_dir[i] == L'/') { exe_dir[i] = 0; break; }
   }
@@ -100,41 +102,13 @@ static int is_elevated(void) {
 }
 
 static void load_model(rg_host *h) {
-  wchar_t *path = model_path;
-  HANDLE f;
-  LARGE_INTEGER sz;
-  uint32_t size;
-  uint8_t *buf;
-  DWORD got = 0;
-  uint16_t nfeat;
-  if (!exe_dir[0]) return;
-  if (!rg_w_join(path, RG_FULL_MAXW, exe_dir, L"model.rgt")) return;
-  rg_nt_path(model_nt, RG_FULL_MAXW, path);
-  f = CreateFileW(model_nt, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
-                  NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
-  if (f == INVALID_HANDLE_VALUE) return;
-  sz.QuadPart = 0;
-  if (!GetFileSizeEx(f, &sz) || sz.QuadPart < 20 || sz.QuadPart > 2u * 1024u * 1024u) {
-    CloseHandle(f);
+  if (rg_model_len == 0) return;
+  if (rg_tree_check(rg_model_blob, rg_model_len) != 0) {
+    rg_host_log(h, "RG ERROR model");
     return;
   }
-  size = (uint32_t)sz.QuadPart;
-  buf = (uint8_t *)VirtualAlloc(NULL, size, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
-  if (!buf) { CloseHandle(f); return; }
-  if (!ReadFile(f, buf, size, &got, NULL) || got != size) {
-    CloseHandle(f);
-    VirtualFree(buf, 0, MEM_RELEASE);
-    return;
-  }
-  CloseHandle(f);
-  nfeat = (uint16_t)(buf[6] | ((uint16_t)buf[7] << 8));
-  if (nfeat != RG_NFEAT || rg_tree_check(buf, size) != 0) {
-    VirtualFree(buf, 0, MEM_RELEASE);
-    rg_host_log(h, "RG INFO model-invalid");
-    return;
-  }
-  h->model = buf;
-  h->model_size = size;
+  h->model = rg_model_blob;
+  h->model_size = rg_model_len;
   h->have_model = 1;
 }
 
@@ -486,6 +460,33 @@ int rg_host_stop_action(rg_host *h, int dry) {
   return 0;
 }
 
+static int resident_lock(void) {
+  DWORD sess = 0;
+  wchar_t name[80];
+  if (!ProcessIdToSessionId(GetCurrentProcessId(), &sess)) sess = 0;
+  wsprintfW(name, L"Global\\RansomeAgent-%u", (unsigned)sess);
+  g_mutex = CreateMutexW(NULL, FALSE, name);
+  if (g_mutex && GetLastError() == ERROR_ALREADY_EXISTS) {
+    CloseHandle(g_mutex);
+    g_mutex = NULL;
+    return 0;
+  }
+  return 1;
+}
+
+static void add_fixed_roots(rg_host *h) {
+  DWORD mask = GetLogicalDrives();
+  int i;
+  for (i = 0; i < 26 && h->cfg.nroots < RG_MAX_ROOTS; i++) {
+    wchar_t drv[4];
+    if (!(mask & (1u << i))) continue;
+    drv[0] = (wchar_t)(L'A' + i); drv[1] = L':'; drv[2] = L'\\'; drv[3] = 0;
+    if (GetDriveTypeW(drv) != DRIVE_FIXED) continue;
+    rg_w_copy(h->cfg.roots[h->cfg.nroots], MAX_PATH, drv);
+    h->cfg.nroots++;
+  }
+}
+
 int rg_main(int argc, wchar_t **argv) {
   rg_host *h = &g_host;
   uint32_t launch_tick = GetTickCount();
@@ -493,16 +494,24 @@ int rg_main(int argc, wchar_t **argv) {
   int i;
   int rc = 0;
   rg_log_init(h);
+#ifdef RG_WITH_SVC
+  { int c = 0; if (rg_svc_cli(argc, argv, &c)) return c; }
+#endif
+#ifdef RG_WITH_CHECK
+  { int c = 0; if (rg_check_cli(argc, argv, &c)) return c; }
+#endif
   parse_args(argc, argv);
-  if (A.version) { rg_out_line(h, "RG VERSION 1", 1); return 0; }
+  if (A.version) { rg_out_line(h, "RG VERSION 0.1.0.0", 1); return 0; }
   if (A.selftest) return selftest();
+  if (A.resident && !resident_lock()) return 0;
 
   cfg_defaults(h);
+  h->cfg.log_stdout = A.log_stdout;
   exe_paths();
   if (A.have_ini) {
-    rg_w_copy(ini_path, RG_FULL_MAXW, A.ini);
+    rg_w_copy(ini_path, MAX_PATH, A.ini);
     cfg_load(h, ini_path);
-  } else if (exe_dir[0] && rg_w_join(ini_path, RG_FULL_MAXW, exe_dir, L"rg.ini")) {
+  } else if (exe_dir[0] && rg_w_join(ini_path, MAX_PATH, exe_dir, L"rg.ini")) {
     cfg_load(h, ini_path);
   }
   if (A.portable) {
@@ -514,6 +523,11 @@ int rg_main(int argc, wchar_t **argv) {
   if (A.record_only) h->cfg.record_only = 1;
   if (A.dry_stop) h->cfg.dry_stop = 1;
   if (A.no_canary) h->cfg.canary = 0;
+  if (A.resident) {
+    h->cfg.resident = 1;
+    if (h->cfg.nroots == 0) add_fixed_roots(h);
+  }
+  if (A.restarted) h->cfg.restarted = 1;
   if (h->cfg.nroots == 0) {
     rg_out_line(h, "RG ERROR no-roots", 1);
     return 3;
@@ -555,6 +569,20 @@ int rg_main(int argc, wchar_t **argv) {
     canary_shutdown(h);
     return 3;
   }
+  h->start_wall_sec = rg_wall_sec();
+  if (A.restarted) {
+    rg_event e;
+    uint8_t raw[RG_EVENT_SIZE];
+    memset(&e, 0, sizeof e);
+    e.t_ms = GetTickCount();
+    e.kind = RG_EV_SELF_TAMPER;
+    e.src = RG_SRC_SELF;
+    e.ent_head = RG_ENT_NONE;
+    e.ent_max = RG_ENT_NONE;
+    e.seq = (uint16_t)h->seq++;
+    rg_event_put(raw, &e);
+    eq_push(h, raw);
+  }
   module_init_all(h);
   scan_queue_initial(h);
   {
@@ -589,12 +617,12 @@ int rg_main(int argc, wchar_t **argv) {
     if (h->roots[i].active) rd_close_root(h, i, 0);
   }
   canary_shutdown(h);
-  if (h->model) VirtualFree(h->model, 0, MEM_RELEASE);
   if (h->files) VirtualFree(h->files, 0, MEM_RELEASE);
   for (i = 0; i < h->nroots; i++) {
     if (h->roots[i].path) VirtualFree(h->roots[i].path, 0, MEM_RELEASE);
   }
   if (h->post_ev) { CloseHandle(h->post_ev); h->handle_count--; }
   DeleteCriticalSection(&h->post_cs);
+  if (g_mutex) CloseHandle(g_mutex);
   return rc;
 }

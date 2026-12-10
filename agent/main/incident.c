@@ -49,6 +49,70 @@ void incident_init(rg_host *h) {
   memset(&h->inc, 0, sizeof h->inc);
   set_clear(h->cand_keys, h->cand_used, &h->cand_count);
   set_clear(h->pend_keys, h->pend_used, &h->pend_count);
+  h->npaths = 0;
+  h->ncmd = 0;
+}
+
+static int path_candidate(const rg_event *e) {
+  if (e->flags & RG_F_MAGIC_BAD) return 1;
+  if (e->flags & RG_F_CANARY_BAD) return 1;
+  if (e->kind == RG_EV_RENAME && (e->flags & RG_F_DOUBLE_EXT) && (e->flags & RG_F_DOC)) return 1;
+  return 0;
+}
+
+void incident_track_path(rg_host *h, const char *path_u8, const rg_event *e) {
+  wchar_t w[MAX_PATH];
+  uint64_t key;
+  int i, j;
+  if (!path_u8 || !path_candidate(e)) return;
+  rg_w_from_utf8(path_u8, w, MAX_PATH);
+  if (!w[0]) return;
+  if (e->flags & RG_F_DOUBLE_EXT) key = ((uint64_t)e->dir_hash << 32) | e->stem_hash;
+  else key = ((uint64_t)e->dir_hash << 32) | e->name_hash;
+  for (i = 0; i < h->npaths; i++) {
+    if (h->path_keys[i] == key) {
+      wchar_t tmp[MAX_PATH];
+      uint64_t tk = h->path_keys[i];
+      rg_w_copy(tmp, MAX_PATH, h->paths[i]);
+      for (j = i; j > 0; j--) {
+        rg_w_copy(h->paths[j], MAX_PATH, h->paths[j - 1]);
+        h->path_keys[j] = h->path_keys[j - 1];
+      }
+      rg_w_copy(h->paths[0], MAX_PATH, tmp);
+      h->path_keys[0] = tk;
+      return;
+    }
+  }
+  for (j = 19; j > 0; j--) {
+    rg_w_copy(h->paths[j], MAX_PATH, h->paths[j - 1]);
+    h->path_keys[j] = h->path_keys[j - 1];
+  }
+  rg_w_copy(h->paths[0], MAX_PATH, w);
+  h->path_keys[0] = key;
+  if (h->npaths < 20) h->npaths++;
+}
+
+const int32_t *rg_host_feat(const rg_host *h) { return h->feat_vec; }
+
+int rg_host_path(const rg_host *h, int i, wchar_t out[MAX_PATH]) {
+  if (i < 0 || i >= h->npaths) return 0;
+  rg_w_copy(out, MAX_PATH, h->paths[i]);
+  return 1;
+}
+
+void rg_host_note_cmd(rg_host *h, const wchar_t *cmdline) {
+  int i;
+  if (!cmdline) return;
+  for (i = 0; i < h->ncmd; i++) if (rg_w_ieq(h->cmd[i], cmdline)) return;
+  if (h->ncmd >= 5) return;
+  rg_w_copy(h->cmd[h->ncmd], 260, cmdline);
+  h->ncmd++;
+}
+
+int rg_host_cmd(const rg_host *h, int i, wchar_t out[260]) {
+  if (i < 0 || i >= h->ncmd) return 0;
+  rg_w_copy(out, 260, h->cmd[i]);
+  return 1;
 }
 
 void incident_on_event(rg_host *h, const uint8_t raw[RG_EVENT_SIZE]) {
@@ -91,6 +155,7 @@ void incident_level(rg_host *h, int new_level, uint32_t now) {
     h->inc.files_est = 0;
     h->inc.nsus = 0;
     h->inc.lan_sent = 0;
+    h->npaths = 0;
     set_clear(h->cand_keys, h->cand_used, &h->cand_count);
     set_clear(h->pend_keys, h->pend_used, &h->pend_count);
   }
@@ -106,6 +171,7 @@ void incident_clear(rg_host *h) {
   h->inc.files_est = 0;
   h->inc.nsus = 0;
   h->inc.lan_sent = 0;
+  h->npaths = 0;
   set_clear(h->cand_keys, h->cand_used, &h->cand_count);
   set_clear(h->pend_keys, h->pend_used, &h->pend_count);
 }

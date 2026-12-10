@@ -7,11 +7,11 @@ static wchar_t rdcw_full[RG_FULL_MAXW] RG_BSS;
 static wchar_t rdcw_nt[RG_FULL_MAXW] RG_BSS;
 static wchar_t rdcw_rel[RG_FULL_MAXW] RG_BSS;
 static wchar_t rdcw_norm[RG_FULL_MAXW] RG_BSS;
-static wchar_t norm_tmp[RG_FULL_MAXW] RG_BSS;
-static char rdcw_u8[RG_PATH_MAXU8] RG_BSS;
+static char rdcw_u8[32768] RG_BSS;
+static uint8_t rdcw_bufs[RG_MAX_ROOTS][65536] RG_BSS;
 
 static void normalize_root(wchar_t *dst, const wchar_t *src) {
-  wchar_t *tmp = norm_tmp;
+  wchar_t *tmp = rdcw_rel;
   int n;
   const wchar_t *use = src;
   if (!(src[0] == L'\\' || src[0] == L'/' || (src[0] && src[1] == L':'))) {
@@ -95,12 +95,7 @@ int rd_open_root(rg_host *h, int idx, const wchar_t *path) {
   if (r->dir == INVALID_HANDLE_VALUE) { r->dir = NULL; return -1; }
   r->ev = CreateEventW(NULL, TRUE, FALSE, NULL);
   if (!r->ev) { CloseHandle(r->dir); r->dir = NULL; return -1; }
-  r->buf = (uint8_t *)VirtualAlloc(NULL, RG_RDCW_BUF, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
-  if (!r->buf) {
-    CloseHandle(r->ev); r->ev = NULL;
-    CloseHandle(r->dir); r->dir = NULL;
-    return -1;
-  }
+  r->buf = rdcw_bufs[idx];
   r->active = 1;
   r->retry_at = 0;
   r->check_at = GetTickCount();
@@ -139,7 +134,7 @@ void rd_close_root(rg_host *h, int idx, int retry) {
     r->ev = NULL;
     if (h->handle_count) h->handle_count--;
   }
-  if (r->buf) { VirtualFree(r->buf, 0, MEM_RELEASE); r->buf = NULL; }
+  r->buf = NULL;
   r->active = 0;
   r->ren_valid = 0;
   r->ren_skip_new = 0;
@@ -151,9 +146,11 @@ void rd_close_root(rg_host *h, int idx, int retry) {
 static void flush_old(rg_host *h, int idx, uint32_t now) {
   rg_root *r = &h->roots[idx];
   if (!r->ren_valid) return;
-  if (!r->ren_dir && r->ren_len) emit_delete(h, idx, r->ren_old, RG_SRC_RDCW, now);
+  if (r->ren_canary >= 0) canary_on_event(h, idx, r->ren_canary, RG_EV_DELETE, NULL, now);
+  else if (!r->ren_dir && r->ren_len) emit_delete(h, idx, r->ren_old, RG_SRC_RDCW, now);
   r->ren_valid = 0;
   r->ren_dir = 0;
+  r->ren_canary = -1;
   r->ren_len = 0;
 }
 
@@ -194,14 +191,17 @@ static void handle_old(rg_host *h, int idx, const wchar_t *full, uint32_t now) {
   r->ren_skip_new = 0;
   ci = canary_match_path(h, idx, full);
   if (ci >= 0) {
-    canary_on_event(h, idx, ci, RG_EV_RENAME, full, now);
-    r->ren_skip_new = 1;
+    r->ren_valid = 1;
+    r->ren_dir = 0;
+    r->ren_canary = ci;
+    r->ren_len = 0;
     r->ren_ms = now;
     return;
   }
   if (scan_dir_known(h, full)) {
     r->ren_valid = 1;
     r->ren_dir = 1;
+    r->ren_canary = -1;
     r->ren_len = 0;
     r->ren_ms = now;
     return;
@@ -210,6 +210,7 @@ static void handle_old(rg_host *h, int idx, const wchar_t *full, uint32_t now) {
   if (strlen(rdcw_u8) >= RG_PENDING_PATH) {
     emit_delete(h, idx, rdcw_u8, RG_SRC_RDCW, now);
     r->ren_skip_new = 1;
+    r->ren_canary = -1;
     r->ren_ms = now;
     return;
   }
@@ -217,6 +218,7 @@ static void handle_old(rg_host *h, int idx, const wchar_t *full, uint32_t now) {
   r->ren_len = (uint16_t)strlen(rdcw_u8);
   r->ren_valid = 1;
   r->ren_dir = 0;
+  r->ren_canary = -1;
   r->ren_ms = now;
 }
 
@@ -235,6 +237,7 @@ static void handle_new(rg_host *h, int idx, const wchar_t *full, uint32_t now) {
     scan_dir_remember(h, full);
     r->ren_valid = 0;
     r->ren_dir = 0;
+    r->ren_canary = -1;
     r->ren_len = 0;
     return;
   }
@@ -242,6 +245,15 @@ static void handle_new(rg_host *h, int idx, const wchar_t *full, uint32_t now) {
     scan_dir_remember(h, full);
     r->ren_valid = 0;
     r->ren_dir = 0;
+    r->ren_canary = -1;
+    return;
+  }
+  if (r->ren_canary >= 0) {
+    canary_on_event(h, idx, r->ren_canary, RG_EV_RENAME, full, now);
+    r->ren_valid = 0;
+    r->ren_dir = 0;
+    r->ren_canary = -1;
+    r->ren_len = 0;
     return;
   }
   rg_path_to_u8(full, rdcw_u8, RG_PATH_MAXU8);
@@ -253,6 +265,7 @@ static void handle_new(rg_host *h, int idx, const wchar_t *full, uint32_t now) {
   }
   r->ren_valid = 0;
   r->ren_dir = 0;
+  r->ren_canary = -1;
   r->ren_len = 0;
 }
 
