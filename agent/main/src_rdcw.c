@@ -8,7 +8,7 @@ static wchar_t rdcw_nt[RG_FULL_MAXW] RG_BSS;
 static wchar_t rdcw_rel[RG_FULL_MAXW] RG_BSS;
 static wchar_t rdcw_norm[RG_FULL_MAXW] RG_BSS;
 static char rdcw_u8[32768] RG_BSS;
-static uint8_t rdcw_bufs[RG_MAX_ROOTS][65536] RG_BSS;
+
 
 static void normalize_root(wchar_t *dst, const wchar_t *src) {
   wchar_t *tmp = rdcw_rel;
@@ -95,7 +95,13 @@ int rd_open_root(rg_host *h, int idx, const wchar_t *path) {
   if (r->dir == INVALID_HANDLE_VALUE) { r->dir = NULL; return -1; }
   r->ev = CreateEventW(NULL, TRUE, FALSE, NULL);
   if (!r->ev) { CloseHandle(r->dir); r->dir = NULL; return -1; }
-  r->buf = rdcw_bufs[idx];
+  /* 뿌리를 여는 만큼만 메모리를 쓴다. 다시 열 때는 전에 쓰던 것을 쓴다 */
+  if (!r->buf) r->buf = (uint8_t *)VirtualAlloc(NULL, RG_RDCW_BUF, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
+  if (!r->buf) {
+    CloseHandle(r->ev); CloseHandle(r->dir);
+    r->ev = NULL; r->dir = NULL;
+    return -1;
+  }
   r->active = 1;
   r->retry_at = 0;
   r->check_at = GetTickCount();
@@ -134,7 +140,6 @@ void rd_close_root(rg_host *h, int idx, int retry) {
     r->ev = NULL;
     if (h->handle_count) h->handle_count--;
   }
-  r->buf = NULL;
   r->active = 0;
   r->ren_valid = 0;
   r->ren_skip_new = 0;
