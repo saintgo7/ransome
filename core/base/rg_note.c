@@ -870,27 +870,78 @@ static void rg_evidence_match(rg_evidence_t *ev, const rg_keyword_t *kw,
     }
 }
 
+/* 문구 색인 256 칸. 바이트 글은 첫 두 바이트로, UTF-16 글은 한 음절 문구가 있어 첫 글자로만 나눈다.
+   한 자리에서 맞는 문구는 한 칸에 모이므로 표에 적힌 차례대로 본다. */
+#define RG_NO_KW 0xFFFFu
+typedef struct {
+    uint16_t head[256];
+    uint16_t next[2][RG_CONTENT_KEYWORD_COUNT]; /* 0: ASCII·UTF-8·UTF-16, 1: CP949 */
+} rg_index_t;
+
+static unsigned int rg_bucket(unsigned int a, unsigned int b)
+{
+    if (a < 0x80u) {
+        a = rg_lower((uint8_t)a);
+    }
+    if (b < 0x80u) {
+        b = rg_lower((uint8_t)b);
+    }
+    return (a * 31u + b) & 0xFFu;
+}
+
+static unsigned int rg_unit(const uint8_t *p)
+{
+    return (unsigned int)p[0] | ((unsigned int)p[1] << 8);
+}
+
+static void rg_index_add(rg_index_t *ix, size_t id, unsigned int bucket)
+{
+    ix->next[id & 1u][id >> 1] = ix->head[bucket];
+    ix->head[bucket] = (uint16_t)id;
+}
+
+static void rg_index_build(rg_index_t *ix, int wide)
+{
+    size_t k;
+
+    for (k = 0u; k < 256u; ++k) {
+        ix->head[k] = RG_NO_KW;
+    }
+    for (k = RG_CONTENT_KEYWORD_COUNT; k-- > 0u;) {
+        const rg_keyword_t *kw = &rg_content_keywords[k];
+        if (kw->ascii != NULL) {
+            rg_index_add(ix, k * 2u, rg_bucket((uint8_t)kw->ascii[0], wide != 0 ? 0u : (uint8_t)kw->ascii[1]));
+        } else if (wide != 0) {
+            rg_index_add(ix, k * 2u, rg_bucket(rg_unit(kw->u16le), 0u));
+        } else {
+            rg_index_add(ix, k * 2u + 1u, rg_bucket(kw->cp949[0], kw->cp949[1]));
+            rg_index_add(ix, k * 2u, rg_bucket(kw->utf8[0], kw->utf8[1]));
+        }
+    }
+}
+
 static void rg_scan_bytes(const uint8_t *data, size_t start, size_t end,
                           size_t window, rg_evidence_t *ev)
 {
+    rg_index_t ix;
     size_t pos;
-    size_t k;
+    size_t id;
 
-    for (pos = start; pos < end; ++pos) {
-        for (k = 0u; k < RG_CONTENT_KEYWORD_COUNT; ++k) {
-            const rg_keyword_t *kw = &rg_content_keywords[k];
+    rg_index_build(&ix, 0);
+    for (pos = start; pos + 1u < end; ++pos) {
+        for (id = ix.head[rg_bucket(data[pos], data[pos + 1u])]; id != RG_NO_KW;
+             id = ix.next[id & 1u][id >> 1]) {
+            const rg_keyword_t *kw = &rg_content_keywords[id >> 1];
+            int hit;
             if (kw->ascii != NULL) {
-                if (rg_match_ascii_bytes(data, pos, end, kw->ascii,
-                                         kw->len) != 0) {
-                    rg_evidence_match(ev, kw, pos, window);
-                }
+                hit = rg_match_ascii_bytes(data, pos, end, kw->ascii, kw->len);
+            } else if ((id & 1u) == 0u) {
+                hit = rg_match_raw_bytes(data, pos, end, kw->utf8, kw->len);
             } else {
-                if (rg_match_raw_bytes(data, pos, end, kw->utf8,
-                                       kw->len) != 0 ||
-                    rg_match_raw_bytes(data, pos, end, kw->cp949,
-                                       kw->cp949_len) != 0) {
-                    rg_evidence_match(ev, kw, pos, window);
-                }
+                hit = rg_match_raw_bytes(data, pos, end, kw->cp949, kw->cp949_len);
+            }
+            if (hit != 0) {
+                rg_evidence_match(ev, kw, pos, window);
             }
         }
     }
@@ -899,22 +950,20 @@ static void rg_scan_bytes(const uint8_t *data, size_t start, size_t end,
 static void rg_scan_utf16le(const uint8_t *data, size_t start, size_t end,
                             size_t window, rg_evidence_t *ev)
 {
+    rg_index_t ix;
     size_t pos;
-    size_t k;
+    size_t id;
 
-    for (pos = start; pos < end; pos += 2u) {
-        for (k = 0u; k < RG_CONTENT_KEYWORD_COUNT; ++k) {
-            const rg_keyword_t *kw = &rg_content_keywords[k];
-            if (kw->ascii != NULL) {
-                if (rg_match_ascii_u16(data, pos, start, end, kw->ascii,
-                                       kw->len) != 0) {
-                    rg_evidence_match(ev, kw, pos, window);
-                }
-            } else {
-                if (rg_match_raw_bytes(data, pos, end, kw->u16le,
-                                       kw->u16_len) != 0) {
-                    rg_evidence_match(ev, kw, pos, window);
-                }
+    rg_index_build(&ix, 1);
+    for (pos = start; pos + 1u < end; pos += 2u) {
+        for (id = ix.head[rg_bucket(rg_unit(data + pos), 0u)]; id != RG_NO_KW;
+             id = ix.next[0][id >> 1]) {
+            const rg_keyword_t *kw = &rg_content_keywords[id >> 1];
+            int hit = kw->ascii != NULL
+                          ? rg_match_ascii_u16(data, pos, start, end, kw->ascii, kw->len)
+                          : rg_match_raw_bytes(data, pos, end, kw->u16le, kw->u16_len);
+            if (hit != 0) {
+                rg_evidence_match(ev, kw, pos, window);
             }
         }
     }
