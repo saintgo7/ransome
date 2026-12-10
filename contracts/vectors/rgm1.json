@@ -1,0 +1,93 @@
+{
+ "site_key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+ "vectors": [
+  {
+   "fields": {
+    "type": 2,
+    "level": 3,
+    "flags": 1,
+    "site": "본사 2층",
+    "agent_id": "0102030405060708",
+    "boot_id": 2712847316,
+    "seq": 7,
+    "unix_time": 1796860800,
+    "fam_mask": 11,
+    "total": 130,
+    "mm_60": 12,
+    "files_est": 37,
+    "os_code": 51,
+    "src_caps": 33,
+    "agent_ver": 1,
+    "host": "회계-PC3",
+    "note": "backup_tool.exe"
+   },
+   "packet": "52474d31010203018988caf00102030405060708d4c3b2a10700000080eb196b0b0082000c00250033210100ed9a8ceab3842d504333000000000000000000000000000000000000000000006261636b75705f746f6f6c2e65786500000000000000000000000000000000000000000088f8377c64f77419ea532a198356b5ae"
+  },
+  {
+   "fields": {
+    "type": 1,
+    "level": 0,
+    "flags": 0,
+    "site": "본사 2층",
+    "agent_id": "0102030405060708",
+    "boot_id": 2712847316,
+    "seq": 1,
+    "unix_time": 1796860800,
+    "fam_mask": 0,
+    "total": 0,
+    "mm_60": 0,
+    "files_est": 0,
+    "os_code": 51,
+    "src_caps": 33,
+    "agent_ver": 1,
+    "host": "회계-PC3",
+    "note": ""
+   },
+   "packet": "52474d31010100008988caf00102030405060708d4c3b2a10100000080eb196b000000000000000033210100ed9a8ceab3842d504333000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000007a6973065c9ba360eb91c6e868fadb6c"
+  },
+  {
+   "fields": {
+    "type": 4,
+    "level": 3,
+    "flags": 1,
+    "site": "본사 2층",
+    "agent_id": "0102030405060708",
+    "boot_id": 2712847316,
+    "seq": 4294967295,
+    "unix_time": 1796860800,
+    "fam_mask": 11,
+    "total": 130,
+    "mm_60": 12,
+    "files_est": 37,
+    "os_code": 51,
+    "src_caps": 33,
+    "agent_ver": 1,
+    "host": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "note": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN"
+   },
+   "packet": "52474d31010403018988caf00102030405060708d4c3b2a1ffffffff80eb196b0b0082000c0025003321010041414141414141414141414141414141414141414141414141414141414141414e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e7d9d67971ef4cb51f87fac084d97f894"
+  },
+  {
+   "fields": {
+    "type": 3,
+    "level": 3,
+    "flags": 1,
+    "site": "본사 2층",
+    "agent_id": "0102030405060708",
+    "boot_id": 2712847316,
+    "seq": 7,
+    "unix_time": 1796860800,
+    "fam_mask": 11,
+    "total": 65535,
+    "mm_60": 12,
+    "files_est": 65535,
+    "os_code": 51,
+    "src_caps": 33,
+    "agent_ver": 1,
+    "host": "회계-PC3",
+    "note": "backup_tool.exe"
+   },
+   "packet": "52474d31010303018988caf00102030405060708d4c3b2a10700000080eb196b0b00ffff0c00ffff33210100ed9a8ceab3842d504333000000000000000000000000000000000000000000006261636b75705f746f6f6c2e6578650000000000000000000000000000000000000000002369acc6ce29550b1d0d163283d22829"
+  }
+ ]
+}

@@ -1,0 +1,15 @@
+{
+  "updated": null,
+  "stages": {
+    "simulated": null,
+    "virtual_pc": null,
+    "real_pc": null,
+    "field": null
+  },
+  "metrics": {
+    "files_lost_before_warning": null,
+    "seconds_to_warning": null,
+    "false_warnings": null,
+    "idle_memory": null
+  }
+}

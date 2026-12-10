@@ -7,3 +7,4 @@ __pycache__/
 *.o
 /.cache/
 dist/
+!/console/web/dist/

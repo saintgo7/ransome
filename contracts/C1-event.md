@@ -22,7 +22,7 @@
 
 flags 비트: 0 SAMPLED, 1 MAGIC_BAD, 2 MAGIC_OK, 3 DOUBLE_EXT, 4 PREEXIST(생성 시각이 사건보다 600초 이상 앞), 5 CANARY, 6 DOC, 7 LOWENT, 8 TAIL_BAD, 9 EXCLUDED, 10 REMOVABLE, 11 SMALLTEXT(16384바이트 이하 글자 파일, 협박문 점수 계산함), 12 CANARY_BAD(미끼 해시 불일치), 13~15 = 0.
 - 해시 정규화: 경로를 UTF-8 로, ASCII A~Z 만 소문자로, 구분자는 `\`, 끝 구분자 없음. FNV-1a 32(시작 2166136261, 곱 16777619). 기준값 `"a"` → 0xE40C292C, `"foobar"` → 0xBF9CF968.
-- DOC·LOWENT 는 확장자 분류에서 온다: RENAME 은 옛 확장자, DOUBLE_EXT 는 안쪽 확장자, 그 밖은 마지막 확장자 기준. DOUBLE_EXT 이면 매직 검사도 안쪽 확장자로 한다.
+- DOC·LOWENT 의 기준 확장자("분류 확장자"): RENAME 은 옛 이름의 마지막 확장자(ext2_id). 그 밖에는 ext_id 가 0 이 아니면 ext_id, 0 이면 ext2_id. `rg_event_class_ext()` 가 이 값을 준다. DOUBLE_EXT 는 `rg_double_ext` 의 결과 그대로이고 매직 검사에만 쓴다(이때 안쪽 확장자로 검사한다).
 - 위치 번호: 0 모름, 1 시스템, 2 Program Files, 3 사용자 프로필, 4 임시, 5 이동식, 6 네트워크.
 - 기록 파일 `.rgl`: 머리 16바이트(`"RGL1"`, u16 버전 1, u16 기록 크기 48, u32 0, u32 0) 뒤에 기록 나열. 파일 이름은 들어가지 않는다(실제 PC 로그 수집 때 사생활 부담을 줄인다).
-- `contracts/ext.tsv`: 번호 1~19 는 `rg_magic` 순서 고정(zip docx xlsx pptx hwpx jar doc xls ppt hwp msi pdf jpg jpeg png gif mp4 mov m4a). 20~ 는 txt csv rtf xml html htm bmp log ini sql dbf mdb accdb dwg psd cell show odt 7z rar mp3 avi wav tif eml pst. DOC = 1~5, 7~10, 12~26, 30~38. LOWENT = txt csv rtf xml html htm bmp log ini sql dbf.
+- 확장자 번호와 DOC·LOWENT 는 `contracts/ext.tsv` 의 표가 기준이다. 번호 1~19 는 `rg_magic` 이 머리를 아는 형식이다.

@@ -46,6 +46,8 @@ uint32_t rg_hash_path(const char *path, size_t n);
 uint16_t rg_ext_lookup(const char *ext, size_t n);
 int rg_ext_is_doc(uint16_t id);
 int rg_ext_is_lowent(uint16_t id);
+/* 문서 종류를 정하는 확장자 번호(분류 확장자) */
+uint16_t rg_event_class_ext(const rg_event *e);
 /* 이름에서 오는 값과 flags(DOC, LOWENT, DOUBLE_EXT)를 채운다. RENAME 이면 old_path 필요, 그 밖에는 NULL.
    double_ext 는 rg_double_ext(path) 의 결과 */
 void rg_event_set_path(rg_event *e, const char *path, const char *old_path, int double_ext);
