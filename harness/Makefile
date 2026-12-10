@@ -17,13 +17,18 @@ all: $(BINS)
 $(BUILD):
 	mkdir -p $(BUILD)
 
-$(BUILD)/rgreplay: rgreplay.c common.c common.h | $(BUILD)
+# 어느 코어로 만들었는지 남긴다. CORE 를 바꾸면 다시 만든다
+$(BUILD)/core-$(CORE): | $(BUILD)
+	rm -f $(BUILD)/core-*
+	touch $@
+
+$(BUILD)/rgreplay: rgreplay.c common.c common.h $(CORE_SRC) $(BUILD)/core-$(CORE) | $(BUILD)
 	$(CC) $(CFLAGS) $(INC) rgreplay.c common.c $(CORE_SRC) -o $@
 
-$(BUILD)/rgfeat: rgfeat.c common.c common.h | $(BUILD)
+$(BUILD)/rgfeat: rgfeat.c common.c common.h $(CORE_SRC) $(BUILD)/core-$(CORE) | $(BUILD)
 	$(CC) $(CFLAGS) $(INC) rgfeat.c common.c $(CORE_SRC) -o $@
 
-$(BUILD)/rgrec: rgrec.c | $(BUILD)
+$(BUILD)/rgrec: rgrec.c $(CORE_SRC) $(BUILD)/core-$(CORE) | $(BUILD)
 	$(CC) $(CFLAGS) $(INC) rgrec.c $(CORE_SRC) -o $@
 
 clean:
