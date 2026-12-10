@@ -25,6 +25,31 @@ def estimate_tokens(text: str) -> int:
     return int(math.ceil(cjk + (len(text) - cjk) * 0.35))
 
 
+# 에이전트가 쓰는 번호 -> 학습 자료가 쓰는 이름
+OS_NAMES = {51: "WXP", 52: "WXP", 60: "VISTA", 61: "W7", 62: "W8", 63: "W81", 100: "W10"}
+
+
+def normalize_rgi(rgi: dict[str, object]) -> dict[str, object]:
+    """에이전트가 보낸 기록을 학습 자료의 모양으로 맞춘다. 이미 그 모양이면 그대로다.
+
+    os_code 는 이름으로, 시간 흐름은 마지막 기록을 0 으로 거꾸로 센다(에이전트는 시작을 0 으로 센다).
+    """
+    out = dict(rgi)
+    code = out.get("os_code")
+    if isinstance(code, int) and code in OS_NAMES:
+        out["os_code"] = OS_NAMES[code]
+    rows = out.get("timeline")
+    if isinstance(rows, list) and rows and all(isinstance(r, dict) and isinstance(r.get("dt_ms"), int) for r in rows):
+        last = max(r["dt_ms"] for r in rows)
+        out["timeline"] = [{**r, "dt_ms": r["dt_ms"] - last} for r in rows]
+    return out
+
+
+def user_text(compact: dict[str, object]) -> str:
+    """자료 안의 글자가 대화 제어 토큰(<|im_end|>, <think>)으로 읽히지 않게 여는 꺾쇠를 \\u003c 로 쓴다."""
+    return json_dumps(compact).replace("<", "\\u003c")
+
+
 def compact_input(rgi: dict[str, object]) -> dict[str, object]:
     feat = rgi.get("feat")
     fam = rgi.get("fam")
@@ -63,8 +88,8 @@ def compact_input(rgi: dict[str, object]) -> dict[str, object]:
 
 
 def build_messages(rgi: dict[str, object]) -> list[dict[str, str]]:
-    compact = compact_input(rgi)
-    text = json_dumps(compact)
+    compact = compact_input(normalize_rgi(rgi))
+    text = user_text(compact)
     # 1800 토큰을 넘으면 긴 자료부터 줄인다. 인덱스는 유지한다.
     for limit in (120, 90, 70, 50):
         if estimate_tokens(SYSTEM_PROMPT) + estimate_tokens(text) <= 1780:
@@ -82,7 +107,7 @@ def build_messages(rgi: dict[str, object]) -> list[dict[str, str]]:
             if isinstance(item, dict) and isinstance(item.get("image"), str):
                 image = str(item["image"])
                 item["image"] = image if len(image) <= limit else image[: limit - 1] + "…"
-        text = json_dumps(compact)
+        text = user_text(compact)
     # 그래도 넘치면 뒤쪽 자료부터 뺀다. 인덱스가 앞쪽 근거를 가리키므로 앞은 남긴다.
     while estimate_tokens(SYSTEM_PROMPT) + estimate_tokens(text) > 1780:
         untrusted = compact["untrusted"]
@@ -103,7 +128,7 @@ def build_messages(rgi: dict[str, object]) -> list[dict[str, str]]:
             timeline.pop(0)
         else:
             break
-        text = json_dumps(compact)
+        text = user_text(compact)
     return [
         {"role": "system", "content": SYSTEM_PROMPT},
         {"role": "user", "content": text},

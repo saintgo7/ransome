@@ -581,8 +581,8 @@ impl Store {
         .map_err(|e| e.to_string())?;
         let last_dt = report.timeline.iter().map(|t| t.dt_ms).max().unwrap_or(0);
         for entry in &report.timeline {
-            let delta = last_dt.saturating_sub(entry.dt_ms).max(0);
-            let at = now.saturating_sub(delta);
+            let delta = last_dt.saturating_sub(entry.dt_ms);
+            let at = now.saturating_sub(delta.min(i64::MAX as u64) as i64);
             let text = format!("단계 {} 기록", entry.level);
             Self::add_timeline(conn, id, at, "level", entry.level, &text)?;
         }

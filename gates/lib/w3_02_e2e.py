@@ -89,7 +89,11 @@ key = (pathlib.Path(D) / "site.key").read_bytes()
 cases = [json.loads(x) for x in DATA.read_text(encoding="utf-8").splitlines()]
 grey = next(x for x in cases if x["gold"]["verdict"] == "benign_likely")
 hard = next(x for x in cases if x["input"]["level"] == 3 and x["gold"]["verdict"] == "ransom_likely")
-hard["input"]["incident_id"] = "0badcafe"
+OS = {"WXP": 51, "W7": 61, "W8": 62, "W81": 63, "W10": 100, "W11": 100}
+for n, x in enumerate((grey, hard)):  # 실제 에이전트가 보내는 모양: 번호는 16진수, OS 는 숫자, 시간은 시작이 0
+    i = x["input"]
+    first = min(t["dt_ms"] for t in i["timeline"])
+    i.update(incident_id=f"0badcaf{n}", agent_id=f"{n + 1:016x}", os_code=OS[i["os_code"]], timeline=[{**t, "dt_ms": t["dt_ms"] - first} for t in i["timeline"]])
 
 
 def post(x: dict[str, Any]) -> str:

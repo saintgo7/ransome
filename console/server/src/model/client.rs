@@ -101,6 +101,7 @@ impl ModelClient {
     }
 
     pub async fn analyze(&self, rgi: &Value) -> Result<Analysis, String> {
+        let rgi = &prompt::normalize_rgi(rgi);
         let messages = prompt::build_messages(rgi);
         let rendered = prompt::render_chat(&messages);
         let body = serde_json::to_vec(&json!({

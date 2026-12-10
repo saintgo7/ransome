@@ -370,6 +370,46 @@ fn py_int_nonzero(value: &Value) -> bool {
     }
 }
 
+/// 에이전트가 보낸 기록을 학습 자료의 모양으로 맞춘다. 이미 그 모양이면 그대로다.
+/// os_code 는 이름으로, 시간 흐름은 마지막 기록을 0 으로 거꾸로 센다(에이전트는 시작을 0 으로 센다).
+pub fn normalize_rgi(rgi: &Value) -> Value {
+    let mut out = rgi.clone();
+    let Some(obj) = out.as_object_mut() else {
+        return out;
+    };
+    let name = match obj.get("os_code").and_then(Value::as_i64) {
+        Some(51 | 52) => Some("WXP"),
+        Some(60) => Some("VISTA"),
+        Some(61) => Some("W7"),
+        Some(62) => Some("W8"),
+        Some(63) => Some("W81"),
+        Some(100) => Some("W10"),
+        _ => None,
+    };
+    if let Some(name) = name {
+        obj.insert("os_code".into(), Value::from(name));
+    }
+    if let Some(rows) = obj.get_mut("timeline").and_then(Value::as_array_mut) {
+        let times: Option<Vec<i64>> = rows
+            .iter()
+            .map(|row| row.get("dt_ms").and_then(Value::as_i64))
+            .collect();
+        if let Some(last) = times.as_ref().and_then(|t| t.iter().max().copied()) {
+            for (row, at) in rows.iter_mut().zip(times.unwrap_or_default()) {
+                if let Some(row) = row.as_object_mut() {
+                    row.insert("dt_ms".into(), Value::from(at.saturating_sub(last)));
+                }
+            }
+        }
+    }
+    out
+}
+
+/// 자료 안의 글자가 대화 제어 토큰(<|im_end|>, <think>)으로 읽히지 않게 여는 꺾쇠를 \\u003c 로 쓴다.
+fn user_text(compact: &Value) -> String {
+    json_dumps(compact).replace('<', "\\u003c")
+}
+
 pub fn compact_input(rgi: &Value) -> Value {
     let empty = Map::new();
     let obj = rgi.as_object().unwrap_or(&empty);
@@ -525,19 +565,19 @@ fn pop_for_budget(compact: &mut Value) -> bool {
 
 pub fn build_messages(rgi: &Value) -> Vec<Message> {
     let mut compact = compact_input(rgi);
-    let mut text = json_dumps(&compact);
+    let mut text = user_text(&compact);
     for limit in [120usize, 90, 70, 50] {
         if estimate_tokens(SYSTEM_PROMPT) + estimate_tokens(&text) <= 1780 {
             break;
         }
         shorten_untrusted(&mut compact, limit);
-        text = json_dumps(&compact);
+        text = user_text(&compact);
     }
     while estimate_tokens(SYSTEM_PROMPT) + estimate_tokens(&text) > 1780 {
         if !pop_for_budget(&mut compact) {
             break;
         }
-        text = json_dumps(&compact);
+        text = user_text(&compact);
     }
     vec![
         Message {
@@ -560,7 +600,8 @@ pub fn render_chat(messages: &[Message]) -> String {
         out.push_str(&message.content);
         out.push_str("<|im_end|>\n");
     }
-    out.push_str("<|im_start|>assistant\n");
+    // 모델 원래 양식에서 생각 과정을 껐을 때와 같은 글. 학습 자료도 이 모양이다.
+    out.push_str("<|im_start|>assistant\n<think>\n\n</think>\n\n");
     out
 }
 
@@ -662,7 +703,7 @@ mod tests {
         ];
         assert_eq!(
             render_chat(&messages),
-            "<|im_start|>system\ns<|im_end|>\n<|im_start|>user\nu<|im_end|>\n<|im_start|>assistant\n"
+            "<|im_start|>system\ns<|im_end|>\n<|im_start|>user\nu<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
         );
     }
 }

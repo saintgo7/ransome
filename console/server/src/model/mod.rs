@@ -66,6 +66,7 @@ fn check_line(line: &str) -> bool {
     let Some(want_ok) = value.get("ok").and_then(Value::as_bool) else {
         return false;
     };
+    let input = &prompt::normalize_rgi(input);
     let messages = prompt::build_messages(input);
     if prompt::render_chat(&messages) != want_prompt {
         return false;
