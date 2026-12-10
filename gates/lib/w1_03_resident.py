@@ -53,6 +53,19 @@ time.sleep(8)
 out = p.communicate(timeout=120)[0].decode("utf-8", "replace")
 if not any(s.startswith("RG LEVEL") and not s.startswith("RG LEVEL 0") for s in out.splitlines()):
     err.append("내 문서의 미끼가 바뀌었는데 단계가 오르지 않음")
+for q in (C / "!000_예산.xlsx", C / "힣_보관.docx", docs / "!000_예산.xlsx", docs / "힣_보관.docx"):
+    q.unlink(missing_ok=True)
+desk = user / "Desktop"
+if desk.is_symlink():
+    desk.unlink()
+desk.mkdir(exist_ok=True)
+q2 = subprocess.Popen(["wine", r"C:\ra\rgagent.exe"], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+time.sleep(8)
+for where in (docs, desk):  # 파일을 두 번 눌러 실행한 것과 같다
+    if not (where / "!000_예산.xlsx").is_file():
+        err.append(f"인자 없이 실행했는데 {where.name} 을 감시하지 않음")
+if q2.poll() is not None:
+    err.append("인자 없이 실행한 프로그램이 바로 끝남")
 subprocess.run(["wineserver", "-k"], env=env, timeout=30, check=False)
 shutil.rmtree(base, ignore_errors=True)
 print("\n".join(err) or "상주 미끼 ok")

@@ -11,6 +11,8 @@ RANSOME/
   rg.ini               담당자 이름과 전화번호를 적는 설정
   START.bat            내 문서와 바탕 화면을 감시하며 휴대 실행(ASCII 만, 관리자 권한 요구 없음)
   CHECK.bat            끌어다 놓은 폴더나 드라이브를 한 번 점검(--check)
+  INSTALL.bat          설치(--install. 관리자 권한은 프로그램이 스스로 한 번 묻는다)
+  UNINSTALL.bat        제거(--uninstall)
   MANIFEST.txt MANIFEST.sig
   guide/guide.html     오프라인 안내
   guide/print.html     인쇄용 한 장

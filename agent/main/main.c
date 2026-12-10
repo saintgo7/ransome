@@ -80,6 +80,17 @@ static void parse_args(int argc, wchar_t **argv) {
   if (A.portable && A.nroots == 0) { usage(); ExitProcess(2); }
 }
 
+/* 파일을 두 번 눌러 실행한 경우: 내 문서와 바탕 화면을 감시한다 */
+static void default_roots(void) {
+  static const int where[2] = { CSIDL_PERSONAL, CSIDL_DESKTOPDIRECTORY };
+  static wchar_t dir[2][MAX_PATH];
+  int i;
+  for (i = 0; i < 2; i++)
+    if (SHGetFolderPathW(NULL, where[i], NULL, SHGFP_TYPE_CURRENT, dir[i]) == S_OK)
+      A.roots[A.nroots++] = dir[i];
+  A.portable = A.nroots > 0;
+}
+
 static void exe_paths(void) {
   DWORD n = GetModuleFileNameW(NULL, exe_path, 4096);
   int i;
@@ -505,6 +516,12 @@ int rg_main(int argc, wchar_t **argv) {
   if (A.version) { rg_out_line(h, "RG VERSION 0.1.0.0", 1); return 0; }
   if (A.selftest) return selftest();
   if (A.resident && !resident_lock()) return 0;
+  if (argc <= 1) {
+    if (!resident_lock()) return 0;   /* 상주 에이전트가 이미 이 화면을 맡고 있다 */
+    if (g_mutex) CloseHandle(g_mutex); /* 나중에 설치해도 상주 에이전트가 뜰 수 있게 바로 놓는다 */
+    g_mutex = NULL;
+    default_roots();
+  }
 
   cfg_defaults(h);
   h->cfg.log_stdout = A.log_stdout;

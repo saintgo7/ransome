@@ -28,7 +28,7 @@ r = run("build", exe, out, "--version", 7, "--key", key, "--pubkeys", pubs)
 if r.returncode:
     sys.exit("build 실패: " + r.stdout + r.stderr)
 d = out / "RANSOME"
-want = ["rgagent.exe", "rg.ini", "START.bat", "CHECK.bat", "MANIFEST.txt", "MANIFEST.sig", "guide/guide.html", "guide/print.html", "README.txt"]
+want = ["rgagent.exe", "rg.ini", "START.bat", "CHECK.bat", "INSTALL.bat", "UNINSTALL.bat", "MANIFEST.txt", "MANIFEST.sig", "guide/guide.html", "guide/print.html", "README.txt"]
 miss = [w for w in want if not (d / w).is_file()]
 if miss or not (out / "autorun.inf").is_dir() or not (out / "ransome-usb-7.zip").is_file() or not (out / "ransome-7.iso").is_file():
     sys.exit(f"빠진 것: {miss} {sorted(p.name for p in out.iterdir())}")
@@ -36,9 +36,9 @@ for name in ("README.txt", "rg.ini"):  # 옛 메모장은 LF 만 있으면 한 �
     text = (d / name).read_bytes()
     if not text.startswith(b"\xef\xbb\xbf") or b"\n" in text.replace(b"\r\n", b""):
         sys.exit(f"{name} 은 BOM 과 CRLF 여야 함")
-bat = (d / "START.bat").read_bytes() + (d / "CHECK.bat").read_bytes()
+bat = b"".join((d / f"{n}.bat").read_bytes() for n in ("START", "CHECK", "INSTALL", "UNINSTALL"))
 if any(b > 127 for b in bat) or b"\r\n" not in bat:
-    sys.exit("START.bat 은 ASCII 와 CRLF 여야 함")
+    sys.exit("배치 파일은 ASCII 와 CRLF 여야 함")
 bad = []
 
 

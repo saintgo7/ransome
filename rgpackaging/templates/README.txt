@@ -20,12 +20,11 @@ CHECK.bat 에 폴더나 드라이브를 끌어다 놓습니다. 두 번 누르�
 
 설치하기
 --------
-관리자 권한으로 명령 창을 열고 RANSOME 폴더에서 다음을 실행합니다.
-
-    rgagent.exe --install
-
+1. rg.ini 를 메모장으로 열어 담당자 이름과 전화번호를 적고 저장합니다.
+   (CD 라면 RANSOME 폴더를 바탕 화면에 복사한 뒤 적습니다.)
+2. INSTALL.bat 을 두 번 누릅니다. 관리자 권한을 한 번 묻습니다.
 설치하면 %ProgramFiles%\Ransome 에 복사되고 로그인할 때 자동으로 시작합니다.
-제거할 때는 rgagent.exe --uninstall 을 실행합니다.
+제거할 때는 UNINSTALL.bat 을 두 번 누릅니다.
 
 경고 단계
 ---------
@@ -62,12 +61,11 @@ programs dressed up as documents. It only looks; nothing is deleted or changed.
 
 Installing
 ----------
-Open an administrator command window, go to the RANSOME folder, and run:
-
-    rgagent.exe --install
-
+1. Open rg.ini in Notepad, write the contact name and phone number, and save.
+   (From a CD, first copy the RANSOME folder to the desktop.)
+2. Double-click INSTALL.bat. Windows asks for permission once.
 It copies itself to %ProgramFiles%\Ransome and starts at logon. To remove it,
-run rgagent.exe --uninstall.
+double-click UNINSTALL.bat.
 
 Warning levels
 --------------

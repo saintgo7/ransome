@@ -150,7 +150,7 @@ def _verify_signature(manifest: Path, sig: Path, public_hex: str, folder: Path) 
 def test_build_layout_and_templates(bundle: Bundle, key_info: KeyInfo) -> None:
     root = bundle.root
     expected = [
-        "rgagent.exe", "rg.ini", "START.bat", "CHECK.bat", "MANIFEST.txt", "MANIFEST.sig",
+        "rgagent.exe", "rg.ini", "START.bat", "CHECK.bat", "INSTALL.bat", "UNINSTALL.bat", "MANIFEST.txt", "MANIFEST.sig",
         "guide/guide.html", "guide/print.html", "README.txt",
     ]
     for rel in expected:
@@ -188,7 +188,7 @@ def test_build_layout_and_templates(bundle: Bundle, key_info: KeyInfo) -> None:
     body = readme.decode("utf-8-sig")
     assert body.index("랜섬웨어") < body.index("What it does")
     assert "START.bat" in body
-    assert "--install" in body
+    assert "INSTALL.bat" in body
     assert "USB" in body and "CD" in body
     assert "does not stop ransomware by itself" in body
     for level in ("0", "1", "2", "3"):
@@ -442,6 +442,7 @@ def test_iso_contents(bundle: Bundle) -> None:
     assert result.returncode == 0
     for rel in (
         "./RANSOME/rgagent.exe", "./RANSOME/rg.ini", "./RANSOME/START.bat", "./RANSOME/CHECK.bat",
+        "./RANSOME/INSTALL.bat", "./RANSOME/UNINSTALL.bat",
         "./RANSOME/guide/guide.html", "./RANSOME/guide/print.html",
         "./RANSOME/README.txt", "./autorun.inf/KEEP.TXT",
     ):
