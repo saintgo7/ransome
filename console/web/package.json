@@ -1,0 +1,14 @@
+{
+  "name": "ransome-console-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "tsc --noEmit -p .",
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "jsqr": "^1.4.0",
+    "typescript": "^5.9.0"
+  }
+}

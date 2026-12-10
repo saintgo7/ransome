@@ -1,0 +1,17 @@
+#!/bin/bash
+# deploy.sh <서버 ssh 이름> : 사이트를 새 판으로 올리고 한 번에 바꾼다. 실패하면 이전 판으로 되돌린다.
+# 처음 한 번은 서버의 /srv/ransome/cf 에 터널 설정(config.yml)과 자격 파일이 있어야 한다.
+set -eu
+cd "$(dirname "$0")/.."
+H=$1; V=$(git rev-parse --short HEAD); D=/srv/ransome; U=${RANSOME_URL:-https://ransome.abada.co.kr}
+[ -z "$(git status --porcelain site deploy)" ] || { echo "커밋하지 않은 변경이 있음"; exit 1; }
+bash gates/S-01.sh > /dev/null || { echo "사이트 검사 실패"; exit 1; }
+S=$(mktemp -d); trap 'rm -rf "$S"' EXIT
+cp -r site "$S/site"; printf '%s\n' "$V" > "$S/site/version.txt"
+[ -d "${RANSOME_RELEASE:-}" ] && cp "$RANSOME_RELEASE"/* "$S/site/download/"
+rsync -a deploy/compose.yml deploy/nginx.conf "$H:$D/"
+rsync -a --delete "$S/site/" "$H:$D/web/releases/$V/"
+OLD=$(ssh "$H" "readlink $D/web/current || true")
+ssh "$H" "cd $D && chmod -R a+rX web && ln -sfn releases/$V web/current.new && mv -T web/current.new web/current && sudo -n docker compose up -d --quiet-pull && sudo -n docker compose exec -T web nginx -s reload" 2>&1 | tail -5
+for _ in $(seq 30); do [ "$(curl -s -m 10 "$U/version.txt" || true)" = "$V" ] && { echo "올림: $U 판 $V"; ssh "$H" "cd $D/web/releases && ls -1t | tail -n +6 | xargs -r rm -rf --"; exit 0; }; sleep 2; done
+echo "새 판이 보이지 않음 → 이전 판($OLD)으로 되돌림"; [ -n "$OLD" ] && ssh "$H" "cd $D && ln -sfn $OLD web/current.new && mv -T web/current.new web/current"; exit 1
