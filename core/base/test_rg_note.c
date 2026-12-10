@@ -278,7 +278,7 @@ static const uint8_t note_email[] =
     "For recovery, contact us by email at restore@example.com.\n";
 static const uint8_t note_email_gmail[] =
     "Your files have been encrypted. Send bitcoin to our wallet.\n"
-    "Email us at recovery@gmail.com for the decryption key.\n";
+    "Email us at recovery@example.com for the decryption key.\n";
 static const uint8_t note_tor[] =
     "Your files have been encrypted. Pay 0.5 BTC to our wallet.\n"
     "Open Tor Browser and visit our .onion site. Do not rename files.\n";
