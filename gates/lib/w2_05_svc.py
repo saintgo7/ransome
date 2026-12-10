@@ -41,6 +41,7 @@ def ini(site: str) -> pathlib.Path:
 
 
 D = C / "Program Files" / "Ransome"
+exe.chmod(0o555)  # CD 나 쓰기 막힌 USB 에서 온 파일은 읽기 전용이다
 RUN = r"HKLM\Software\Microsoft\Windows\CurrentVersion\Run"
 w(str(exe), "--uninstall", "--pin", PIN, "--quiet")
 for site in ("하나", "둘"):
@@ -54,6 +55,12 @@ rc, out = w("sc", "query", "RansomeGuard")
 ck(rc == 0 and "RUNNING" in out.upper(), f"서비스가 돌지 않음 {out[-200:]}")
 rc, out = w("reg", "query", r"HKLM\System\CurrentControlSet\Services\RansomeGuard", "/v", "ImagePath")
 ck("--service" in out and '"' in out, f"서비스 경로에 따옴표가 없음(공백 경로 문제): {out[-200:]}")
+w("reg", "add", r"HKLM\System\CurrentControlSet\Services\RansomeGuard", "/v", "Start", "/t", "REG_DWORD", "/d", "4", "/f")
+rc, out = w(str(exe), "--install", "--quiet")
+ck(rc == 0 and "둘" in (D / "rg.ini").read_text(encoding="utf-8-sig"), f"설정 파일 없이 다시 설치하면 설정을 지켜야 함 {rc} {out[-200:]}")
+rc, out = w("reg", "query", r"HKLM\System\CurrentControlSet\Services\RansomeGuard", "/v", "Start")
+ck("0x2" in out, f"꺼 둔 서비스를 다시 설치해도 자동 시작으로 돌아오지 않음 {out[-200:]}")
+ck(not [x for x in D.iterdir() if x.name.endswith(".tmp")], "임시 파일이 남음")
 rc, out = w(str(exe), "--uninstall", "--pin", "0000", "--quiet")
 ck(rc == 5 and "RG ERROR pin" in out and (D / "rgagent.exe").is_file(), f"틀린 PIN 처리 {rc} {out[-200:]}")
 rc, out = w(str(exe), "--uninstall", "--quiet")
@@ -61,11 +68,16 @@ ck(rc == 5, f"PIN 없이 제거됨 {rc}")
 got: "list[tuple[str, str, bytes]]" = []
 
 
+fail = [0]
+
+
 class H(http.server.BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         b = self.rfile.read(int(self.headers.get("Content-Length", "0")))
         got.append((self.path, self.headers.get("X-RG-MAC", ""), b))
-        self.send_response(200)
+        bad = fail[0] > 0
+        fail[0] -= bad
+        self.send_response(503 if bad else 200)
         self.end_headers()
         self.wfile.write(b'{"id":1}')
 
@@ -91,6 +103,13 @@ for portable in ("1", "0"):
     for path, mac, b in got:
         ck(path == "/api/incidents" and hmac.compare_digest(mac, hmac.new(KEY, b, hashlib.sha256).hexdigest()), "보낸 기록의 주소 또는 MAC 이 틀림")
     ck(bool(records()) == (portable == "0"), f"portable={portable} 일 때 파일 {len(records())}개")
+last = got[-1:]
+# 콘솔이 잠깐 안 되면(503) 같은 기록을 다시 보낸다
+got.clear()
+fail[0] = 1
+w(str(exe), "--portable", "1", "--site-key", KEY.hex(), "--console", f"127.0.0.1:{srv.server_port}", "--levels", "500:2", "--run-ms", "6000")
+ck(len(got) == 2, f"503 뒤 다시 보내지 않았거나 너무 많이 보냄: {len(got)}번")
+got[:] = last
 WANT = {"schema", "incident_id", "agent_id", "host", "os_code", "wall", "level", "total", "fam", "feat", "timeline", "paths", "suspects", "cmds", "caps", "test_flag"}
 for raw in [p.read_bytes() for p in records()] + [b for _, _, b in got[-1:]]:
     try:
@@ -101,6 +120,8 @@ for raw in [p.read_bytes() for p in records()] + [b for _, _, b in got[-1:]]:
     ck(set(j) == WANT, f"항목이 다름 {sorted(set(j) ^ WANT)}")
     ck(j["schema"] == "RGI1" and j["incident_id"] == "1a2b3c4d" and j["level"] == 3 and len(j["fam"]) == 9 and len(j["feat"]) == 40 and j["feat"][9] == 12, "값이 다름")
     ck(len(j["paths"]) == 2 and all("홍길동" not in p and "%U%" in p for p in j["paths"]) and '"따옴표"' in j["paths"][1] and "🙂" in j["paths"][0], f"경로 {j['paths']}")
+    ck([(x["pid"], x["age_s"], x["wr_kbps"], x["loc"]) for x in j["suspects"]] == [(4242, 35, 910, 3), (777, 86400, 12, 2)] and '"도구".exe' in j["suspects"][0]["image"] and j["suspects"][1]["image"] == "7z.exe", f"의심 프로그램 {j['suspects']}")
+    ck(len(j["cmds"]) == 1 and "%U%\\a b.exe" in j["cmds"][0] and "홍길동전.txt" in j["cmds"][0], f"명령줄 {j['cmds']}")
     ck([t["level"] for t in j["timeline"]] == [1, 2, 3] and abs(j["wall"] / 1000 - time.time()) < 100, f"시간표 {j['timeline']} {j['wall']}")
 keep = len(records())
 rc, out = w(str(exe), "--uninstall", "--pin", PIN, "--quiet")

@@ -5,6 +5,9 @@ B=${RG_BUILD:-${TMPDIR:-/tmp}/rgbuild}/llm; rm -rf "$B"; mkdir -p "$B"
 python3 -m pytest -q llm || exit 1
 python3 -m llm.gen --out "$B" --train 400 --val 80 --test 120 --seed 5 || exit 1
 python3 gates/lib/w3_01_check.py "$B" || exit 1
+# 낱말이나 숫자만 보고 맞힐 수 있는 자료로는 학습하지 않는다
+python3 -m llm.gen --out "$B/big" --train 5000 --val 200 --test 1200 --seed 11 || exit 1
+python3 -W ignore gates/lib/w3_01_shortcut.py "$B/big" || exit 1
 # 지어낸 답을 넣으면 채점기가 잡아내야 한다
 python3 -m llm.evaluate --data "$B/test.jsonl" --pred gold --report "$B/gold.json" || exit 1
 python3 -m llm.evaluate --data "$B/test.jsonl" --pred template --report "$B/tmpl.json" || exit 1

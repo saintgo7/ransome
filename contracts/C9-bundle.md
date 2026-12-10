@@ -10,10 +10,11 @@ RANSOME/
   rgagent.exe          에이전트(휴대 실행)
   rg.ini               담당자 이름과 전화번호를 적는 설정
   START.bat            내 문서와 바탕 화면을 감시하며 휴대 실행(ASCII 만, 관리자 권한 요구 없음)
+  CHECK.bat            끌어다 놓은 폴더나 드라이브를 한 번 점검(--check)
   MANIFEST.txt MANIFEST.sig
   guide/guide.html     오프라인 안내
   guide/print.html     인쇄용 한 장
-  README.txt           ko/en 안내(CP949 와 ASCII 로 읽히게 UTF-8 BOM)
+  README.txt           ko/en 안내(UTF-8 BOM. 옛 메모장 때문에 글 파일과 배치 파일은 모두 CRLF)
 autorun.inf/           같은 이름의 빈 폴더(안에 `KEEP.TXT` 하나). 자동 실행 웜이 같은 이름 파일을 만들지 못하게 한다
 ```
 `tools/pack.py build <에이전트.exe> <출력 폴더> --version N --key <비밀 열쇠 파일>` 이 폴더와 `ransome-usb-<N>.zip`, `ransome-<N>.iso`(xorriso, Joliet)를 만든다. `tools/pack.py verify <폴더|zip>` 은 위 순서로 검증한다. 모의기(`sim/`)는 어떤 꾸러미에도 넣지 않는다. 비밀 열쇠는 저장소 밖에만 둔다.

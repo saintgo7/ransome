@@ -10,14 +10,32 @@ services:
     cap_add: [CHOWN, SETGID, SETUID]
     security_opt: ["no-new-privileges:true"]
     mem_limit: 128m
+    networks: [default, inner]
     volumes:
       - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./console_proxy.conf:/etc/nginx/console_proxy.conf:ro
       - ./web:/srv/web:ro
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
       interval: 30s
       timeout: 5s
       retries: 3
+  # 콘솔 시연판. 자료도 로그인도 없고, web 만 닿는 안쪽 망에 있다(밖으로 나갈 길 없음).
+  console:
+    image: debian:stable-slim
+    restart: unless-stopped
+    entrypoint: ["/app/rg-console", "--demo", "--open-lan", "--http", "0.0.0.0:8478"]
+    user: "65534:65534"
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+    cpus: 1.0
+    pids_limit: 64
+    networks: [inner]
+    volumes:
+      - ./console:/app:ro
   tunnel:
     image: cloudflare/cloudflared:latest
     restart: unless-stopped
@@ -29,3 +47,5 @@ services:
     mem_limit: 256m
     volumes:
       - ./cf:/etc/cloudflared:ro
+networks:
+  inner: { internal: true }

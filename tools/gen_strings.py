@@ -21,7 +21,7 @@ def main() -> int:
     h += "".join(f"  RGS_{k},\n" for k, _, _ in rows) + "  RGS_COUNT\n};\n#endif\n"
     c = head + '#include "rg_host.h"\n#include "rg_strings.h"\n'
     for name, i in (("ko", 1), ("en", 2)):
-        body = "".join('  L"' + r[i].replace("\\", "\\\\").replace('"', '\\"') + '",\n' for r in rows)
+        body = "".join('  L"' + r[i].replace("\\", "\\\\").replace('"', '\\"').replace("\\\\n", "\\n") + '",\n' for r in rows)
         c += f"static const wchar_t *const {name}[RGS_COUNT] = {{\n{body}}};\n"
     c += 'const wchar_t *rg_str(int id, int lang_en) {\n  if (id < 0 || id >= RGS_COUNT) return L"";\n  return lang_en ? en[id] : ko[id];\n}\n'
     stale = False
