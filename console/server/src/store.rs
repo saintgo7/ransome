@@ -46,7 +46,7 @@ impl AgentRow {
             61 => "Windows 7",
             62 => "Windows 8",
             63 => "Windows 8.1",
-            100 => "Windows 10/11",
+            100 => "Windows 10 / 11",
             _ => "알 수 없음",
         }
     }
@@ -492,7 +492,11 @@ impl Store {
         let host = report.host.clone();
         let summary = format!(
             "{} 사건 기록 접수 (단계 {})",
-            if host.is_empty() { "이름 없는 PC" } else { &host },
+            if host.is_empty() {
+                "이름 없는 PC"
+            } else {
+                &host
+            },
             report.level
         );
         let existing_by_report = {

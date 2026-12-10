@@ -33,7 +33,7 @@ fn agent(seed: AgentSeed, now: i64) -> AgentRow {
         total: seed.total,
         fam_mask: seed.fam_mask,
         files_est: seed.files_est,
-        mm_60: if seed.level > 0 { 12 } else { 0 },
+        mm_60: 0,
         agent_ver: 0x0101,
         src_caps: 33,
         site_id: 0,
@@ -50,30 +50,57 @@ fn agent(seed: AgentSeed, now: i64) -> AgentRow {
 fn report(
     agent_id: &str,
     host: &str,
+    os_code: u8,
     level: u8,
     fam: [u32; 9],
     suspect: &str,
     wall: i64,
 ) -> Report {
     let mut feat = vec![0u32; 40];
-    if let Some(slot) = feat.get_mut(8) {
-        *slot = 12;
+    if fam == [50, 45, 0, 30, 0, 0, 0, 0, 5] {
+        if let Some(slot) = feat.get_mut(9) {
+            *slot = 12;
+        }
+        if let Some(slot) = feat.get_mut(23) {
+            *slot = 1;
+        }
+        if let Some(slot) = feat.get_mut(21) {
+            *slot = 5;
+        }
+        if let Some(slot) = feat.get_mut(30) {
+            *slot = 1;
+        }
+    } else if fam == [30, 45, 0, 0, 0, 0, 0, 0, 0] {
+        if let Some(slot) = feat.get_mut(11) {
+            *slot = 3;
+        }
+        if let Some(slot) = feat.get_mut(23) {
+            *slot = 1;
+        }
+    } else if fam == [25, 0, 0, 0, 0, 0, 0, 0, 0] {
+        if let Some(slot) = feat.get_mut(18) {
+            *slot = 5;
+        }
     }
     Report {
         schema: "RGI1".into(),
         incident_id: format!("{:08x}", wall as u32 & 0x0fff_ffff),
         agent_id: agent_id.into(),
         host: host.into(),
-        os_code: 51,
+        os_code,
         wall,
         level,
         total: fam.iter().sum(),
         fam: fam.to_vec(),
         feat,
-        timeline: vec![
-            ReportTimeline { dt_ms: 0, level: 1 },
-            ReportTimeline { dt_ms: 900, level },
-        ],
+        timeline: if level == 0 {
+            vec![ReportTimeline { dt_ms: 0, level: 0 }]
+        } else {
+            vec![
+                ReportTimeline { dt_ms: 0, level: 1 },
+                ReportTimeline { dt_ms: 900, level },
+            ]
+        },
         paths: vec![format!("C:\\Users\\%U%\\문서\\{host}.xlsx")],
         suspects: vec![Suspect {
             image: suspect.into(),
@@ -115,16 +142,25 @@ impl Demo {
             files_est,
             last_seen,
         };
-        let agents = vec![
+        let mut agents = vec![
             agent(seed(1, "사무실-PC1", 0, "ok", 0, 0, 0, now - 5_000), now),
             agent(seed(2, "사무실-PC2", 0, "ok", 0, 0, 0, now - 7_000), now),
             agent(
-                seed(3, "사무실-PC3", 3, "danger", 130, 0b101011, 37, now - 3_000),
+                seed(
+                    3,
+                    "사무실-PC3",
+                    3,
+                    "danger",
+                    130,
+                    0b100001011,
+                    37,
+                    now - 3_000,
+                ),
                 now,
             ),
             agent(seed(4, "사무실-PC4", 0, "ok", 0, 0, 0, now - 9_000), now),
             agent(
-                seed(5, "회의실-PC1", 1, "caution", 12, 0b000001, 2, now - 4_000),
+                seed(5, "회의실-PC1", 1, "caution", 25, 0b000001, 2, now - 4_000),
                 now,
             ),
             agent(seed(6, "회의실-PC2", 0, "ok", 0, 0, 0, now - 11_000), now),
@@ -138,7 +174,7 @@ impl Demo {
                     "회의실-PC4",
                     2,
                     "silent",
-                    60,
+                    75,
                     0b000011,
                     12,
                     now - 200_000,
@@ -152,7 +188,7 @@ impl Demo {
                     "연구실-PC2",
                     2,
                     "warning",
-                    60,
+                    75,
                     0b000011,
                     12,
                     now - 8_000,
@@ -162,6 +198,9 @@ impl Demo {
             agent(seed(11, "연구실-PC3", 0, "ok", 0, 0, 0, now - 10_000), now),
             agent(seed(12, "연구실-PC4", 0, "ok", 0, 0, 0, now - 12_000), now),
         ];
+        if let Some(agent) = agents.get_mut(2) {
+            agent.mm_60 = 12;
+        }
 
         let specs = [
             (
@@ -169,7 +208,7 @@ impl Demo {
                 3usize,
                 3u8,
                 "open",
-                [50, 45, 0, 30, 0, 5, 0, 0, 0],
+                [50, 45, 0, 30, 0, 0, 0, 0, 5],
                 "backup_tool.exe",
                 37u16,
             ),
@@ -178,7 +217,7 @@ impl Demo {
                 10,
                 2,
                 "acked",
-                [30, 0, 0, 0, 0, 0, 0, 0, 0],
+                [30, 45, 0, 0, 0, 0, 0, 0, 0],
                 "7z.exe",
                 12,
             ),
@@ -187,7 +226,7 @@ impl Demo {
                 5,
                 1,
                 "open",
-                [10, 0, 0, 0, 0, 0, 0, 0, 0],
+                [25, 0, 0, 0, 0, 0, 0, 0, 0],
                 "backup.exe",
                 2,
             ),
@@ -196,14 +235,14 @@ impl Demo {
                 8,
                 2,
                 "open",
-                [25, 30, 0, 0, 0, 0, 0, 0, 0],
+                [30, 45, 0, 0, 0, 0, 0, 0, 0],
                 "unknown.exe",
                 12,
             ),
             (
                 5,
                 7,
-                2,
+                0,
                 "closed",
                 [0, 0, 0, 0, 0, 0, 0, 0, 0],
                 "setup.exe",
@@ -229,7 +268,15 @@ impl Demo {
                 .cloned()
                 .unwrap_or_else(|| agent(seed(99, "pc", 0, "ok", 0, 0, 0, now), now));
             let opened = now - 3_600_000 + id * 60_000;
-            let rep = report(&agent.agent_id, &agent.host, level, fam, suspect, opened);
+            let rep = report(
+                &agent.agent_id,
+                &agent.host,
+                agent.os_code,
+                level,
+                fam,
+                suspect,
+                opened,
+            );
             let analysis = analyze_report(&rep);
             let mut timeline = vec![
                 TimelineRow {
@@ -356,6 +403,67 @@ impl Demo {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn expected_level(fam: &[u32], total: u32) -> u8 {
+        let strong = (0..5)
+            .filter(|&i| fam.get(i).copied().unwrap_or(0) >= 25)
+            .count();
+        if total >= 100 && strong >= 2 {
+            3
+        } else if total >= 60 && strong >= 1 {
+            2
+        } else if total >= 25 {
+            1
+        } else {
+            0
+        }
+    }
+
+    #[test]
+    fn demo_matches_score_and_os_contract() {
+        let demo = Demo::new(1_700_000_000_000);
+        for agent in &demo.agents {
+            let report = demo.reports.values().find(|r| r.agent_id == agent.agent_id);
+            if let Some(report) = report {
+                assert_eq!(report.os_code, agent.os_code, "{}", agent.host);
+                assert_eq!(
+                    report.total,
+                    report.fam.iter().sum::<u32>(),
+                    "{}",
+                    agent.host
+                );
+                assert_eq!(report.fam_mask(), agent.fam_mask, "{}", agent.host);
+                assert_eq!(agent.total as u32, report.total, "{}", agent.host);
+                assert_eq!(
+                    agent.level,
+                    expected_level(&report.fam, report.total),
+                    "{}",
+                    agent.host
+                );
+                assert_eq!(
+                    report.level,
+                    expected_level(&report.fam, report.total),
+                    "{}",
+                    agent.host
+                );
+                let caps = [60, 55, 50, 40, 40, 20, 15, 5, 30];
+                for (i, score) in report.fam.iter().enumerate() {
+                    assert!(
+                        *score <= caps.get(i).copied().unwrap_or(0),
+                        "{}",
+                        agent.host
+                    );
+                }
+            } else {
+                assert_eq!(agent.level, 0, "{}", agent.host);
+            }
+        }
+        for incident in &demo.incidents {
+            let report = demo.reports.get(&incident.id).expect("report");
+            assert_eq!(incident.level, report.level);
+            assert_eq!(incident.fam_mask, report.fam_mask());
+        }
+    }
 
     #[test]
     fn demo_has_fixed_fleet_and_incidents() {

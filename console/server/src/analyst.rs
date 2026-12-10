@@ -1,6 +1,18 @@
 use std::collections::HashSet;
 use std::sync::Arc;
 
+const EVIDENCE_NAMES: [&str; 9] = [
+    "파일 속이 망가짐",
+    "미끼 파일이 바뀜",
+    "협박 글이 생김",
+    "이름이 줄줄이 바뀜",
+    "복구 수단을 지움",
+    "짧은 시간에 넓게 바뀜",
+    "낯선 프로그램이 많이 씀",
+    "PC 안에서 AI 를 부름",
+    "판별 모델",
+];
+
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -107,7 +119,7 @@ impl Analysis {
             verdict: "unclear".into(),
             benign_hypothesis: "none".into(),
             evidence: Vec::new(),
-            summary_ko: "자동 분석 결과를 검증하지 못해 기본 설명으로 대체했습니다. 보고서의 단계와 가족 점수를 직접 확인하십시오.".into(),
+            summary_ko: "자동 분석 결과를 검증하지 못해 기본 설명으로 대체했습니다. 보고서의 단계와 흔적 점수를 직접 확인하십시오.".into(),
             next_steps: vec![1, 5, 8],
             confidence: 0,
         }
@@ -157,7 +169,7 @@ fn detect_benign(report: &Report) -> Option<&'static str> {
     }
 }
 
-fn high_family_count(report: &Report) -> usize {
+fn strong_count(report: &Report) -> usize {
     (0..5)
         .filter(|&i| report.fam.get(i).copied().unwrap_or(0) >= 25)
         .count()
@@ -217,7 +229,7 @@ pub fn validate_analysis(report: &Report, a: &Analysis) -> bool {
     {
         return false;
     }
-    if (report.level >= 3 || high_family_count(report) >= 2) && a.verdict == "benign_likely" {
+    if (report.level >= 3 || strong_count(report) >= 2) && a.verdict == "benign_likely" {
         return false;
     }
     if !numbers_are_from_report(report, &a.summary_ko) {
@@ -230,7 +242,7 @@ pub fn validate_analysis(report: &Report, a: &Analysis) -> bool {
 
 impl Analyzer for TemplateAnalyzer {
     fn analyze(&self, report: &Report) -> Analysis {
-        let high = high_family_count(report);
+        let high = strong_count(report);
         let hint = detect_benign(report);
         let verdict = if report.level >= 3 || high >= 2 {
             "ransom_likely"
@@ -274,9 +286,10 @@ impl Analyzer for TemplateAnalyzer {
             }
         }
         if let Some((i, score)) = best {
+            let name = EVIDENCE_NAMES.get(i).copied().unwrap_or("흔적");
             evidence.push(Evidence {
                 field: format!("fam.F{}", i + 1),
-                text: format!("가족 점수: {score}"),
+                text: format!("{name}: {score}점"),
             });
         }
         if let Some(path) = report.paths.first() {
@@ -305,12 +318,16 @@ impl Analyzer for TemplateAnalyzer {
         let scores: Vec<String> = report
             .fam
             .iter()
-            .filter(|s| **s > 0)
+            .enumerate()
+            .filter(|(_, s)| **s > 0)
             .take(3)
-            .map(|s| s.to_string())
+            .map(|(i, s)| {
+                let name = EVIDENCE_NAMES.get(i).copied().unwrap_or("흔적");
+                format!("{name} {s}점")
+            })
             .collect();
         if !scores.is_empty() {
-            summary.push_str(&format!(" 가족 점수는 {}입니다.", scores.join(", ")));
+            summary.push_str(&format!(" 주요 흔적은 {}입니다.", scores.join(", ")));
         }
         match verdict {
             "ransom_likely" => summary.push_str(" 랜섬웨어 가능성이 높아 즉시 조치가 필요합니다."),
@@ -394,7 +411,7 @@ mod tests {
     }
 
     #[test]
-    fn two_high_families_block_benign() {
+    fn two_strong_evidence_block_benign() {
         let r = report(1, [25, 30, 0, 0, 0, 0, 0, 0, 0], "backup_tool.exe");
         let a = analyze_report(&r);
         assert_ne!(a.verdict, "benign_likely");
@@ -420,6 +437,19 @@ mod tests {
         let mut bad = a;
         bad.summary_ko = "단계 99 사건입니다.".into();
         assert!(!validate_analysis(&r, &bad));
+    }
+
+    #[test]
+    fn evidence_names_are_used() {
+        let r = report(3, [50, 45, 0, 30, 0, 5, 0, 0, 0], "a.exe");
+        let a = analyze_report(&r);
+        assert!(a.summary_ko.contains("파일 속이 망가짐"));
+        assert!(a.summary_ko.contains("미끼 파일이 바뀜"));
+        assert!(a.summary_ko.contains("이름이 줄줄이 바뀜"));
+        assert!(!a.summary_ko.contains("\u{ac00}\u{c871}"));
+        for evidence in &a.evidence {
+            assert!(!evidence.text.contains("\u{ac00}\u{c871}"));
+        }
     }
 
     #[test]

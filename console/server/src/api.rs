@@ -35,7 +35,7 @@ const MAX_SMALL_BODY: usize = 16 * 1024;
 const BODY_TIMEOUT: Duration = Duration::from_secs(30);
 
 static WEB: Dir<'static> = include_dir!("$CARGO_MANIFEST_DIR/../web/dist");
-const FALLBACK_GUIDE: &str = include_str!("../web/guide.html");
+const FALLBACK_GUIDE: &str = "<!doctype html><meta charset=\"utf-8\"><title>랜섬 경보기 안내</title><p>안내 파일을 찾을 수 없습니다.";
 const FALLBACK_INDEX: &str =
     "<!doctype html><meta charset=\"utf-8\"><title>ransome</title><p>콘솔 화면을 찾을 수 없습니다.";
 
@@ -956,6 +956,63 @@ mod tests {
         assert_eq!(base64_encode(b"f"), "Zg==");
         assert_eq!(base64_encode(b"fo"), "Zm8=");
         assert_eq!(base64_encode(b"foo"), "Zm9v");
+    }
+
+    #[test]
+    fn embedded_pages_use_relative_urls() {
+        for html in [index_html(), guide_html()] {
+            let text = String::from_utf8_lossy(&html);
+            assert!(!text.contains("src=\"/"));
+            assert!(!text.contains("href=\"/"));
+            assert!(!text.contains("src='/"));
+            assert!(!text.contains("href='/"));
+        }
+    }
+
+    #[test]
+    fn dist_guide_has_csp_hashes() {
+        let html = guide_html();
+        let text = String::from_utf8_lossy(&html);
+        assert!(text.contains("<script") || text.contains("<style"));
+        assert!(text.contains("jsQR") || text.contains("사진으로 열 수 없습니다"));
+        assert!(build_guide_csp(&html).contains("sha256-"));
+    }
+
+    fn demo_state() -> AppState {
+        let guide = guide_html();
+        let csp = build_guide_csp(&guide);
+        AppState {
+            demo: true,
+            version: "test",
+            store: None,
+            demo_data: Some(Arc::new(crate::demo::Demo::new(0))),
+            auth: None,
+            site_key: None,
+            hub: Hub::new(),
+            analyzer: crate::analyst::template_analyzer(),
+            guide_html: Arc::new(guide),
+            guide_csp: Arc::new(csp),
+        }
+    }
+
+    #[tokio::test]
+    async fn pages_do_not_redirect() {
+        use tower::ServiceExt;
+        let app = router(demo_state());
+        for uri in ["/", "/guide"] {
+            let response = app
+                .clone()
+                .oneshot(
+                    Request::builder()
+                        .uri(uri)
+                        .body(Body::empty())
+                        .expect("request"),
+                )
+                .await
+                .expect("response");
+            assert_eq!(response.status(), StatusCode::OK);
+            assert!(response.headers().get(header::LOCATION).is_none());
+        }
     }
 
     #[test]
