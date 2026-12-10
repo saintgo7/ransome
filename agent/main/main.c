@@ -1,6 +1,7 @@
 #include "agent.h"
 #include <psapi.h>
 #include <powrprof.h>
+#include <shlobj.h>
 #include <wincrypt.h>
 #include "rg_window.h"
 #include "rg_entropy.h"
@@ -525,7 +526,10 @@ int rg_main(int argc, wchar_t **argv) {
   if (A.no_canary) h->cfg.canary = 0;
   if (A.resident) {
     h->cfg.resident = 1;
-    if (h->cfg.nroots == 0) add_fixed_roots(h);
+    if (h->cfg.nroots == 0) {
+      add_fixed_roots(h);
+      if (SHGetFolderPathW(NULL, CSIDL_PERSONAL, NULL, SHGFP_TYPE_CURRENT, h->docs) != S_OK) h->docs[0] = 0;
+    }
   }
   if (A.restarted) h->cfg.restarted = 1;
   if (h->cfg.nroots == 0) {

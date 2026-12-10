@@ -7,4 +7,5 @@ python3 tools/win-audit.py "$B/rgagent.exe" 131072 || exit 1
 timeout 60 wine "$B/rgagent.exe" --no-such-flag; [ $? -eq 2 ] || { echo "모르는 인자의 종료 값이 2 가 아님"; exit 1; }
 timeout 60 wine "$B/rgagent.exe" --portable 'Z:\no\such\folder' --log-stdout > "$B/nr.txt"; [ $? -eq 3 ] && grep -q "RG ERROR no-roots" "$B/nr.txt" || { echo "열 폴더가 없을 때의 종료 값 3 / RG ERROR no-roots 가 아님"; exit 1; }
 timeout 300 python3 gates/lib/w1_03_smoke.py "$B/rgagent.exe" || exit 1
+timeout 300 python3 gates/lib/w1_03_resident.py "$B/rgagent.exe" || exit 1
 bash tools/lsp-check.sh agent/main

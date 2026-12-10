@@ -19,7 +19,7 @@
 #define RG_DIR_SLOTS 8192
 #define RG_SCAN_DEPTH 64
 #define RG_SCAN_NAMEW 260
-#define RG_CANARY_MAX (RG_MAX_ROOTS * 2)
+#define RG_CANARY_MAX (RG_MAX_ROOTS * 2 + 2)
 #define RG_SAMPLE_PER_SEC 32
 #define RG_SAMPLE_BYTES_SEC (1024u * 1024u)
 #define RG_RECENT_MAX 256
@@ -61,7 +61,7 @@ typedef struct {
 
 typedef struct {
   int root;
-  int slot;
+  int slot;               /* 0·1 뿌리 맨 위, 2·3 내 문서 */
   int placed;
   int owned;              /* 1 이면 우리가 만든 미끼, 0 이면 있던 파일을 삼은 것 */
   int state;              /* 0 그대로, 1 내용 다름, 2 없음 */
@@ -166,6 +166,7 @@ struct rg_host {
 
   rg_canary canaries[RG_CANARY_MAX];
   int ncanaries;
+  wchar_t docs[MAX_PATH];  /* 로그인한 사용자의 내 문서. 비었으면 뿌리에만 놓는다 */
 
   rg_scan_job scan;
   rg_scan_req scan_q[64];
