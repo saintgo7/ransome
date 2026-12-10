@@ -10,7 +10,7 @@ import tempfile
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "tools/ref"))
-import rg_ref  # noqa: E402
+import rg_ref  # noqa: E402  # pyright: ignore[reportMissingImports]
 
 DET, EVT = REPO / "core/detect", REPO / "core/event"
 
