@@ -10,6 +10,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest import mock
 import zipfile
 from pathlib import Path
 
@@ -33,9 +34,14 @@ class SimTests(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
         self.tmp = Path(self._tmp.name)
+        self._env = mock.patch.dict(
+            os.environ, {"RG_SIM_REGISTRY": str(self.tmp / "registry.json")}
+        )
+        self._env.start()
         self._box_serial = 0
 
     def tearDown(self):
+        self._env.stop()
         self._tmp.cleanup()
 
     def make_box(self, files=12, dirs=2, seed=1):
@@ -284,6 +290,63 @@ class SimTests(unittest.TestCase):
         self.assertEqual(verified.returncode, 0, verified.stderr)
         self.assertFalse((box / safety.JOURNAL_NAME).exists())
 
+    def test_seed_reproduces_contents(self):
+        first = self.make_box(files=24, dirs=3, seed=99)
+        second = self.make_box(files=24, dirs=3, seed=99)
+        m1 = self.read_manifest(first)
+        m2 = self.read_manifest(second)
+        self.assertEqual(m1["seed"], 99)
+        self.assertEqual(m2["seed"], 99)
+        self.assertNotEqual(m1["marker"], m2["marker"])
+        h1 = {
+            entry["path"]: entry["sha256"]
+            for entry in m1["files"]
+        }
+        h2 = {
+            entry["path"]: entry["sha256"]
+            for entry in m2["files"]
+        }
+        self.assertEqual(h1, h2)
+        for entry in m1["files"]:
+            path = first / Path(*entry["path"].split("/"))
+            self.assertEqual(
+                hashlib.sha256(path.read_bytes()).hexdigest(), entry["sha256"]
+            )
+
+    def test_decoys_round_trip(self):
+        box = self.tmp / "decoy" / "a" / "b" / "box"
+        box.parent.mkdir(parents=True)
+        ransim.init_sandbox(str(box), files=6, dirs=2, seed=5, decoys=True)
+        manifest = self.read_manifest(box)
+        self.assertEqual(len(manifest["decoys"]), 6)
+        for rel in manifest["decoys"]:
+            path = box / Path(*rel.split("/"))
+            self.assertEqual(path.read_bytes(), ransim.decoy_bytes())
+            self.assertEqual(len(path.read_bytes()), 6144)
+        self.assertEqual(
+            ransim.run_sandbox(str(box), load_profile("full_rename"), rate=0),
+            12,
+        )
+        self.assertNotEqual(self.verify_quiet(box), 0)
+        self.assertEqual(ransim.restore_sandbox(str(box)), 0)
+        self.assertEqual(self.verify_quiet(box), 0)
+        for rel in manifest["decoys"]:
+            path = box / Path(*rel.split("/"))
+            self.assertEqual(path.read_bytes(), ransim.decoy_bytes())
+
+
 
 if __name__ == "__main__":
     unittest.main()
+
+def test_restore_keeps_user_edit(tmp_path, monkeypatch):
+    monkeypatch.setenv("RG_SIM_REGISTRY", str(tmp_path / "reg.json"))
+    box = tmp_path / "a" / "b" / "c" / "box"
+    box.parent.mkdir(parents=True)
+    assert ransim.main(["init", str(box), "--files", "12", "--dirs", "2", "--seed", "5"]) == 0
+    manifest = json.loads((box / ".rg-manifest.json").read_text(encoding="utf-8"))
+    mine = box / manifest["files"][0]["path"]
+    mine.write_bytes(b"edited by a person")
+    assert ransim.main(["run", str(box), "--profile", "full_rename", "--rate", "5000"]) == 0
+    assert ransim.main(["restore", str(box)]) != 0
+    assert mine.read_bytes() == b"edited by a person"
