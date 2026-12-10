@@ -18,8 +18,34 @@ use serde_json::Value;
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct ReportTimeline {
-    pub dt_ms: u64,
+    pub dt_ms: i64,
     pub level: u8,
+}
+
+fn deserialize_os_code<'de, D>(deserializer: D) -> Result<u8, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let value = Value::deserialize(deserializer)?;
+    match value {
+        Value::Number(number) => number
+            .as_u64()
+            .and_then(|v| u8::try_from(v).ok())
+            .ok_or_else(|| serde::de::Error::custom("os_code 범위 오류")),
+        Value::String(text) => Ok(match text.as_str() {
+            "WXP" => 51,
+            "W7" => 61,
+            "W8" => 62,
+            "W81" => 63,
+            "W10" | "W11" => 100,
+            _ => 0,
+        }),
+        _ => Err(serde::de::Error::custom("os_code 형식 오류")),
+    }
+}
+
+fn valid_ident(text: &str, max: usize) -> bool {
+    !text.is_empty() && text.len() <= max && text.bytes().all(|b| b.is_ascii_graphic())
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -37,6 +63,7 @@ pub struct Report {
     pub incident_id: String,
     pub agent_id: String,
     pub host: String,
+    #[serde(deserialize_with = "deserialize_os_code")]
     pub os_code: u8,
     pub wall: i64,
     pub level: u8,
@@ -58,13 +85,10 @@ impl Report {
         if report.schema != "RGI1" {
             return Err("schema 는 RGI1 이어야 합니다".into());
         }
-        if report.incident_id.is_empty()
-            || report.incident_id.len() > 32
-            || !report.incident_id.bytes().all(|b| b.is_ascii_hexdigit())
-        {
+        if !valid_ident(&report.incident_id, 64) {
             return Err("incident_id 형식 오류".into());
         }
-        if report.agent_id.len() != 16 || !report.agent_id.bytes().all(|b| b.is_ascii_hexdigit()) {
+        if !valid_ident(&report.agent_id, 64) {
             return Err("agent_id 형식 오류".into());
         }
         if report.level > 3 || report.fam.len() != 9 || report.feat.len() != 40 {

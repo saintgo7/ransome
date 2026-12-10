@@ -3,6 +3,7 @@ mod api;
 mod auth;
 mod bundle;
 mod demo;
+mod model;
 mod msg;
 mod qr;
 mod sse;
@@ -26,12 +27,13 @@ use crate::analyst::template_analyzer;
 use crate::api::AppState;
 use crate::auth::Auth;
 use crate::demo::Demo;
+use crate::model::{ModelClient, ModelConfig};
 use crate::msg::PeerTable;
 use crate::sse::Hub;
 use crate::store::Store;
 
 const USAGE: &str =
-    "사용법: rg-console [--data <폴더>] [--http <주소:포트>] [--udp <포트>] [--demo] [--open-lan]";
+    "사용법: rg-console [--data <폴더>] [--http <주소:포트>] [--udp <포트>] [--demo] [--open-lan] [--model <주소>] [--model-timeout <초>] [--check-analyst <견본.jsonl>]";
 
 pub fn now_ms() -> i64 {
     match SystemTime::now().duration_since(UNIX_EPOCH) {
@@ -45,6 +47,8 @@ struct Args {
     http: SocketAddr,
     udp_port: u16,
     demo: bool,
+    model: Option<ModelConfig>,
+    check_analyst: Option<PathBuf>,
 }
 
 fn need_value(it: &mut impl Iterator<Item = OsString>, flag: &str) -> Result<OsString, String> {
@@ -58,6 +62,9 @@ fn parse_args() -> Result<Args, String> {
     let mut udp_port = 47821u16;
     let mut demo = false;
     let mut open_lan = false;
+    let mut model_url: Option<String> = None;
+    let mut model_timeout = 60u64;
+    let mut check_analyst: Option<PathBuf> = None;
     let mut it = std::env::args_os().skip(1);
     while let Some(arg) = it.next() {
         let text = arg
@@ -85,6 +92,25 @@ fn parse_args() -> Result<Args, String> {
             }
             "--demo" => demo = true,
             "--open-lan" => open_lan = true,
+            "--model" => {
+                let value = need_value(&mut it, "--model")?;
+                let value = value
+                    .to_str()
+                    .ok_or_else(|| format!("--model 값이 올바르지 않습니다\n{USAGE}"))?;
+                model_url = Some(value.to_string());
+            }
+            "--model-timeout" => {
+                let value = need_value(&mut it, "--model-timeout")?;
+                let value = value
+                    .to_str()
+                    .ok_or_else(|| format!("--model-timeout 값이 올바르지 않습니다\n{USAGE}"))?;
+                model_timeout = value.parse().map_err(|_| {
+                    format!("--model-timeout 값이 올바르지 않습니다: {value}\n{USAGE}")
+                })?;
+            }
+            "--check-analyst" => {
+                check_analyst = Some(PathBuf::from(need_value(&mut it, "--check-analyst")?));
+            }
             "--help" | "-h" => {
                 println!("{USAGE}");
                 std::process::exit(0);
@@ -95,11 +121,20 @@ fn parse_args() -> Result<Args, String> {
     if open_lan {
         http = SocketAddr::new(IpAddr::V4(Ipv4Addr::UNSPECIFIED), http.port());
     }
+    let model = match model_url {
+        Some(url) => Some(ModelConfig::parse(
+            &url,
+            Duration::from_secs(model_timeout),
+        )?),
+        None => None,
+    };
     Ok(Args {
         data,
         http,
         udp_port,
         demo,
+        model,
+        check_analyst,
     })
 }
 
@@ -184,6 +219,10 @@ async fn run(args: Args) -> Result<(), String> {
     let guide_csp = api::build_guide_csp(&guide_html);
     let hub = Hub::new();
     let analyzer = template_analyzer();
+    let model = args
+        .model
+        .as_ref()
+        .map(|config| Arc::new(ModelClient::new(config.clone())));
 
     let (store, auth, site_key, demo_data, peers) = if args.demo {
         (
@@ -233,6 +272,7 @@ async fn run(args: Args) -> Result<(), String> {
         site_key,
         hub: hub.clone(),
         analyzer,
+        model,
         guide_html: Arc::new(guide_html),
         guide_csp: Arc::new(guide_csp),
     };
@@ -322,6 +362,16 @@ fn main() {
             std::process::exit(2);
         }
     };
+    if let Some(path) = &args.check_analyst {
+        match model::check_analyst_file(path) {
+            Ok(true) => return,
+            Ok(false) => std::process::exit(1),
+            Err(message) => {
+                eprintln!("rg-console: {message}");
+                std::process::exit(1);
+            }
+        }
+    }
     if let Err(message) = run(args) {
         eprintln!("rg-console: {message}");
         std::process::exit(1);

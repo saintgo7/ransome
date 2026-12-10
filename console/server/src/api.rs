@@ -24,6 +24,7 @@ use crate::analyst::{self, Analysis, Report, SharedAnalyzer};
 use crate::auth::{self, Auth};
 use crate::bundle::{self, VerifyResult};
 use crate::demo::Demo;
+use crate::model::ModelClient;
 use crate::now_ms;
 use crate::qr::{self, QrResult};
 use crate::sse::Hub;
@@ -49,6 +50,7 @@ pub struct AppState {
     pub site_key: Option<[u8; 32]>,
     pub hub: Hub,
     pub analyzer: SharedAnalyzer,
+    pub model: Option<Arc<ModelClient>>,
     pub guide_html: Arc<Vec<u8>>,
     pub guide_csp: Arc<String>,
 }
@@ -776,13 +778,6 @@ async fn analyze(
         .incident(id)
         .map_err(|_| ApiError::internal(false))?
         .ok_or_else(|| ApiError::not_found(false))?;
-    if let Some(value) = incident
-        .analysis_json
-        .as_deref()
-        .and_then(|s| serde_json::from_str::<Value>(s).ok())
-    {
-        return Ok(Json(value).into_response());
-    }
     let raw = incident.report_json.as_deref().ok_or_else(|| {
         ApiError::new(
             StatusCode::UNPROCESSABLE_ENTITY,
@@ -799,10 +794,38 @@ async fn analyze(
             false,
         )
     })?;
-    let mut analysis: Analysis = state.analyzer.analyze(&report);
-    if !analyst::validate_analysis(&report, &analysis) {
-        analysis = Analysis::fallback();
+    let rgi: Value = serde_json::from_str(raw).map_err(|_| {
+        ApiError::new(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "bad_report",
+            "사건 기록을 읽을 수 없습니다.",
+            false,
+        )
+    })?;
+    let mut from_model = None;
+    if let Some(model) = &state.model {
+        match model.analyze(&rgi).await {
+            Ok(analysis) => from_model = Some(analysis),
+            Err(reason) => {
+                let reason: String = reason
+                    .chars()
+                    .map(|ch| if ch.is_control() { ' ' } else { ch })
+                    .take(1000)
+                    .collect();
+                eprintln!("분석 모델을 쓰지 못함: {reason}");
+            }
+        }
     }
+    let analysis = match from_model {
+        Some(analysis) => analysis,
+        None => {
+            let mut analysis = state.analyzer.analyze(&report);
+            if !analyst::validate_analysis(&report, &analysis) {
+                analysis = Analysis::fallback();
+            }
+            analysis
+        }
+    };
     let value = analyst::analysis_to_value(&analysis);
     let text = serde_json::to_string(&analysis).map_err(|_| ApiError::internal(false))?;
     store
@@ -1009,6 +1032,7 @@ mod tests {
             site_key: None,
             hub: Hub::new(),
             analyzer: crate::analyst::template_analyzer(),
+            model: None,
             guide_html: Arc::new(guide),
             guide_csp: Arc::new(csp),
         }
