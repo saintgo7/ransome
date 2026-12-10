@@ -1,0 +1,6 @@
+RG1 L2 2026-12-10 14:32 PC-MINWON-03
+F:124 N:37 ID:1A2B3C4D C:71A0
+1 Press Stop now (or hold power 10s)
+2 Unplug LAN/drives/USB
+3 Keep it off, call your contact
+061-123-4567
