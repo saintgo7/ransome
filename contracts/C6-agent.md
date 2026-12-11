@@ -12,11 +12,11 @@
 - 모르는 인자는 사용법을 내고 2 로 끝난다. 감시할 폴더가 하나도 열리지 않으면 `RG ERROR no-roots` 를 내고 3 으로 끝난다.
 
 **표준 출력 줄** (UTF-8, 줄 끝 `\n`, 줄마다 바로 내보낸다)
-- `RG READY roots=<n> tick=<t_ms>` 감시가 모두 걸리고 미끼까지 놓은 뒤 한 번.
+- `RG READY roots=<n> tick=<t_ms>[ auto=<초>]` 감시가 모두 걸리고 미끼까지 놓은 뒤 한 번. `auto=` 는 자동 멈춤을 켰을 때만.
 - `RG LEVEL <0..3> wall=<유닉스 ms> tick=<t_ms> total=<n> strong=<n> fam=<F1,…,F9> files=<files_est>` 단계가 바뀔 때마다.
 - `RG SELF priv_kb=<n> cpu_ms=<n> io_kb=<n> events=<n> dropped=<n> handles=<n>` 60초마다, 그리고 끝날 때.
 - `RG ADVICE keep-on` 또는 `RG ADVICE stop` 화면이 권하는 다음 행동이 바뀔 때(아래 「다음 행동」).
-- `RG UI …`, `RG STOP …`, `RG ERROR …`, `RG INFO …` 는 모듈이 남긴다.
+- `RG UI …`, `RG STOP …`, `RG AUTOSTOP …`, `RG ERROR …`, `RG INFO …` 는 모듈이 남긴다.
 
 **주 반복문**: 대기 핸들과 창 메시지를 한 스레드에서 처리한다(`MsgWaitForMultipleObjects`, 최대 63개). `tick` 은 약 250ms 마다, 점수 계산도 250ms 마다(`RG_EVAL_MS`). 오래 걸리는 일(파일 표본)은 한 번에 50ms 를 넘기지 않게 나눈다.
 
@@ -40,6 +40,11 @@
 
 **화면의 입력**: 경고 화면이 뜰 때 어떤 단추도 골라 두지 않는다. 화면이 뜨기 전 30초 동안 입력이 없었으면 첫 입력은 화면을 깨우는 것으로만 쓴다. 막 뜬 화면에 들어온 누름은 500ms 동안 버리고, 글을 치던 중이면 1초 조용해진 뒤에야 Enter·Space·Esc 를 받는다. 2단계에서 멈추기가 전원 끄기(최대 절전을 못 쓰는 PC)이면 30초 안에 한 번 더 눌러야 한다. 끝난 사건의 질문에 한 대답은 다음 사건에 적용하지 않는다. 2단계 이상의 경고는 단계가 0 이 되어도 사람이 닫을 때까지 남는다.
 
+**자동 멈춤**(`auto_stop_sec` > 0, 기본 0 꺼짐): 3단계 경고가 멈추기 단추와 함께 크게 떠 있으면(작은 띠로 줄인 동안은 세지 않는다) 세기 시작하고(`RG AUTOSTOP start <초>`), 그동안 경고 화면 제목 띠에 남은 초를 노란 글로 보인다. 정한 초 동안 이 세션에 키보드·마우스 입력이 없으면 멈추기를 스스로 누른다(`RG AUTOSTOP fire`, 이어서 `RG STOP …`).
+- 입력: `GetLastInputInfo` 의 마지막 입력이 센 뒤이고(시각이 아니라 지금까지 지난 ms 로 견준다. 25일 넘게 입력이 없던 PC 도 시계가 돌아 "센 뒤"로 보이지 않게) 창을 마지막으로 띄우거나 셈 문구처럼 내용을 크게 바꿔 다시 그린 때부터 1초 뒤(그때 생기는 가짜 마우스 소식을 거른다. wine 에서는 셈 문구가 처음 들어갈 때 14ms 뒤에 한 번 왔다), 또는 이 창에서 누르거나 친 것(Alt 조합 키 포함), 또는 이 창에 온 닫기 요청(`WM_CLOSE`). 입력이 있으면 `RG AUTOSTOP cancel input`, 그 사건에서는 다시 세지 않고 화면에 "취소했다"를 보인다. 관리자 해제는 `cancel clear`(최종). 권고가 켜 두기로 바뀌면 `cancel advice` 이고, 다시 멈추기로 돌아오면 처음부터 센다. 센 뒤 새 사건이 와도 이어서 센다.
+- 최대 절전만: `stop_action=0` 이고 `IsPwrHibernateAllowed()` 가 참일 때, 또는 관리자가 `stop_action=1`(전원 끄기)을 고른 PC 에서만 센다. 자동 멈춤은 최대 절전이 실패해도 전원 끄기로 넘어가지 않고(`RG STOP failed`) 다시 누르지도 않는다. `no_poweroff=1`, `stop_action=2`, 디스크 잠금 안내(`keep_on`), `record_only` 에서는 세지 않는다.
+- 시작할 때 화면 모듈이 한 번 `RG AUTOSTOP on <초>` 또는 `RG AUTOSTOP off no-hibernate|no-button`(`stop_action=2` 또는 `no_poweroff` 참) 을 남긴다. 사건마다 한 번만 누르고, 최대 절전에서 깨어나면 "스스로 멈췄었다"를 보인다.
+
 **같은 에이전트 확인**: 뮤텍스가 이미 있어도 같은 세션에 같은 실행 파일 경로의 다른 에이전트가 실제로 없으면(USB 로 켠 휴대 실행은 설치된 것을 알아보도록 파일 이름만 본다)(서비스가 띄운 감시 서비스는 뺀다) 다른 프로그램이 이름을 차지한 것으로 보고 `SELF_TAMPER` 를 넣고 계속 돈다.
 
 **제외**: 윈도 폴더, Program Files, ProgramData, 임시 폴더, 설정의 `exclude` 아래 경로와, 모든 사용자의 프로그램 자료 폴더(`AppData`, XP 는 `Application Data`·`Local Settings`), 디스크마다 휴지통과 시스템 폴더(`$Recycle.Bin`, `$Windows.~BT`, `$WinREAgent`, `RECYCLER`, `System Volume Information`)는 `EXCLUDED`. 프로그램이 종일 파일을 바꾸는 곳이라 세면 거짓 경고가 된다. 단 뿌리로 직접 지정한 폴더가 그 안에 있으면 제외하지 않는다.
@@ -49,7 +54,8 @@
 **설정 파일 `rg.ini`**: `[ransome]` 구역, UTF-8(BOM 허용). 열쇠 = C5 의 RGC1. `watch_roots`·`exclude` 는 `|` 로 나눈다. `site_key`·`pin_hash` 는 16진수 64자, `console` 은 `IPv4:포트`. 설정 파일은 `--ini`, 없으면 실행 파일 옆의 `rg.ini`. 틀린 값은 기본값으로 두고 `RG INFO ini <열쇠>` 를 남긴다. 값을 기록 줄에 쓰지 않는다(열쇠와 PIN 이 새지 않게).
 
 **설치(agent/svc)**
-- `--install [--ini <파일>]` (관리자 권한 필요): `%ProgramFiles%\Ransome` 에 실행 파일과 `rg.ini` 를 복사하고, `HKLM\...\Run` 에 `"<설치 경로>" --resident` 를 넣고, 감시 서비스 `RansomeGuard`(자동 시작, 실패하면 다시 시작)를 만들어 켠다. 다시 실행하면 새 판으로 바꾼다. 결과 줄 `RG INSTALL ok <경로>` 또는 `RG ERROR install <단계> <오류 번호>`(되돌릴 수 있는 것은 되돌린다).
+- `--install [--ini <파일>] [--auto-stop yes|no|<초>]` (관리자 권한 필요): `%ProgramFiles%\Ransome` 에 실행 파일과 `rg.ini` 를 복사하고, `HKLM\...\Run` 에 `"<설치 경로>" --resident` 를 넣고, 감시 서비스 `RansomeGuard`(자동 시작, 실패하면 다시 시작)를 만들어 켠다. 다시 실행하면 새 판으로 바꾼다. 결과 줄 `RG INSTALL ok <경로>` 또는 `RG ERROR install <단계> <오류 번호>`(되돌릴 수 있는 것은 되돌린다).
+- 자동 멈춤 질문: `--quiet` 가 아니고, 설치 뒤 쓰일 설정(`--ini`, 이미 설치된 것, 실행 파일 옆의 것 순)에 값이 있는 `auto_stop_sec` 줄이 없고, 최대 절전으로 멈출 수 있는 PC(`no_poweroff` 참 아님, `stop_action` 0, 최대 절전이 됨)면 옛 판을 멈추기 전에 예/아니요로 묻는다(기본 아니요). 답(예 60, 아니요 0) 또는 `--auto-stop` 값을 설치된 `rg.ini` 끝에 `[ransome]` 과 함께 덧붙인다(`RG INSTALL auto-stop <초>`). 마지막 값이 이기므로 다시 설치할 때 바꿀 수 있다. 읽기 전용인 `rg.ini` 는 잠깐 풀고 적은 뒤 되돌린다. 못 적으면 `RG ERROR install auto-stop` 을 남기고 설치는 계속한다. `stop_action=1` PC 는 질문이 최대 절전을 말하므로 묻지 않고, `--auto-stop` 으로 정하면 자동 멈춤이 전원을 끈다. `--auto-stop` 뒤에 값이 없거나 틀리면 종료 코드 2.
 - `--uninstall [--pin <PIN>]`: `pin_hash` 가 있으면 PIN 이 맞아야 한다(틀리면 `RG ERROR pin`, 종료 값 5). 서비스, Run 값, 폴더와 남은 미끼(내용이 똑같은 것만)를 지운다. 사건 기록 폴더는 남긴다.
 - `--service`: 서비스 관리자가 부르는 진입. 5초마다 활성 콘솔 세션의 에이전트(뮤텍스 `Global\RansomeAgent-<세션 번호>` 로 확인)를 보고, 로그인한 사용자가 있는데 2번 연속 없으면 `CreateProcessAsUserW` 로 `--resident --restarted` 를 띄운다. 1시간에 10번까지. 서비스 자신은 문서 내용을 읽지 않는다(높은 권한으로 남의 파일을 해석하지 않는다).
 - 사건 기록: 단계가 2 이상이 되면 RGI1(C10)을 `%ALLUSERSPROFILE%\Ransome\incidents\<사건 16진수>.json` 에 쓰고, 단계가 바뀌거나 30초마다 고친다(임시 파일에 쓰고 바꿔치기). 휴대 실행이면 쓰지 않는다. 최근 200개만 남긴다.

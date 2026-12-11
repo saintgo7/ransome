@@ -60,6 +60,22 @@ xw_run 9000 --level 2 --rise 3 || fail "rise"; sleep 1.2; eval "$WAKE"; xdotool 
 [ -z "$(zbarimg --raw -q "$XW/strip.png")" ] && [ "$(zbarimg --raw -q "$XW/s.png")" = "$(cat $D/expect/normal-L3-ko.txt)" ] || fail "작은 띠에서 다시 커지지 않음"
 xw_run 800 --level 3 --fixture record || fail "record"; [ -z "$(xdotool search --name '랜섬 경보기' 2>/dev/null)" ] || fail "기록만 하는 설정인데 창이 뜸"; xw_wait
 grep -qx "RG UI 3" "$XW/log" || fail "기록만 할 때 RG UI 줄이 없음"
+# 자동 멈춤: 아무도 없으면 정한 시간 뒤 스스로 멈추고, 마우스나 키보드를 쓰면 취소한다(시연은 범위 없이 초를 받는다)
+act "RG AUTOSTOP fire" "sleep 2" --level 3 --auto 2
+grep -qx "RG STOP dry hibernate" "$XW/log" || fail "자동 멈춤이 멈추기를 누르지 않음"
+nostop "자동 멈춤 뒤 마우스" "xdotool mousemove 300 200; sleep .1; xdotool mousemove 330 220" --level 3 --auto 3
+grep -qx "RG AUTOSTOP cancel input" "$XW/log" || { cat "$XW/log"; fail "마우스로 자동 멈춤이 취소되지 않음"; }
+nostop "자동 멈춤 뒤 키" "xdotool key shift" --level 3 --auto 3
+grep -qx "RG AUTOSTOP cancel input" "$XW/log" || { cat "$XW/log"; fail "키로 자동 멈춤이 취소되지 않음"; }
+nostop "2단계에서는 자동 멈춤 없음" "sleep 2" --level 2 --auto 1
+grep -q "RG AUTOSTOP start" "$XW/log" && fail "2단계에서 자동 멈춤이 시작됨"
+nostop "단추 없는 화면의 자동 멈춤" "sleep 2" --level 3 --fixture nopower --auto 1
+xw_run 3000 --level 3 --fixture record --auto 1 || fail "record auto"; xw_wait; grep -q "RG AUTOSTOP" "$XW/log" && fail "기록만 하는 설정에서 자동 멈춤이 돎"
+xw_run 9500 --level 2 --rise 3 --auto 2 || fail "rise auto"; sleep 3; grep -q "RG AUTOSTOP start" "$XW/log" && fail "3단계가 되기 전에 셈"; xw_wait
+grep -qx "RG AUTOSTOP fire" "$XW/log" || { cat "$XW/log"; fail "2단계에서 3단계로 오른 뒤 자동 멈춤이 없음"; }
+grep -qx "RG AUTOSTOP on 2" "$XW/log" || fail "시작할 때 자동 멈춤 설정을 기록하지 않음"
+echo "auto ok"
+nostop "디스크 잠금 안내의 자동 멈춤" "sleep 2" --level 3 --fixture lock --auto 1
 nostop "단추 없는 화면" "$WAKE; xdotool key Tab Return" --level 3 --fixture nopower
 nostop "디스크 잠금 안내 화면" "$WAKE; xdotool mousemove 400 320; $CLICK; xdotool key Tab Return" --level 3 --fixture lock
 

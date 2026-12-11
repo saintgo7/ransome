@@ -3,6 +3,7 @@
 #include "rg_strings.h"
 #include "rg_qrtext.h"
 #include "rg_ui_int.h"
+#include <powrprof.h>
 
 #define CLASS_NAME L"RgWarning"
 #define REFRESH_MS 1000u /* 문서 수처럼 자주 바뀌는 내용을 다시 그리는 간격 */
@@ -12,6 +13,19 @@
 #define SURE_MS 30000u      /* "한 번 더 누르면" 상태를 이만큼만 둔다. 한참 뒤의 실수 한 번으로 꺼지지 않게 */
 #define AWAY_MS 30000u      /* 이만큼 입력이 없었으면 아무도 없는 것으로 보고, 첫 입력은 화면을 깨우는 것으로만 받는다 */
 
+/* 자동 멈춤(auto_stop_sec): 3단계 경고가 뜬 뒤 정한 시간 동안 키보드·마우스 입력이 없으면 멈추기를 스스로 누른다 */
+enum { AUTO_IDLE, AUTO_COUNT, AUTO_OFF, AUTO_DONE, AUTO_FIRED }; /* DONE 사람이 눌렀음, FIRED 스스로 눌렀음 */
+#define SHOW_GRACE_MS 1000u /* 창이 뜰 때 생기는 가짜 마우스 소식(wine 에서 약 0.1초 뒤)을 사람의 입력으로 치지 않는다 */
+
+#ifndef RG_UI_LAST_INPUT
+/* 이 세션의 마지막 키보드·마우스 입력 시각. 알 수 없으면 fallback */
+static DWORD rg_ui_last_input(DWORD fallback) {
+  LASTINPUTINFO li = { sizeof li, 0 };
+  return GetLastInputInfo(&li) ? li.dwTime : fallback;
+}
+#define RG_UI_LAST_INPUT rg_ui_last_input
+#endif
+
 static struct {
   rg_host *h;
   HWND wnd;
@@ -19,6 +33,12 @@ static struct {
   int level, shown;          /* 방금 단계, 화면이 보여 주는 단계 */
   uint32_t id, acked, drawn; /* drawn 은 화면에 있는 사건. 조용해져 사건이 지워져도 그 내용을 그대로 둔다 */
   int pressed, sure, away, focus, down, shift, deliberate, beeps, keep_on;
+  int autostate;             /* AUTO_* */
+  uint32_t auto_id;          /* 자동 멈춤 상태가 가리키는 사건(화면의 사건) */
+  DWORD auto_at;             /* 세기 시작한 때 */
+  DWORD shown_at;            /* 창을 띄우거나 내용을 크게 바꿔 다시 그린 때. 그 직후의 입력 소식은 사람이 아니다(wine 에서 잼) */
+  int touched;               /* 세는 동안 이 창에서 누르거나 친 것이 있다 */
+  int hib_ok;                /* 이 PC 가 최대 절전을 할 수 있다(시작할 때 한 번 본다) */
   LPARAM at;                 /* 자리를 비웠을 때 마우스가 있던 곳. -1 이면 아직 모름 */
   DWORD since, refreshed, last_key, sure_at;
   rg_ui_view view;
@@ -82,6 +102,26 @@ void rg_ui_make_view(const rg_cfg *c, const rg_incident *inc, int level, int pre
   make_qr(c, inc, level, v);
 }
 
+void rg_ui_auto_text(rg_ui_view *v, int left) {
+  if (left > 0) wsprintfW(v->autostop, rg_str(RGS_AUTO_FMT, v->lang_en), (unsigned)left);
+  else if (left < 0) lstrcpynW(v->autostop, rg_str(left == -1 ? RGS_AUTO_OFF : RGS_AUTO_DONE, v->lang_en), (int)(sizeof v->autostop / sizeof v->autostop[0]));
+  else v->autostop[0] = 0;
+}
+
+/* 자동 멈춤이 할 수 있는 동작이 있는가: 최대 절전, 또는 관리자가 고른 전원 끄기. 최대 절전이 안 될 때 몰래 전원을 끄지 않는다 */
+static int auto_can_act(const rg_cfg *c) { return c->stop_action == 1 || (c->stop_action == 0 && g.hib_ok); }
+
+/* 화면에 보일 자동 멈춤 줄. 남은 초는 1 아래로 내려가지 않는다 */
+static int auto_left(int stop) {
+  if (g.autostate == AUTO_COUNT && !g.pressed) {
+    int sec = rg_host_cfg(g.h)->auto_stop_sec, left = sec - (int)((GetTickCount() - g.auto_at) / 1000u);
+    return left < 1 ? 1 : left;
+  }
+  if (g.auto_id != g.drawn) return 0;
+  if (g.autostate == AUTO_FIRED && !g.pressed) return -2; /* 스스로 멈춘 뒤 다시 켜졌다 */
+  return g.autostate == AUTO_OFF && stop ? -1 : 0;
+}
+
 static DWORD style(int mode) { return mode == VIEW_ASK || mode == VIEW_AFTER ? WS_POPUP | WS_CAPTION | WS_SYSMENU : WS_POPUP; }
 #define EXSTYLE (WS_EX_TOPMOST | WS_EX_APPWINDOW)
 
@@ -138,7 +178,7 @@ static void show(int mode) {
   g.down = g.shift = g.deliberate = 0;
   g.focus = HIT_NONE; /* 멈추기는 Tab 으로 고른 뒤에만 키보드로 눌린다 */
   g.sure = g.view.sure = 0;
-  g.since = g.last_key = GetTickCount();
+  g.since = g.last_key = g.shown_at = GetTickCount();
   g.away = GetLastInputInfo(&li) && g.since - li.dwTime >= AWAY_MS;
   g.at = -1;
   g.wnd = CreateWindowExW(EXSTYLE, CLASS_NAME, rg_str(RGS_APP_NAME, g.view.lang_en), style(mode), r.left, r.top, r.right - r.left, r.bottom - r.top, NULL, NULL, GetModuleHandleW(NULL), NULL);
@@ -168,7 +208,9 @@ static void refresh(int force) {
   else { next = g.view; next.pressed = g.pressed; }
   next.sure = g.sure;
   next.quiet = g.level == 0;
+  rg_ui_auto_text(&next, auto_left(next.stop));
   g.refreshed = GetTickCount();
+  if (force) g.shown_at = g.refreshed; /* 셈 문구가 처음 들어갈 때도 가짜 입력 소식이 온다 */
   if (!force && memcmp(&next, &g.view, sizeof next) == 0) return;
   grew = next.quiet != g.view.quiet;
   g.view = next;
@@ -179,16 +221,65 @@ static void refresh(int force) {
   }
 }
 
-static void stop(void) {
-  if (rg_host_incident(g.h)->keep_on) return; /* 끝난 사건의 화면이 남아 있어도, 지금 켜 두어야 하면 끄지 않는다 */
-  /* "일 수 있습니다" 단계에서 저장하지 않은 작업까지 잃을 때만 한 번 더 묻는다 */
-  if (!g.sure && g.shown < 3 && rg_ui_stop_cuts(rg_host_cfg(g.h))) { g.sure = 1; g.sure_at = GetTickCount(); refresh(1); return; }
+static void press(int may_cut) {
   g.sure = 0;
   g.pressed = 1;
   g.focus = HIT_NONE;
   refresh(1);
   UpdateWindow(g.wnd); /* 꺼지기 전에 안내부터 보인다 */
-  if (rg_ui_stop(g.h)) { g.pressed = 0; g.away = 1; refresh(1); } /* 최대 절전에서 깨어남 */
+  if (rg_ui_stop(g.h, may_cut)) { g.pressed = 0; g.away = 1; refresh(1); } /* 최대 절전에서 깨어남 */
+}
+
+static void stop(void) {
+  if (rg_host_incident(g.h)->keep_on) return; /* 끝난 사건의 화면이 남아 있어도, 지금 켜 두어야 하면 끄지 않는다 */
+  /* "일 수 있습니다" 단계에서 저장하지 않은 작업까지 잃을 때만 한 번 더 묻는다 */
+  if (!g.sure && g.shown < 3 && rg_ui_stop_cuts(rg_host_cfg(g.h))) { g.sure = 1; g.sure_at = GetTickCount(); refresh(1); return; }
+  if (g.autostate == AUTO_COUNT) g.autostate = AUTO_DONE;
+  press(1);
+}
+
+static void auto_end(int state, const char *line) {
+  g.autostate = state;
+  rg_host_log(g.h, line);
+  refresh(1);
+}
+
+/* 3단계 경고가 멈추기 단추와 함께 떠 있는 동안 센다. 사람이 키보드나 마우스를 쓰면 그 사건에서는 다시 세지 않는다.
+   센 뒤에 새 사건이 와도 이어서 센다: 잠깐씩 쉬는 공격이 사건을 새로 만들어 시간을 되돌리지 못하게 */
+static void auto_stop(void) {
+  const rg_cfg *c = rg_host_cfg(g.h);
+  DWORD now = GetTickCount();
+  int can;
+  if (c->auto_stop_sec <= 0 || c->record_only) return;
+  if (g.drawn != g.auto_id) {
+    g.auto_id = g.drawn;
+    if (g.autostate != AUTO_COUNT) g.autostate = AUTO_IDLE;
+  }
+  can = g.shown >= 3 && g.mode == VIEW_FULL && g.view.stop && !g.pressed && !rg_host_incident(g.h)->keep_on && auto_can_act(c);
+  if (g.autostate == AUTO_IDLE) {
+    char line[48];
+    if (!can) return;
+    g.autostate = AUTO_COUNT;
+    g.auto_at = now;
+    g.touched = 0;
+    wsprintfA(line, "RG AUTOSTOP start %d", c->auto_stop_sec);
+    rg_host_log(g.h, line);
+    refresh(1);
+    return;
+  }
+  if (g.autostate != AUTO_COUNT) return;
+  {
+    /* 이 창이 받은 입력, 또는 다른 창에 들어간 입력(창이 막 뜬 때의 가짜 소식은 뺀다) */
+    /* 나이(지금까지 지난 ms)로 견준다: 25일 넘게 입력이 없던 PC 에서도 49.7일마다 도는 시계에 속지 않게 */
+    DWORD age = now - RG_UI_LAST_INPUT(g.auto_at), since_show = now - g.shown_at;
+    if (g.touched || (age < now - g.auto_at && since_show > SHOW_GRACE_MS && age < since_show - SHOW_GRACE_MS)) { auto_end(AUTO_OFF, "RG AUTOSTOP cancel input"); return; }
+  }
+  if (g.shown < 3) { auto_end(AUTO_OFF, "RG AUTOSTOP cancel clear"); return; } /* 관리자 해제 */
+  if (!can) { auto_end(AUTO_IDLE, "RG AUTOSTOP cancel advice"); return; } /* 권고가 다시 멈추기로 돌아오면 처음부터 센다 */
+  if (now - g.auto_at < (DWORD)c->auto_stop_sec * 1000u) { refresh(0); return; }
+  g.autostate = AUTO_FIRED;
+  rg_host_log(g.h, "RG AUTOSTOP fire");
+  press(c->stop_action == 1); /* 최대 절전이 실패해도 전원 끄기로 넘어가지 않는다(관리자가 전원 끄기를 고른 PC 만) */
 }
 
 static void act(int id) {
@@ -223,6 +314,7 @@ static void move_focus(int step) {
 
 /* 자리를 비운 사이에 뜬 화면이면 이번 입력은 깨우는 것으로만 쓴다 */
 static int woke(void) {
+  if (g.autostate == AUTO_COUNT) g.touched = 1;
   if (!g.away) return 0;
   g.away = 0;
   g.since = GetTickCount();
@@ -232,6 +324,7 @@ static int woke(void) {
 static void key(HWND w, WPARAM k, LPARAM info) {
   DWORD now = GetTickCount();
   int calm;
+  if (g.autostate == AUTO_COUNT) g.touched = 1;
   if (woke()) return;
   calm = g.deliberate || (now - g.since >= KEY_GUARD_MS && now - g.last_key >= KEY_GUARD_MS);
   g.last_key = now;
@@ -279,6 +372,7 @@ static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM wp, LPARAM lp) {
     case WM_ERASEBKGND: return 1;
     case WM_PAINT: if (w != g.wnd) break; paint(w); return 0;
     case WM_LBUTTONDOWN:
+      if (w == g.wnd && g.autostate == AUTO_COUNT) g.touched = 1;
       if (w != g.wnd || woke() || GetTickCount() - g.since < CLICK_GUARD_MS) return 0;
       g.down = hit(lp);
       if (g.down) { g.focus = g.down; SetCapture(w); InvalidateRect(w, NULL, FALSE); }
@@ -300,7 +394,9 @@ static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM wp, LPARAM lp) {
       SetCursor(LoadCursorW(NULL, hit(lp) ? (LPCWSTR)IDC_HAND : (LPCWSTR)IDC_ARROW)); return 0;
     case WM_KEYUP: if (wp == VK_SHIFT) g.shift = 0; return 0;
     case WM_KEYDOWN: if (w == g.wnd) key(w, wp, lp); return 0;
+    case WM_SYSKEYDOWN: if (w == g.wnd && g.autostate == AUTO_COUNT) g.touched = 1; break; /* Alt+F4 등. 기본 처리는 그대로 */
     case WM_CLOSE: /* 완전히 닫히지 않는다 */
+      if (g.autostate == AUTO_COUNT) g.touched = 1;
       if (g.mode == VIEW_FULL) show(VIEW_STRIP);
       else if (g.mode != VIEW_STRIP) hide();
       else if (g.level == 0) act(HIT_CLOSE);
@@ -328,6 +424,14 @@ static int init(rg_host *h) {
   g.h = h;
   g.level = -1;
   if (rg_host_cfg(h)->record_only) return 0;
+  g.hib_ok = IsPwrHibernateAllowed() != 0;
+  if (rg_host_cfg(h)->auto_stop_sec > 0) {
+    char line[48];
+    if (auto_can_act(rg_host_cfg(h))) wsprintfA(line, "RG AUTOSTOP on %d", rg_host_cfg(h)->auto_stop_sec);
+    else lstrcpynA(line, "RG AUTOSTOP off no-hibernate", (int)sizeof line);
+    if (rg_host_cfg(h)->stop_action == 2 || rg_host_cfg(h)->no_poweroff) lstrcpynA(line, "RG AUTOSTOP off no-button", (int)sizeof line);
+    rg_host_log(h, line);
+  }
   {
     /* 비스타부터는 이 선언이 없으면 윈도가 화면을 늘려 글자와 QR 이 흐려진다 */
     HMODULE u = GetModuleHandleW(L"user32.dll");
@@ -392,6 +496,7 @@ static void tick(rg_host *h, uint32_t now) {
   if (g.beeps > 0) Beep(g.beeps-- & 1 ? 784 : 1047, 40);
   if (g.sure && GetTickCount() - g.sure_at >= SURE_MS) { g.sure = 0; refresh(1); }
   if (g.mode == VIEW_AFTER && g.view.ask != ASK_LOCK && GetTickCount() - g.since >= AFTER_MS) hide();
+  auto_stop();
 }
 
 static void shut(rg_host *h) {

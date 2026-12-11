@@ -173,6 +173,9 @@ def test_build_layout_and_templates(bundle: Bundle, key_info: KeyInfo) -> None:
     ini = (root / "rg.ini").read_text(encoding="utf-8-sig")
     assert "[ransome]" in ini
     lines = ini.splitlines()
+    # 자동 멈춤은 설치할 때 묻는다. 살아 있는 줄이 있으면 묻지 않으므로 틀에는 주석으로만 둔다
+    assert ";auto_stop_sec=60" in lines
+    assert not any(line.strip().startswith("auto_stop_sec") for line in lines)
     for key in KEYS:
         index = next(i for i, line in enumerate(lines) if line.startswith(key + "="))
         assert any("가" <= ch <= "힣" for ch in lines[index - 1]), key

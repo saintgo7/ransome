@@ -9,6 +9,7 @@
 #include <shlobj.h>
 #include <sddl.h>
 #include <tlhelp32.h>
+#include <powrprof.h>
 #include <psapi.h>
 #include <wtsapi32.h>
 #include <userenv.h>
@@ -396,6 +397,96 @@ static int write_default_ini(const wchar_t *path)
   return ok ? 1 : 0;
 }
 
+static int ascii_ieq(const char *a, const char *b, int n)
+{
+  for (int i = 0; i < n; i++) {
+    char x = a[i], y = b[i];
+    if (x >= 'A' && x <= 'Z') x = (char)(x + 32);
+    if (y >= 'A' && y <= 'Z') y = (char)(y + 32);
+    if (x != y) return 0;
+  }
+  return 1;
+}
+
+/* rg.ini 의 [ransome] 에서 key 의 마지막 값 앞 두 글자(first[0], first[1]). 줄이 있으면 1(값이 비면 first[0] 은 0), 없으면 0 */
+static int ini_first(const wchar_t *path, const char *key, char *first)
+{
+  HANDLE f = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+  DWORD got = 0, i = 0;
+  int found = 0, in = 1, klen = 0;
+  char *buf;
+  while (key[klen]) klen++;
+  if (f == INVALID_HANDLE_VALUE) return 0;
+  buf = (char *)VirtualAlloc(NULL, 65537, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
+  if (!buf) { CloseHandle(f); return 0; }
+  if (!ReadFile(f, buf, 65536, &got, NULL)) got = 0;
+  CloseHandle(f);
+  buf[got] = 0;
+  if (got >= 3 && (unsigned char)buf[0] == 0xEF && (unsigned char)buf[1] == 0xBB && (unsigned char)buf[2] == 0xBF) i = 3;
+  while (i < got) {
+    DWORD a, e;
+    while (i < got && (buf[i] == '\r' || buf[i] == '\n')) i++;
+    a = i;
+    while (i < got && buf[i] != '\r' && buf[i] != '\n') i++;
+    e = i;
+    while (a < e && (buf[a] == ' ' || buf[a] == '\t')) a++;
+    if (a >= e || buf[a] == ';' || buf[a] == '#') continue;
+    if (buf[a] == '[') { in = e - a >= 9 && ascii_ieq(buf + a, "[ransome]", 9); continue; }
+    if (!in || e - a <= (DWORD)klen || !ascii_ieq(buf + a, key, klen)) continue;
+    a += (DWORD)klen;
+    while (a < e && (buf[a] == ' ' || buf[a] == '\t')) a++;
+    if (a >= e || buf[a] != '=') continue;
+    a++;
+    while (a < e && (buf[a] == ' ' || buf[a] == '\t')) a++;
+    first[0] = a < e ? buf[a] : 0;
+    first[1] = a + 1 < e ? buf[a + 1] : 0;
+    found = 1;
+  }
+  VirtualFree(buf, 0, MEM_RELEASE);
+  return found;
+}
+
+/* 자동 멈춤(초)을 정한다. 0 끔. -1 이면 아무것도 적지 않는다(조용히 설치했거나, 이미 정했거나, 멈출 수 없는 PC).
+   answer: 미리 준 값(--auto-stop), 또는 -1 이면 묻는다. 옛 판을 멈추기 전에 묻는다: 답하지 않은 창이 떠 있어도 옛 판은 계속 돈다 */
+static int decide_auto_stop(const wchar_t *ini, int answer, int quiet)
+{
+  char v[2] = { 0, 0 }, lang[2] = { 0, 0 };
+  if (answer >= 0) return answer;
+  if (quiet) return -1;
+  if (ini && ini_first(ini, "auto_stop_sec", v) && v[0]) return -1;         /* 이미 정한 PC 는 다시 묻지 않는다 */
+  if (ini && ini_first(ini, "no_poweroff", v) &&                             /* 멈추기 단추가 없는 PC(1, yes, true, on) */
+      (v[0] == '1' || v[0] == 'y' || v[0] == 'Y' || v[0] == 't' || v[0] == 'T' || ((v[0] == 'o' || v[0] == 'O') && (v[1] == 'n' || v[1] == 'N')))) return -1;
+  v[0] = '0';
+  if (ini) ini_first(ini, "stop_action", v);
+  if (v[0] == '2' || v[0] == 'n' || v[0] == 'N') return -1;
+  if (v[0] == '1' || v[0] == 'p' || v[0] == 'P') return -1; /* 전원 끄기를 고른 PC: 질문은 최대 절전을 말하므로 묻지 않는다(--auto-stop 으로만) */
+  if (!IsPwrHibernateAllowed()) return -1;                   /* 최대 절전이 안 되면 몰래 전원을 끄지 않는다 */
+  if (ini) ini_first(ini, "lang", lang);
+  return MessageBoxW(NULL, rg_str(RGS_INST_AUTO_ASK, lang[0] == 'e' || lang[0] == 'E'), rg_str(RGS_APP_NAME, 0),
+                     MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2 | MB_SETFOREGROUND) == IDYES ? 60 : 0;
+}
+
+/* rg.ini 끝에 덧붙인다. 설정은 마지막 값을 따르므로 다시 설치할 때 정한 값이 앞의 값을 바꾼다. 못 적어도 설치는 계속한다(꺼짐이 안전한 쪽) */
+static void write_auto_stop(const wchar_t *ini, int sec)
+{
+  char text[96], line[40];
+  DWORD n, at;
+  HANDLE f;
+  if (sec < 0) return;
+  at = GetFileAttributesW(ini); /* 관리자가 읽기 전용으로 둔 파일이면 잠깐 풀었다가 되돌린다 */
+  if (at != INVALID_FILE_ATTRIBUTES && (at & FILE_ATTRIBUTE_READONLY)) SetFileAttributesW(ini, at & ~(DWORD)FILE_ATTRIBUTE_READONLY);
+  wsprintfA(text, "\r\n[ransome]\r\n; \xec\x9e\x90\xeb\x8f\x99 \xeb\xa9\x88\xec\xb6\xa4(\xec\xb4\x88). 0 \xeb\x81\x94\r\nauto_stop_sec=%d\r\n", sec);
+  f = CreateFileW(ini, FILE_APPEND_DATA, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+  if (f == INVALID_HANDLE_VALUE) { rg_u_line("RG ERROR install auto-stop"); if (at != INVALID_FILE_ATTRIBUTES) SetFileAttributesW(ini, at); return; }
+  n = 0;
+  WriteFile(f, text, (DWORD)lstrlenA(text), &n, NULL);
+  CloseHandle(f);
+  if (at != INVALID_FILE_ATTRIBUTES && (at & FILE_ATTRIBUTE_READONLY)) SetFileAttributesW(ini, at);
+  if (n != (DWORD)lstrlenA(text)) { rg_u_line("RG ERROR install auto-stop"); return; }
+  wsprintfA(line, "RG INSTALL auto-stop %d", sec);
+  rg_u_line(line);
+}
+
 static int run_value_exists(void)
 {
   HKEY key;
@@ -436,7 +527,7 @@ static void rollback(int created_dir, int created_exe, int created_ini, int crea
   if (service_existed) start_service();
 }
 
-static int do_install(const wchar_t *ini_arg, int quiet)
+static int do_install(const wchar_t *ini_arg, int quiet, int auto_answer)
 {
   wchar_t dir[MAX_PATH], exe[MAX_PATH], ini[MAX_PATH], tmp[MAX_PATH];
   wchar_t src[MAX_PATH];
@@ -444,7 +535,7 @@ static int do_install(const wchar_t *ini_arg, int quiet)
   wchar_t incparent[MAX_PATH];
   int created_dir = 0, created_exe = 0, created_ini = 0, created_run = 0, created_svc = 0;
   int created_inc = 0, created_inc_parent = 0, had_run = 0, service_existed = 0;
-  int step = 0, have_old_exe, have_old_ini, have_old_dir;
+  int step = 0, have_old_exe, have_old_ini, have_old_dir, auto_sec;
   DWORD err = 0;
   DWORD pid = GetCurrentProcessId();
   if (!rg_u_install_dir(dir, MAX_PATH)) { step = RG_STEP_DIR; err = ERROR_PATH_NOT_FOUND; goto fail; }
@@ -469,9 +560,21 @@ static int do_install(const wchar_t *ini_arg, int quiet)
       if (GetFileAttributesW(incparent) == INVALID_FILE_ATTRIBUTES) created_inc_parent = 1;
     }
   }
+  if (GetModuleFileNameW(NULL, src, MAX_PATH) == 0) { step = RG_STEP_COPY; err = GetLastError(); goto fail; }
+  {
+    /* 설치 뒤에 쓰일 설정: 준 파일, 이미 설치된 파일, 실행 파일 옆의 파일 순 */
+    wchar_t near_ini[MAX_PATH];
+    const wchar_t *eff = ini_arg ? ini_arg : have_old_ini ? ini : NULL;
+    if (!eff) {
+      wchar_t *slash = NULL, *p;
+      cpw(near_ini, src);
+      for (p = near_ini; *p; p++) if (*p == L'\\') slash = p;
+      if (slash) { *slash = 0; if (rg_u_join(near_ini, MAX_PATH, near_ini, RG_SVC_INI_NAME) && GetFileAttributesW(near_ini) != INVALID_FILE_ATTRIBUTES) eff = near_ini; }
+    }
+    auto_sec = decide_auto_stop(eff, auto_answer, quiet);
+  }
   stop_service();
   stop_agents(exe);
-  if (GetModuleFileNameW(NULL, src, MAX_PATH) == 0) { step = RG_STEP_COPY; err = GetLastError(); goto fail; }
   if (lstrcmpiW(src, exe) != 0) {
     int n = lstrlenW(dir);
     if (n + 40 >= MAX_PATH) { step = RG_STEP_COPY; err = ERROR_BUFFER_OVERFLOW; goto fail; }
@@ -549,6 +652,7 @@ static int do_install(const wchar_t *ini_arg, int quiet)
     }
     created_ini = 1;
   }
+  write_auto_stop(ini, auto_sec);
   if (!rg_u_ensure_incidents()) { step = RG_STEP_INCIDENTS; err = GetLastError(); goto fail; }
   had_run = run_value_exists();
   if (!set_run_value(exe)) { step = RG_STEP_RUN; err = GetLastError(); goto fail; }
@@ -840,7 +944,7 @@ static int need_admin(int quiet)
 
 int rg_svc_cli(int argc, wchar_t **argv, int *exit_code)
 {
-  int i, mode = 0, quiet = 0, have_pin = 0, adm;
+  int i, mode = 0, quiet = 0, have_pin = 0, adm, auto_answer = -1;
   const wchar_t *ini = NULL, *pin = NULL;
   for (i = 1; i < argc; i++) {
     if (!lstrcmpW(argv[i], L"--quiet")) quiet = 1;
@@ -855,6 +959,18 @@ int rg_svc_cli(int argc, wchar_t **argv, int *exit_code)
       mode = 3;
     } else if (!lstrcmpW(argv[i], L"--ini") && i + 1 < argc) ini = argv[++i];
     else if (!lstrcmpW(argv[i], L"--pin") && i + 1 < argc) { pin = argv[++i]; have_pin = 1; }
+    else if (!lstrcmpW(argv[i], L"--auto-stop")) { /* 묻지 않고 정한다: yes 60초, no 끔, 또는 초 */
+      if (++i >= argc) { *exit_code = 2; return 1; }
+      const wchar_t *a = argv[i];
+      if (!lstrcmpiW(a, L"yes")) auto_answer = 60;
+      else if (!lstrcmpiW(a, L"no")) auto_answer = 0;
+      else {
+        int k = 0;
+        auto_answer = 0;
+        for (; a[k] >= L'0' && a[k] <= L'9' && k < 5; k++) auto_answer = auto_answer * 10 + (a[k] - L'0');
+        if (!k || a[k]) { *exit_code = 2; return 1; }
+      }
+    }
   }
   if (!mode) return 0;
   GetModuleFileNameW(NULL, g_self, MAX_PATH);
@@ -862,7 +978,7 @@ int rg_svc_cli(int argc, wchar_t **argv, int *exit_code)
   adm = need_admin(quiet);
   if (adm < 0) { *exit_code = elevate(argc, argv, quiet); return 1; }
   if (adm > 0) { *exit_code = 1; return 1; }
-  if (mode == 1) *exit_code = do_install(ini, quiet);
+  if (mode == 1) *exit_code = do_install(ini, quiet, auto_answer);
   else *exit_code = do_uninstall(pin, have_pin, quiet);
   return 1;
 }

@@ -110,6 +110,20 @@ time.sleep(2)
 check(top(ag) >= 2, "글자로 감싼 암호문으로 바뀐 xls 에 경고한다", ag)
 ag.p.kill()
 
+# 자동 멈춤 설정: 설치할 때 끝에 덧붙인 [ransome] 도 읽고, 너무 짧은 값은 10초로 올린다
+for text, want in (("auto_stop_sec=60\n", " auto=60"), ("auto_stop_sec=60\n\n[ransome]\nauto_stop_sec=3\n", " auto=10"), ("auto_stop_sec=99999\n", " auto=3600"),
+                   ("auto_stop_sec=60\n[ransome]\nauto_stop_sec=0\n", None), ("auto_stop_sec=abc\n", None)):
+    d = base / "자동"
+    d.mkdir(exist_ok=True)
+    INI.write_text("[ransome]\npreexist_sec=1\n" + text, encoding="utf-8")
+    ag = start([d], ms=3000)
+    ready = next((s for _, s in ag.lines if s.startswith("RG READY")), "")
+    check((want in ready) if want else " auto=" not in ready, f"자동 멈춤 설정 읽기({want}): {ready}", ag)
+    if "abc" in text:
+        check(said(ag, "RG INFO ini auto_stop_sec"), "잘못된 자동 멈춤 값을 알린다", ag)
+    ag.p.kill()
+INI.write_text("[ransome]\npreexist_sec=1\n", encoding="utf-8")
+
 # 이름부터 바꾸고 덮어써도, 이름을 바꾼 파일이 원래 있던 문서임을 안다
 d = base / "이름"
 f = docs(d, 300)

@@ -1,9 +1,14 @@
 /* 화면 모듈을 본체가 부르는 것과 같은 순서로 불러, 사건이 바뀔 때의 동작을 본다 */
+#include <windows.h>
+static DWORD drv_input; /* 시험이 넣는 마지막 입력 시각. 0 이면 입력 없음 */
+static DWORD drv_last_input(DWORD fallback) { return drv_input ? drv_input : fallback; }
+#define RG_UI_LAST_INPUT drv_last_input
 #include "../../agent/ui/rg_ui.c"
 
 struct rg_host { rg_cfg cfg; rg_incident inc; };
 static struct rg_host H;
-static int bad, stops, acks;
+static int bad, stops, acks, autolog;
+static char lastauto[48];
 
 static void say(const char *s) {
   DWORD n;
@@ -14,7 +19,11 @@ static void say(const char *s) {
 void rg_ui_pcname(wchar_t *out, DWORD cap) { lstrcpynW(out, L"PC-TEST", (int)cap); }
 const rg_cfg *rg_host_cfg(const rg_host *h) { return &h->cfg; }
 const rg_incident *rg_host_incident(const rg_host *h) { return &h->inc; }
-void rg_host_log(rg_host *h, const char *s) { (void)h; if (memcmp(s, "RG STOP", 7) == 0) stops++; }
+void rg_host_log(rg_host *h, const char *s) {
+  (void)h;
+  if (memcmp(s, "RG STOP", 7) == 0) stops++;
+  if (memcmp(s, "RG AUTOSTOP", 11) == 0) { autolog++; lstrcpynA(lastauto, s, (int)sizeof lastauto); }
+}
 void rg_host_ack(rg_host *h) { (void)h; acks++; }
 
 static void pump(void) {
@@ -101,6 +110,96 @@ int rg_main(int argc, wchar_t **argv) {
   check(stops == 0, "one late press does not power off");
   click(HIT_STOP);
   check(stops == 1, "two presses do");
+
+  /* 자동 멈춤: 3단계에서만 세고, 입력이 있으면 그 사건에서는 그만둔다 */
+  H.cfg.stop_action = 0; over(); g.shown = 0; hide(); stops = 0;
+  H.cfg.auto_stop_sec = 2; g.hib_ok = 1;
+  incident(0x7001, 60, 0, 0, 9, 0); ticks(2, 12);
+  check(g.autostate == AUTO_IDLE && autolog == 0 && stops == 0, "level 2 does not start the automatic stop");
+  ticks(3, 2);
+  check(g.autostate == AUTO_COUNT && g.view.autostop[0] && !lstrcmpA(lastauto, "RG AUTOSTOP start 2"), "level 3 starts a countdown that is shown on screen");
+  ticks(3, 10);
+  check(stops == 1 && g.autostate == AUTO_FIRED && g.pressed && !lstrcmpA(lastauto, "RG AUTOSTOP fire"), "with no input the computer stops itself");
+  ticks(3, 4);
+  check(stops == 1, "it stops only once");
+  g.pressed = 0; refresh(1); /* 최대 절전에서 깨어난 것처럼 */
+  check(!lstrcmpW(g.view.autostop, rg_str(RGS_AUTO_DONE, 0)), "after waking the screen says it stopped itself");
+  ticks(3, 10);
+  check(stops == 1, "and it does not stop again after waking");
+
+  over(); g.shown = 0; hide(); stops = 0;
+  incident(0x7002, 60, 0, 0, 9, 0); ticks(3, 3);
+  check(g.autostate == AUTO_COUNT, "a new incident counts again");
+  check((LONG)(g.shown_at - g.auto_at) >= 0, "drawing the countdown restarts the grace");
+  drv_input = g.shown_at + 14; ticks(3, 2);
+  check(g.autostate == AUTO_COUNT, "the mouse event that comes with a new window or the countdown text is not a person");
+  ticks(3, 3); drv_input = GetTickCount(); ticks(3, 1);
+  check(g.autostate == AUTO_OFF && !lstrcmpA(lastauto, "RG AUTOSTOP cancel input") && !lstrcmpW(g.view.autostop, rg_str(RGS_AUTO_OFF, 0)), "any input cancels it and the screen says so");
+  ticks(3, 12);
+  check(stops == 0 && g.autostate == AUTO_OFF, "after a cancel nothing stops the computer");
+  drv_input = 0;
+
+  over(); g.shown = 0; hide();
+  incident(0x700A, 60, 0, 0, 9, 0); ticks(3, 2); click(HIT_HIDE); ticks(3, 1);
+  check(g.autostate == AUTO_OFF && g.mode == VIEW_STRIP, "making the warning small is a person too");
+  ticks(3, 10);
+  check(stops == 0, "so the computer stays on");
+
+  over(); g.shown = 0; hide();
+  incident(0x700B, 60, 0, 0, 9, 0); ticks(3, 2);
+  drv_input = g.auto_at - 0x80000010u; ticks(3, 6); /* 마지막 입력이 25일 넘게 전: 시계가 돌아 "센 뒤"로 보이면 안 된다 */
+  check(g.autostate == AUTO_COUNT, "a computer idle for more than 25 days still counts");
+  drv_input = 0;
+  SendMessageW(g.wnd, WM_CLOSE, 0, 0); ticks(3, 1); /* Alt+F4 나 다른 프로그램이 닫으라고 함 */
+  check(g.autostate == AUTO_OFF && g.mode == VIEW_STRIP, "closing the warning window is a person too");
+  ticks(3, 10);
+  check(stops == 0, "so the computer stays on after a close");
+
+  over(); g.shown = 0; hide();
+  H.cfg.auto_stop_sec = 0; /* 셈이 시작되기 전에 작게 줄여 둔 경고 */
+  incident(0x700C, 60, 0, 0, 9, 0); ticks(3, 2); click(HIT_HIDE); H.cfg.auto_stop_sec = 2; ticks(3, 12);
+  check(g.mode == VIEW_STRIP && g.autostate != AUTO_COUNT && stops == 0, "a warning made small never counts, so nothing stops unseen");
+
+  over(); g.shown = 0; hide();
+  incident(0x7003, 60, 0, 0, 9, 0); ticks(3, 3); click(HIT_STOP);
+  check(stops == 1 && g.autostate == AUTO_DONE, "a person pressing stop ends the countdown");
+  ticks(3, 10);
+  check(stops == 1, "the countdown does not press stop a second time");
+
+  over(); g.shown = 0; hide(); stops = 0;
+  incident(0x7004, 60, 0, 0, 9, 0); ticks(3, 3); H.inc.keep_on = 1; ticks(3, 2);
+  check(g.autostate == AUTO_IDLE && !lstrcmpA(lastauto, "RG AUTOSTOP cancel advice") && !g.view.autostop[0], "advice to keep the computer on pauses it without saying someone is here");
+  ticks(3, 10);
+  check(stops == 0, "and nothing stops the computer");
+  H.inc.keep_on = 0; ticks(3, 2);
+  check(g.autostate == AUTO_COUNT, "when the advice goes back to stop it counts again from the start");
+  ticks(3, 10);
+  check(stops == 1, "and then stops");
+  stops = 0;
+
+  over(); g.shown = 0; hide();
+  incident(0x7005, 60, 0, 0, 9, 0); ticks(3, 3); over();
+  check(g.autostate == AUTO_OFF && !lstrcmpA(lastauto, "RG AUTOSTOP cancel clear") && stops == 0, "an administrator clear cancels it");
+
+  autolog = 0;
+  H.cfg.no_poweroff = 1;
+  incident(0x7006, 60, 0, 0, 9, 0); ticks(3, 12);
+  check(autolog == 0 && stops == 0, "no countdown where the stop button is hidden");
+  over(); g.shown = 0; hide(); H.cfg.no_poweroff = 0; H.cfg.stop_action = 2;
+  incident(0x7007, 60, 0, 0, 9, 0); ticks(3, 12);
+  check(autolog == 0 && stops == 0, "no countdown without a stop button");
+  over(); g.shown = 0; hide(); H.cfg.stop_action = 0;
+  incident(0x7008, 0, 0, 40, 0, 1); ticks(3, 12);
+  check(autolog == 0 && stops == 0, "no countdown when the advice is to keep the computer on");
+  over(); g.shown = 0; hide(); g.hib_ok = 0;
+  incident(0x700B, 60, 0, 0, 9, 0); ticks(3, 12);
+  check(autolog == 0 && stops == 0, "no countdown on a computer that cannot hibernate");
+  over(); g.shown = 0; hide(); H.cfg.stop_action = 1;
+  incident(0x700C, 60, 0, 0, 9, 0); ticks(3, 12);
+  check(autolog == 2 && stops == 1, "unless the administrator chose power-off");
+  over(); g.shown = 0; hide(); H.cfg.stop_action = 0; g.hib_ok = 1; autolog = 0; stops = 0; H.cfg.auto_stop_sec = 0;
+  incident(0x7009, 60, 0, 0, 9, 0); ticks(3, 12);
+  check(autolog == 0 && stops == 0, "nothing happens when the setting is off");
   rg_mod_ui.shutdown(&H);
   say(bad ? "UI DRIVER failed" : "UI DRIVER ok");
   return bad != 0;

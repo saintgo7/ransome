@@ -66,7 +66,7 @@ static int check(void) {
   HDC dc = CreateCompatibleDC(NULL);
   int bad = 0, lowest = 1000;
   rg_ui_font_init();
-  for (int f = 0; f < 7; f++) for (int s = 0; s < 12; s++) for (int k = 0; k < 10; k++) {
+  for (int f = 0; f < 7; f++) for (int s = 0; s < 12; s++) for (int k = 0; k < 16; k++) {
     char line[160];
     rg_ui_rects r;
     SIZE z;
@@ -74,8 +74,9 @@ static int check(void) {
     int ok;
     fixture(FIX[f]);
     H.cfg.lang_en = k & 1;
-    rg_ui_make_view(&H.cfg, &H.inc, k & 2 ? 3 : 2, k >> 2 == 1, &v);
-    v.sure = k >= 8;
+    rg_ui_make_view(&H.cfg, &H.inc, k & 2 || k >= 10 ? 3 : 2, k >> 2 == 1, &v);
+    v.sure = k == 8 || k == 9;
+    if (k >= 10) rg_ui_auto_text(&v, k < 12 ? 3600 : k < 14 ? -1 : -2); /* 자동 멈춤 줄: 가장 긴 남은 시간, 취소됨, 다시 켜짐 */
     cv.scale = rg_ui_fit(dc, cv.w, cv.h, &v, 1000);
     ok = rg_ui_render(&cv, VIEW_FULL, &v, &r, &z);
     ok = ok && clear_of(&r.body, &r.side) && clear_of(&r.body, &r.foot) && clear_of(&r.side, &r.foot) && clear_of(&r.band, &r.body) && clear_of(&r.band, &r.side);
@@ -94,7 +95,7 @@ static int check(void) {
 
 /* 호스트처럼 250ms 마다 판정을 넘긴다 */
 int rg_main(int argc, wchar_t **argv) {
-  int level = 2, rise = 0, fall = 0, run_ms = 0, shown = 0, en = 0, code = 2;
+  int level = 2, rise = 0, fall = 0, run_ms = 0, shown = 0, en = 0, code = 2, autosec = 0;
   const wchar_t *fix = L"normal";
   rg_verdict v;
   int32_t feat[RG_NFEAT];
@@ -108,10 +109,12 @@ int rg_main(int argc, wchar_t **argv) {
     else if (is(argv[i], L"--fixture")) fix = argv[++i];
     else if (is(argv[i], L"--lang")) en = is(argv[++i], L"en");
     else if (is(argv[i], L"--run-ms")) run_ms = number(argv[++i]);
+    else if (is(argv[i], L"--auto")) autosec = number(argv[++i]); /* 자동 멈춤(초). 시험이라 범위를 따지지 않는다 */
     else return code;
   }
   if (!fixture(fix) || level > 3 || rise > 3) return code;
   H.cfg.lang_en = en;
+  H.cfg.auto_stop_sec = autosec;
   memset(&v, 0, sizeof v); memset(feat, 0, sizeof feat);
   if (rg_mod_ui.init(&H)) return 1;
   for (t0 = GetTickCount(); run_ms == 0 || GetTickCount() - t0 < (DWORD)run_ms;) {

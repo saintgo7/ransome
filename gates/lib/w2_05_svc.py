@@ -58,6 +58,25 @@ ck("--service" in out and '"' in out, f"서비스 경로에 따옴표가 없음(
 w("reg", "add", r"HKLM\System\CurrentControlSet\Services\RansomeGuard", "/v", "Start", "/t", "REG_DWORD", "/d", "4", "/f")
 rc, out = w(str(exe), "--install", "--quiet")
 ck(rc == 0 and "둘" in (D / "rg.ini").read_text(encoding="utf-8-sig"), f"설정 파일 없이 다시 설치하면 설정을 지켜야 함 {rc} {out[-200:]}")
+ck("auto_stop_sec" not in (D / "rg.ini").read_text(encoding="utf-8-sig"), "조용히 설치했는데 자동 멈춤을 정함")
+# 자동 멈춤: --auto-stop 으로 묻지 않고 정한다. 마지막 값이 이기므로 다시 정할 수 있다
+for ans, val in (("yes", "60"), ("no", "0"), ("YES", "60"), ("90", "90"), ("", "90")):
+    rc, out = w(str(exe), "--install", "--quiet", *(["--auto-stop", ans] if ans else []))  # 빈 것은 인자 없이 다시 설치: 앞의 값을 지킨다
+    t = (D / "rg.ini").read_text(encoding="utf-8-sig")
+    last = [x.split("=", 1)[1].strip() for x in t.splitlines() if x.strip().startswith("auto_stop_sec")]
+    ck(rc == 0 and (f"RG INSTALL auto-stop {val}" in out) == bool(ans) and last[-1:] == [val] and "둘" in t, f"--auto-stop {ans}: {rc} {last} {out[-200:]}")
+rc, out = w(str(exe), "--install", "--quiet", "--auto-stop", "maybe")
+ck(rc == 2, f"--auto-stop 에 이상한 값을 주면 2 로 끝나야 함 {rc}")
+rc, out = w(str(exe), "--install", "--quiet", "--auto-stop")
+ck(rc == 2, f"--auto-stop 뒤에 값이 없으면 2 로 끝나야 함 {rc}")
+# 관리자가 읽기 전용으로 둔 설정에도 적고, 읽기 전용은 되돌린다(wine 은 읽기 전용을 쓰기 권한으로 나타낸다)
+ini_ro = D / "rg.ini"
+ini_ro.chmod(0o444)
+rc, out = w(str(exe), "--install", "--quiet", "--auto-stop", "30")
+t = ini_ro.read_text(encoding="utf-8-sig")
+last = [x.split("=", 1)[1].strip() for x in t.splitlines() if x.strip().startswith("auto_stop_sec")]
+ck(rc == 0 and "RG INSTALL auto-stop 30" in out and last[-1:] == ["30"] and not ini_ro.stat().st_mode & 0o222, f"읽기 전용 설정: {rc} {last} {oct(ini_ro.stat().st_mode)} {out[-200:]}")
+ini_ro.chmod(0o644)
 rc, out = w("reg", "query", r"HKLM\System\CurrentControlSet\Services\RansomeGuard", "/v", "Start")
 ck("0x2" in out, f"꺼 둔 서비스를 다시 설치해도 자동 시작으로 돌아오지 않음 {out[-200:]}")
 ck(not [x for x in D.iterdir() if x.name.endswith(".tmp")], "임시 파일이 남음")

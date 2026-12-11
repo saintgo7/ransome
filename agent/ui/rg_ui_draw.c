@@ -286,7 +286,7 @@ static void qr_card(const ctx *c, int x, int y, const rg_ui_view *v) {
 
 static int full(ctx *c, const rg_ui_view *v, rg_ui_rects *r) {
   const rg_ui_canvas *cv = c->v;
-  int en = v->lang_en, m = S(c, 28), w = cv->w - 2 * m, y, ico, tw, h, fy, foot, hw, qr = qr_size(c, v), lx, lw, need, spare, plate, gap, side, sy;
+  int en = v->lang_en, m = S(c, 28), w = cv->w - 2 * m, y, ico, tw, h, fy, foot, hw, qr = qr_size(c, v), lx, lw, need, spare, plate, gap, side, sy, ay;
   const wchar_t *app = rg_str(RGS_APP_NAME, en), *title = rg_str(v->level >= 3 ? RGS_L3_TITLE : RGS_L2_TITLE, en), *hide = rg_str(RGS_BTN_HIDE, en);
 
   /* 제목 띠 */
@@ -296,6 +296,8 @@ static int full(ctx *c, const rg_ui_view *v, rg_ui_rects *r) {
   h = tall(c, tw, F_TITLE, title);
   y = S(c, 14) + h;
   if (v->why[0]) y += S(c, 4) + tall(c, w, F_WHY, v->why);
+  ay = y + S(c, 6);
+  if (v->autostop[0]) y = ay + tall(c, w, F_HEAD, v->autostop); /* 자동 멈춤은 노란 글로 눈에 띄게 */
   y += S(c, 14);
   r->band = box(0, 0, cv->w, y + (v->level >= 3 ? S(c, 8) : 0));
   fill(c, 0, 0, cv->w, y, INK);
@@ -304,6 +306,7 @@ static int full(ctx *c, const rg_ui_view *v, rg_ui_rects *r) {
   text(c, m + ico + S(c, 12), S(c, 14), tw, F_TITLE, WHITE, title, -1, 0);
   text1(c, cv->w - m - width(c, F_SMALL, app, lstrlenW(app)), S(c, 14), width(c, F_SMALL, app, lstrlenW(app)), F_SMALL, PALE, app);
   if (v->why[0]) text(c, m, S(c, 18) + h, w, F_WHY, WHITE, v->why, -1, 0);
+  if (v->autostop[0]) text(c, m, ay, w, F_HEAD, YELLOW, v->autostop, -1, 0);
 
   /* 아래 띠: 하지 말 일, 시각 · 사내망 · 의심 프로그램, 작게 보기 */
   use(c, F_DONT); use(c, F_SMALL); use(c, F_BTN);

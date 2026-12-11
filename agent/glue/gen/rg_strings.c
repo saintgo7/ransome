@@ -58,6 +58,10 @@ static const wchar_t *const ko[RGS_COUNT] = {
   L"전원을 끄거나 다시 시작하지 마세요.",
   L"하지 마세요: 전원 끄기 · 다시 시작하기 · 돈 보내기",
   L"1 전원을 끄거나 다시 시작하지 않기",
+  L"아무도 없으면 %u초 뒤에 이 컴퓨터를 스스로 멈춥니다. 키보드나 마우스를 쓰면 취소됩니다.",
+  L"사람이 있어 자동 멈춤을 취소했습니다. 아래 순서대로 직접 하세요.",
+  L"아무도 없어 이 컴퓨터를 스스로 멈췄었습니다. 다시 켜졌으니 아래 순서대로 하세요.",
+  L"이 컴퓨터는 사람이 없을 때가 많습니까? (밤새 켜 두는 PC, 무인 PC)\n\n[예]를 누르면 '위험' 경고가 뜬 뒤 60초 동안 아무도 키보드나 마우스를 쓰지 않을 때 이 컴퓨터를 스스로 최대 절전합니다. 다시 켜면 경고 화면이 남아 있습니다.\n\n사람이 늘 앞에 있는 컴퓨터는 [아니요]를 누르세요. 나중에 rg.ini 의 auto_stop_sec 로 바꿀 수 있습니다.",
 };
 static const wchar_t *const en[RGS_COUNT] = {
   L"Ransom Alarm",
@@ -116,6 +120,10 @@ static const wchar_t *const en[RGS_COUNT] = {
   L"Do not turn off or restart this computer.",
   L"Do not: turn off · restart · pay money",
   L"1 Do not turn off or restart",
+  L"If nobody is here, this computer stops itself in %u seconds. Any key or mouse movement cancels this.",
+  L"Someone is here, so the automatic stop is cancelled. Follow the steps below.",
+  L"Nobody was here, so this computer stopped itself. It is on again: follow the steps below.",
+  L"Is this computer often left with nobody at it? (left on overnight, unattended)\n\nIf you press Yes, after a Danger warning this computer hibernates by itself when nobody touches the keyboard or mouse for 60 seconds. The warning is still there when it is turned on again.\n\nPress No if someone is always at this computer. You can change this later with auto_stop_sec in rg.ini.",
 };
 const wchar_t *rg_str(int id, int lang_en) {
   if (id < 0 || id >= RGS_COUNT) return L"";

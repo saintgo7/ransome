@@ -270,7 +270,7 @@ int cfg_load(rg_host *h, const wchar_t *path) {
     } else if (key_is(key, "auto_stop_sec")) {
       uint32_t n;
       if (!num_full(val, &n)) { h->cfg.auto_stop_sec = 0; info_key(h, "auto_stop_sec"); }
-      else h->cfg.auto_stop_sec = (int)n;
+      else h->cfg.auto_stop_sec = n == 0 ? 0 : n < RG_AUTO_STOP_MIN ? RG_AUTO_STOP_MIN : n > RG_AUTO_STOP_MAX ? RG_AUTO_STOP_MAX : (int)n; /* 너무 짧으면 사람이 알아챌 틈이 없다 */
     } else if (key_is(key, "pin_hash")) set_hex_key(h, val, 1);
     else if (key_is(key, "record_only")) {
       int b = val_bool(val);

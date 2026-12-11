@@ -43,6 +43,10 @@ void rg_out_ready(rg_host *h, uint32_t now) {
   p = rg_app_u32(line, p, (uint32_t)h->nroots_open);
   p = rg_app(line, p, " tick=");
   p = rg_app_u32(line, p, now);
+  if (h->cfg.auto_stop_sec > 0) { /* 자동 멈춤을 켠 PC 인지 기록에서 바로 보이게 */
+    p = rg_app(line, p, " auto=");
+    p = rg_app_u32(line, p, (uint32_t)h->cfg.auto_stop_sec);
+  }
   rg_out_line(h, line, 1);
 }
 

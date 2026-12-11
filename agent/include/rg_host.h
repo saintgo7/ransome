@@ -9,6 +9,8 @@
 #define RG_MAX_ROOTS 32
 #define RG_MAX_SUSPECTS 3
 #define RG_EVAL_MS 250u   /* 점수 계산 간격 */
+#define RG_AUTO_STOP_MIN 10    /* auto_stop_sec 의 범위(초) */
+#define RG_AUTO_STOP_MAX 3600
 
 /* rg.ini 와 실행 인자에서 온 설정. 글자는 모두 UTF-16, 0 으로 끝난다 */
 typedef struct {
@@ -32,7 +34,7 @@ typedef struct {
   int portable;       /* 1 이면 자기 폴더에 아무것도 쓰지 않는다 */
   int resident;       /* --resident: 설치된 상태. 뿌리를 안 주면 모든 고정 디스크 */
   int restarted;      /* --restarted: 감시 서비스가 다시 띄웠다 */
-  int auto_stop_sec;  /* 자리만 잡아 둔 값. 쓰는 곳이 없다(C5) */
+  int auto_stop_sec;  /* 0 끔. 3단계 경고 뒤 이만큼(초) 입력이 없으면 멈추기를 스스로 누른다 */
   int have_site_key, have_pin;
   unsigned char site_key[32];   /* 사내망 메시지 열쇠 */
   unsigned char pin_hash[32];   /* SHA-256(PIN UTF-8). 제거할 때 확인 */
