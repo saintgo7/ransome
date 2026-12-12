@@ -1,37 +1,37 @@
 {
   "version": {
-    "ko": "시험 2",
-    "en": "2 (test)"
+    "ko": "시험 3",
+    "en": "3 (test)"
   },
-  "date": "2026-12-11",
-  "commit": "58186f9",
+  "date": "2026-12-12",
+  "commit": "1086449",
   "notes": {
     "ko": "시험판입니다. 실제 Windows PC 에서는 아직 검증하지 않았습니다. 일하는 PC 에 넣기 전에 다른 PC 에서 먼저 써 보세요. 개발용 열쇠로 서명했습니다.",
     "en": "Test version, not yet verified on real Windows PCs. Try it on a spare PC before a working one. Signed with the development key."
   },
   "files": [
     {
-      "name": "ransome-usb-2.zip",
+      "name": "ransome-usb-3.zip",
       "size": "0.2 MB",
-      "sha256": "84586f02980698da481d87bc3fe6ec77fdde39ee924475d368a237a1b880a243",
+      "sha256": "abf1ea85b136fd1d858f71c08cb23d1888d07a35e98d49b6bdd09e329245aa18",
       "note": {
         "ko": "PC 에 설치하거나 USB 에서 바로 실행",
         "en": "Install on a PC or run from USB"
       }
     },
     {
-      "name": "ransome-2.iso",
-      "size": "0.4 MB",
-      "sha256": "ee72edd66376c2f0deac047eb5ca3656e1e2fa768d6e2018b26df3989ea4ff20",
+      "name": "ransome-3.iso",
+      "size": "0.5 MB",
+      "sha256": "7053eca0a368c41303cf33498d0637e588512e8d03ecf661b0a9ba490fd5a3c7",
       "note": {
         "ko": "CD·DVD 로 굽는 이미지. 내용은 위와 같음",
         "en": "Image for CD or DVD, same content"
       }
     },
     {
-      "name": "ransome-console-2-win64.zip",
+      "name": "ransome-console-3-win64.zip",
       "size": "1.7 MB",
-      "sha256": "becaaf1f82f2060edbed0355739eeed29b0e6ec4b0b58c6ca2c15ba60f2db5de",
+      "sha256": "4bd9b238fc38740f477b82dda28d47abc2905a58de80c898aec5192ed8d8ae64",
       "note": {
         "ko": "사내망 콘솔. 64비트 Windows",
         "en": "Network console for 64-bit Windows"
