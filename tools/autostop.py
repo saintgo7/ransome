@@ -203,7 +203,7 @@ def main() -> int:
         x.kill()
     summary: "dict[str, object]" = {"auto_stop_sec": AUTO}
     stops = [r for r in rows if r["part"] == "stop"]
-    summary["stop"] = [{"how": how, "rate": rate, "runs": len(m), "stopped": sum(r["stop_line"] is not None for r in m),
+    summary["stop"] = [{"how": how, "rate": rate, "runs": len(m), "stopped": sum(str(r["stop_line"] or "").startswith("RG STOP dry") and not r["cancel"] for r in m),
                         "loss_l2": spread([float(str(r["loss_l2"])) for r in m if r["loss_l2"] is not None]),
                         "loss_l3": spread([float(str(r["loss_l3"])) for r in m if r["loss_l3"] is not None]),
                         "loss_stop": spread([float(str(r["loss_stop"])) for r in m if r["loss_stop"] is not None]),

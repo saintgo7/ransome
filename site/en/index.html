@@ -34,7 +34,7 @@
 <div class="hero-text">
 <h1>A full-screen warning when files start to break</h1>
 <p class="lead">Ransom Alarm is a small program for old Windows PCs with no internet. It notices file changes that look like ransomware and shows the three things to do next.</p>
-<p>It only warns. It cannot stop or remove ransomware for you. Like a fire alarm, it needs a person to act.</p>
+<p>By default it only warns. It cannot remove ransomware or bring files back. Like a fire alarm, it needs a person to act. On PCs that are often left alone, automatic stop can be switched on at installation.</p>
 <p class="actions"><a class="btn" href="#demo">Try it yourself</a> <a class="btn btn-quiet" href="guide/index.html">I see a warning now</a></p>
 </div>
 <figure class="pc">
@@ -231,7 +231,7 @@
 <dl>
 <div class="lv1"><dt>Caution</dt><dd><b>From 25 points</b> A small window asks whether you are compressing, backing up or tidying files.</dd></div>
 <div class="lv2"><dt>Warning</dt><dd><b>From 60, with at least one main trace</b> The steps fill the whole screen.</dd></div>
-<div class="lv3"><dt>Danger</dt><dd><b>From 100, with at least two main traces</b> It stays until the program or the PC is restarted.</dd></div>
+<div class="lv3"><dt>Danger</dt><dd><b>From 100, with at least two main traces</b> It stays until the program or the PC is restarted. On PCs with automatic stop, the 60-second count starts here.</dd></div>
 </dl>
 <p>Contents, bait, notes, names and recovery are the five main traces. Each counts once it reaches 25 points.</p>
 <h3>Supporting traces</h3>
@@ -310,6 +310,7 @@
 <dt>Good for</dt><dd>PCs in daily use. It starts by itself when the PC does.</dd>
 <dt>You need</dt><dd>Administrator rights once, during setup. You also enter a contact name and phone number then.</dd>
 <dt>Where alerts appear</dt><dd>On that PC. With network alerts on, other PCs are told too.</dd>
+<dt>PCs left alone</dt><dd>Automatic stop can be switched on at installation. After a Danger warning, the PC hibernates when nobody touches the keyboard or mouse for 60 seconds. It is off by default.</dd>
 </dl>
 </div>
 <div>
@@ -339,7 +340,7 @@
 <ul class="limit-list">
 <li><b>Not yet verified on real Windows PCs.</b> How lightly it runs on old PCs has not been measured either.</li>
 <li><b>Tested only with harmless simulated behaviour.</b> Real ransomware samples are not used, so we do not claim to detect any particular one.</li>
-<li><b>Losses can continue after the warning.</b> Files can keep breaking until a person stops the PC.</li>
+<li><b>Losses can continue after the warning.</b> Files can keep breaking until a person stops the PC. With automatic stop on, they still break during the 60-second wait and in attacks that never reach Danger. Automatic stop does not run on PCs that cannot hibernate (where an administrator chose power-off instead, it powers the PC off).</li>
 <li><b>An attacking program can turn the alarm off.</b> The same user rights are enough to end it. When installed, a watch service starts it again, but with administrator rights that can be stopped too. With the console, a PC that has been silent for three minutes is shown separately.</li>
 <li><b>It can warn wrongly or miss things.</b> Legitimate programs that rewrite whole files, such as document protection tools, may set it off.</li>
 <li><b>It cannot bring damaged files back.</b> You still need a backup kept disconnected.</li>
@@ -360,6 +361,7 @@
 <tr><th scope="row">Documents lost before the warning<small>with simulated behaviour</small></th><td data-status="metrics.files_lost_before_warning">Not measured</td></tr>
 <tr><th scope="row">Time until the warning<small>from the first damaged file</small></th><td data-status="metrics.seconds_to_warning">Not measured</td></tr>
 <tr><th scope="row">Wrong warnings<small>during simulated everyday work</small></th><td data-status="metrics.false_warnings">Not measured</td></tr>
+<tr><th scope="row">Documents lost before automatic stop<small>PC left alone with it on, simulated</small></th><td data-status="metrics.auto_stop">Not measured</td></tr>
 <tr><th scope="row">Memory while idle<small>on an old PC</small></th><td data-status="metrics.idle_memory">Not measured</td></tr>
 </tbody>
 </table>

@@ -2,8 +2,9 @@
 ================================
 
 이 프로그램은 인터넷이 없는 오래된 Windows PC 에서 랜섬웨어로 보이는 파일
-변화를 일찍 알아채고 다음 조치를 화면으로 알려 줍니다. 경고만 합니다.
-랜섬웨어를 스스로 멈추거나 치료하거나 파일을 되돌리지는 않습니다.
+변화를 일찍 알아채고 다음 조치를 화면으로 알려 줍니다. 기본은 경고만 합니다.
+랜섬웨어를 치료하거나 파일을 되돌리지는 않습니다. 설치할 때 '자동 멈춤'을
+켜면, 사람이 없을 때 PC 를 스스로 최대 절전합니다(아래 설치하기).
 
 [시험판] 실제 Windows PC 에서는 아직 검증하지 않았습니다. 무해한 모의 행위로만
 시험했습니다. 일하는 PC 에 넣기 전에 다른 PC 에서 먼저 써 보세요.
@@ -28,6 +29,18 @@ CHECK.bat 에 폴더나 드라이브를 끌어다 놓습니다. 두 번 누르�
 2. INSTALL.bat 을 두 번 누릅니다. 관리자 권한을 한 번 묻습니다.
 설치하면 %ProgramFiles%\Ransome 에 복사되고 로그인할 때 자동으로 시작합니다.
 제거할 때는 UNINSTALL.bat 을 두 번 누릅니다.
+
+설치할 때 "이 컴퓨터는 사람이 없을 때가 많습니까?" 하고 묻습니다(자동 멈춤).
+'예'를 누르면, '위험' 경고 뒤 60초 동안 아무도 키보드나 마우스를 쓰지 않을
+때 PC 를 스스로 최대 절전합니다. 다시 켜면 경고 화면이 남아 있습니다.
+늘 사람이 앞에 있는 PC 는 '아니요'를 누르세요. 기본은 '아니요'입니다.
+- 남은 시간이 화면에 보이는 동안 마우스를 움직이거나 키를 누르면 취소됩니다.
+- '경고'(2단계)에서는 멈추지 않습니다. 기다리는 60초 동안에도 파일은
+  계속 망가질 수 있습니다.
+- 최대 절전이 안 되는 PC, no_poweroff=1 인 PC 에서는 돌지 않습니다.
+  stop_action=1(전원 끄기)인 PC 에서는 최대 절전 대신 전원을 끕니다.
+- 여러 대에 묻지 않고 넣으려면 INSTALL.bat --auto-stop yes (또는 no).
+  나중에 rg.ini 의 auto_stop_sec 로 바꿉니다(0 끔, 10~3600 초).
 
 낯선 파일 두 개가 보이면
 ------------------------
@@ -57,7 +70,9 @@ What it does
 ------------
 This program watches old Windows PCs that are not on the Internet. It looks
 for file changes that look like ransomware and shows what to do next. It only
-warns. It does not stop ransomware by itself, remove it, or restore files.
+warns by default. It does not remove ransomware or restore files. If you
+switch on automatic stop at installation, it hibernates the PC by itself when
+nobody is there (see Installing).
 
 [Test version] It has not been verified on real Windows PCs yet, only with
 harmless simulated behaviour. Try it on a spare PC before a working one.
@@ -82,6 +97,19 @@ Installing
 2. Double-click INSTALL.bat. Windows asks for permission once.
 It copies itself to %ProgramFiles%\Ransome and starts at logon. To remove it,
 double-click UNINSTALL.bat.
+
+During installation it asks whether the PC is often left alone (automatic
+stop). If you answer Yes, after a Danger warning the PC hibernates itself when
+nobody touches the keyboard or mouse for 60 seconds. The warning is still on
+the screen when it is switched on again. Answer No for PCs that always have
+someone in front of them. No is the default.
+- Moving the mouse or pressing a key while the countdown shows cancels it.
+- It does not stop at Warning (level 2). Files can keep breaking during the
+  60-second wait.
+- It does not run on PCs that cannot hibernate, or with no_poweroff=1.
+  With stop_action=1 (power off) it powers the PC off instead of hibernating.
+- To install on many PCs without the question: INSTALL.bat --auto-stop yes
+  (or no). Change it later with auto_stop_sec in rg.ini (0 off, 10-3600 s).
 
 If you see two unfamiliar files
 -------------------------------
