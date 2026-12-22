@@ -1,4 +1,4 @@
-# 랜섬 경보기 (ransome)
+# 눈치 Nunchi — 랜섬웨어 조기 경보기 (ransome)
 
 인터넷이 없는 구형 Windows PC 에서 랜섬웨어로 보이는 파일 변경을 알아채고, 화면에 다음 조치를 크게 보여 주는 프로그램입니다.
 기본은 경고만 합니다. 사람이 없을 때가 많은 PC 는 설치할 때 **자동 멈춤**을 켤 수 있습니다: '위험' 경고 뒤 60초 동안 아무도 키보드나 마우스를 쓰지 않으면 PC 를 최대 절전합니다.
@@ -65,4 +65,12 @@ python3 tools/pack.py build rgagent.exe out --version 1 --key <서명 열쇠>
 ## 보안 문제 알리기와 사용 조건
 
 보안 문제는 [SECURITY.md](SECURITY.md) 의 방법으로 알려 주세요.
-아직 라이선스를 정하지 않았습니다. 코드를 읽고 시험해 보는 것은 자유이지만, 쓰거나 고쳐서 다시 배포하려면 먼저 물어 주세요.
+사용 조건은 [PolyForm Noncommercial 1.0.0](LICENSE.md) 입니다(저작권 아바다 주식회사). 소스는 공개하지만 OSI 가 말하는 오픈소스는 아닙니다.
+
+- **무료로 쓸 수 있는 곳**: 개인의 공부·연구·시험, 비영리 단체, 학교, 공공 연구기관, 공공 안전·보건 기관, 정부기관.
+- **회사가 업무에 쓰려면** 회사 PC 를 지키는 데 쓰는 경우를 포함해 아바다 주식회사와 따로 계약해야 합니다. 문의: <https://abada.kr/contact>
+- 가져다 쓴 공개 소프트웨어는 각자의 허가 조건을 따릅니다(`third_party/`).
+
+이 요약은 이해를 돕기 위한 것이고, 효력은 [LICENSE.md](LICENSE.md) 의 영어 원문에 있습니다.
+
+*Licence: PolyForm Noncommercial 1.0.0, copyright 아바다 주식회사 (ABADA). Free for personal, non-profit, educational, public-research and government use; any company use, including protecting its own PCs, needs a separate agreement with ABADA.*

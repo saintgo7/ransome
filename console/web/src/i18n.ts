@@ -18,7 +18,7 @@ export function setLang(l: Lang): void {
 export const p = (pair: Pair): string => pick(pair, lang);
 
 const T = {
-  app: ['랜섬 경보기', 'Ransom Alarm'],
+  app: ['눈치', 'Nunchi'],
   demo_band: ['시연 자료', 'Demo data'],
   demo_more: ['실제 PC 가 아니고, 눌러도 저장되지 않습니다.', 'These are not real PCs and nothing you press is saved.'],
   nav: ['주 메뉴', 'Main menu'],
@@ -79,7 +79,7 @@ const T = {
   board_need0_more: ['주의, 경고, 위험이 뜬 PC 가 여기에 나타납니다.', 'PCs with a caution, warning or danger appear here.'],
   board_rest: ['나머지 PC {n}대', 'Other PCs: {n}'],
   board_none: ['아직 연결된 PC 가 없습니다', 'No PC is connected yet'],
-  board_none_more: ['PC 에 랜섬 경보기를 설치하고 이 콘솔의 열쇠를 넣으면 1분 안에 나타납니다.', 'Install Ransom Alarm on a PC with this console’s key and it appears within a minute.'],
+  board_none_more: ['PC 에 눈치를 설치하고 이 콘솔의 열쇠를 넣으면 1분 안에 나타납니다.', 'Install Nunchi on a PC with this console’s key and it appears within a minute.'],
   board_how: ['PC 추가하는 법', 'How to add a PC'],
   board_find: ['PC 이름 찾기', 'Find a PC'],
   board_nofind: ['찾는 조건에 맞는 PC 가 없습니다.', 'No PC matches.'],
@@ -205,7 +205,7 @@ const T = {
   qr_big: ['사진이 12MB 보다 큽니다. 크기를 줄여서 올려 주세요.', 'The photo is larger than 12 MB. Make it smaller first.'],
   qr_ok: ['확인값이 맞습니다. 글이 바르게 읽혔습니다.', 'The check value is right. The text was read correctly.'],
   qr_badcrc: ['확인값이 맞지 않습니다. 이 내용을 그대로 믿지 말고 경고 화면과 대조하거나 다시 찍어 주세요.', 'The check value is wrong. Do not rely on this; compare it with the warning screen or take the photo again.'],
-  qr_foreign: ['랜섬 경보기의 QR 이 아닙니다. 들어 있는 글은 아래와 같습니다.', 'This is not a Ransom Alarm QR. It contains the text below.'],
+  qr_foreign: ['눈치의 QR 이 아닙니다. 들어 있는 글은 아래와 같습니다.', 'This is not a Nunchi QR. It contains the text below.'],
   qr_raw: ['QR 에 든 글', 'Text in the QR'],
   qr_level: ['단계', 'Level'],
   qr_time: ['시각', 'Time'],
@@ -225,6 +225,7 @@ const T = {
   b_ok: ['써도 되는 꾸러미입니다', 'This bundle is fine to use'],
   b_ok_more: ['서명과 파일이 모두 맞습니다.', 'The signature and every file match.'],
   b_dev: ['개발용 열쇠로 서명한 시험판입니다. 업무용 PC 에는 쓰지 마세요.', 'Signed with the development key. Do not use it on work PCs.'],
+  b_pre: ['아직 현장 검증 전인 시험판입니다. 일하는 PC 에 넣기 전에 다른 PC 에서 먼저 써 보세요.', 'This is a test version, not yet proven in the field. Try it on a spare PC before a working one.'],
   b_bad: ['이 꾸러미를 쓰지 마세요', 'Do not use this bundle'],
   b_bad_more: ['만든 뒤에 달라진 곳이 {n}군데 있습니다. 새 꾸러미를 다시 만들어 검사해 주세요.', '{n} things differ from the original. Make a new bundle and check it again.'],
   b_bad_0: ['검사를 통과하지 못했습니다. 새 꾸러미를 다시 만들어 검사해 주세요.', 'It did not pass. Make a new bundle and check it again.'],

@@ -1,4 +1,4 @@
-﻿RANSOME — 랜섬웨어 조기 경보기 (한국어)
+﻿눈치 (NUNCHI) — 랜섬웨어 조기 경보기 (한국어)
 ================================
 
 이 프로그램은 인터넷이 없는 오래된 Windows PC 에서 랜섬웨어로 보이는 파일
@@ -62,8 +62,13 @@ USB 나 CD 로 실행했다면 끝낼 때, 설치했다면 제거할 때 스스�
 이 프로그램은 랜섬웨어 자체를 막는 백신이 아닙니다. 경고를 보고 사람이
 조치해야 합니다.
 
+사용 조건: 개인, 비영리 단체, 학교, 공공 연구기관, 정부기관은 무료로 쓸 수
+있습니다. 회사가 업무에 쓰려면(회사 PC 를 지키는 데 쓰는 경우 포함) 아바다
+주식회사와 따로 계약해야 합니다. 조건 원문은 LICENSES.txt(PolyForm
+Noncommercial 1.0.0), 문의는 abada.kr/contact 입니다.
 
-RANSOME — Ransomware early warning (English)
+
+NUNCHI — Ransomware early warning (English)
 ==================================
 
 What it does
@@ -130,3 +135,9 @@ Warning levels
 
 This is not an antivirus and does not stop ransomware by itself. A person must
 act on the warning.
+
+Terms of use: free for individuals, non-profits, schools, public research
+bodies and government institutions. A company using it for its business,
+including protecting its own PCs, needs a separate agreement with ABADA
+(아바다 주식회사). Full terms: LICENSES.txt (PolyForm Noncommercial 1.0.0).
+Contact: abada.kr/contact

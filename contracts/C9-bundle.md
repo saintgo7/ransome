@@ -13,7 +13,7 @@ RANSOME/
   CHECK.bat            끌어다 놓은 폴더나 드라이브를 한 번 점검(--check)
   INSTALL.bat          설치(--install. 관리자 권한은 프로그램이 스스로 한 번 묻는다)
   UNINSTALL.bat        제거(--uninstall)
-  LICENSES.txt         가져다 쓴 공개 소프트웨어의 허가 글(`tools/notices.py` 가 모은 것)
+  LICENSES.txt         이 프로그램의 사용 조건(`LICENSE.md`)과 가져다 쓴 공개 소프트웨어의 허가 글(`tools/notices.py` 가 모은 것)
   MANIFEST.txt MANIFEST.sig
   guide/guide.html     오프라인 안내
   guide/print.html     인쇄용 한 장

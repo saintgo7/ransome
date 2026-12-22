@@ -17,7 +17,7 @@
 | 작은 판별 모델은 시험했지만 규칙보다 낫지 않아 넣지 않았다 | `docs/eval/tree-model.md` |
 | 콘솔의 분석 모델은 실험 기능이고 기본은 꺼져 있다 | `docs/eval/llm.md`, `contracts/C10-analyst.md` |
 | USB 나 CD 로 바로 실행할 수 있고 관리자 권한이 없어도 된다 | `gates/W2-08.sh`, `contracts/C9-bundle.md` |
-| 꾸러미는 개발용 열쇠로 서명했고 상용 코드 서명은 없다 | `rgpackaging/`, `site/data/release.json` |
+| 꾸러미는 4판부터 배포용 열쇠로 서명했고(3판까지는 개발용), Windows 상용 코드 서명은 없다 | `rgpackaging/`, `site/data/release.json` |
 
 ## 말하면 안 되는 것
 

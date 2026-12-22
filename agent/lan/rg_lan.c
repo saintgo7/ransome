@@ -160,6 +160,7 @@ static uint8_t get_os_code(void) {
 
 static int is_dev_build(void) {
   int i;
+  if (RG_PRERELEASE) return 1; /* 출시 열쇠가 있어도 현장 검증 전에는 시험용으로 알린다 */
   for (i = 0; i < 32; i++) if (RG_PUBKEY_REL[i] != 0) return 0;
   return 1;
 }

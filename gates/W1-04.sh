@@ -51,14 +51,14 @@ act "RG DEMO ack" "$WAKE; xdotool mousemove 800 545 click 1; sleep .3; xdotool k
 # 움직임이 멎어 단계가 0 이 되어도 경고는 사람이 닫을 때까지 남는다
 xw_run 5000 --level 2 --fall 1500 || fail "fall"; sleep 3; xw_shot "$XW/s.png"; xw_wait
 [ "$(zbarimg --raw -q "$XW/s.png")" = "$(cat $D/expect/normal-L2-ko.txt)" ] || fail "조용해지자 경고가 사라짐"
-win(){ xdotool search --onlyvisible --name '랜섬 경보기' 2>/dev/null | wc -l; }
+win(){ xdotool search --onlyvisible --name '눈치' 2>/dev/null | wc -l; }
 xw_run 8000 --level 2 --fall 1500 || fail "close"; sleep 2; eval "$WAKE"; n=$(win); xdotool key Escape; sleep 1.2; m=$(win); xdotool mousemove 972 696; eval "$CLICK"; sleep .8; k=$(win); xw_wait
 [ "$n" -ge 1 ] && [ "$m" -ge 1 ] && [ "$k" -eq 0 ] || fail "조용해진 뒤 작은 띠를 거쳐 닫히지 않음($n $m $k)"
 echo "persist ok"
 # 작게 줄여 놓아도 단계가 오르면 다시 화면 전체로 뜬다
 xw_run 9000 --level 2 --rise 3 || fail "rise"; sleep 1.2; eval "$WAKE"; xdotool key Escape; sleep 0.5; xw_shot "$XW/strip.png"; sleep 4; xw_shot "$XW/s.png"; xw_wait
 [ -z "$(zbarimg --raw -q "$XW/strip.png")" ] && [ "$(zbarimg --raw -q "$XW/s.png")" = "$(cat $D/expect/normal-L3-ko.txt)" ] || fail "작은 띠에서 다시 커지지 않음"
-xw_run 800 --level 3 --fixture record || fail "record"; [ -z "$(xdotool search --name '랜섬 경보기' 2>/dev/null)" ] || fail "기록만 하는 설정인데 창이 뜸"; xw_wait
+xw_run 800 --level 3 --fixture record || fail "record"; [ -z "$(xdotool search --name '눈치' 2>/dev/null)" ] || fail "기록만 하는 설정인데 창이 뜸"; xw_wait
 grep -qx "RG UI 3" "$XW/log" || fail "기록만 할 때 RG UI 줄이 없음"
 # 자동 멈춤: 아무도 없으면 정한 시간 뒤 스스로 멈추고, 마우스나 키보드를 쓰면 취소한다(시연은 범위 없이 초를 받는다)
 act "RG AUTOSTOP fire" "sleep 2" --level 3 --auto 2

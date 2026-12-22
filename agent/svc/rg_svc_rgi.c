@@ -703,6 +703,7 @@ static int init(rg_host *h)
   S.portable = cfg->portable;
   S.test_flag = 1;
   for (i = 0; i < 32; i++) if (RG_PUBKEY_REL[i] != 0) S.test_flag = 0;
+  if (RG_PRERELEASE) S.test_flag = 1; /* 현장 검증 전에는 열쇠와 상관없이 시험용 */
   if (!GetUserNameW(S.user, &un)) S.user[0] = 0;
   n = 64;
   if (!GetComputerNameW(S.host, &n)) S.host[0] = 0;

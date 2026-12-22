@@ -1,4 +1,4 @@
-랜섬 경보기 콘솔 (시험판)
+눈치 콘솔 (시험판)
 ========================
 
 같은 사내망의 최신 PC(64비트 Windows) 한 대에서 돌리는 프로그램입니다.
@@ -31,7 +31,7 @@
 - 자료는 rg-data 폴더에만 있습니다. 지우려면 콘솔을 끄고 폴더를 지웁니다.
 
 
-Ransom Alarm console (test version)
+Nunchi console (test version)
 ===================================
 
 Runs on one modern PC (64-bit Windows) on the local network and shows which PC
@@ -52,3 +52,9 @@ raised a warning. No Internet is needed. Not yet verified on real Windows PCs.
 Use it only inside the local network. Messages are protected against forgery
 but not encrypted. Anyone with the site_key can send false messages.
 rg-console.exe --demo shows the screens with made-up data.
+
+Terms of use: free for individuals, non-profits, schools, public research
+bodies and government institutions. A company using it for its business,
+including protecting its own PCs, needs a separate agreement with ABADA
+(아바다 주식회사). Full terms: LICENSES.txt (PolyForm Noncommercial 1.0.0).
+Contact: abada.kr/contact

@@ -2,7 +2,7 @@
 #include "rg_host.h"
 #include "rg_strings.h"
 static const wchar_t *const ko[RGS_COUNT] = {
-  L"랜섬 경보기",
+  L"눈치 랜섬 경보기",
   L"평소와 다른 파일 변경이 있습니다",
   L"지금 압축·백업·파일 정리를 하고 계신가요?",
   L"예, 제가 하는 작업입니다",
@@ -38,10 +38,10 @@ static const wchar_t *const ko[RGS_COUNT] = {
   L"1 랜선/외장하드/USB 뽑기",
   L"2 담당자에게 전화",
   L"3 이 컴퓨터를 만지지 않기",
-  L"랜섬 경보기를 설치했습니다.\n이 컴퓨터를 켤 때마다 저절로 시작합니다.",
+  L"눈치를 설치했습니다.\n이 컴퓨터를 켤 때마다 저절로 시작합니다.",
   L"설치하지 못했습니다. 단계 %d, 오류 %d",
   L"설치하려면 관리자 권한이 필요합니다.",
-  L"랜섬 경보기를 제거했습니다. 사건 기록은 남겨 두었습니다.",
+  L"눈치를 제거했습니다. 사건 기록은 남겨 두었습니다.",
   L"PIN 이 맞지 않아 제거하지 않았습니다.",
   L"확인한 파일 %d개에서 이상한 점을 찾지 못했습니다.",
   L"확인한 파일 %d개 가운데 %d개가 수상합니다.\n열지 말고 담당자에게 보여 주세요.",
@@ -64,7 +64,7 @@ static const wchar_t *const ko[RGS_COUNT] = {
   L"이 컴퓨터는 사람이 없을 때가 많습니까? (밤새 켜 두는 PC, 무인 PC)\n\n[예]를 누르면 '위험' 경고가 뜬 뒤 60초 동안 아무도 키보드나 마우스를 쓰지 않을 때 이 컴퓨터를 스스로 최대 절전합니다. 다시 켜면 경고 화면이 남아 있습니다.\n\n사람이 늘 앞에 있는 컴퓨터는 [아니요]를 누르세요. 나중에 rg.ini 의 auto_stop_sec 로 바꿀 수 있습니다.",
 };
 static const wchar_t *const en[RGS_COUNT] = {
-  L"Ransom Alarm",
+  L"Nunchi Ransom Alarm",
   L"Unusual file changes detected",
   L"Are you compressing, backing up or tidying files right now?",
   L"Yes, this is me",
@@ -100,10 +100,10 @@ static const wchar_t *const en[RGS_COUNT] = {
   L"1 Unplug LAN/drives/USB",
   L"2 Call your contact",
   L"3 Do not touch this PC",
-  L"Ransom Alarm is installed.\nIt starts by itself whenever this computer is turned on.",
+  L"Nunchi is installed.\nIt starts by itself whenever this computer is turned on.",
   L"Installation failed. Step %d, error %d",
   L"Administrator rights are needed to install.",
-  L"Ransom Alarm has been removed. Incident records were kept.",
+  L"Nunchi has been removed. Incident records were kept.",
   L"The PIN is wrong. Nothing was removed.",
   L"Checked %d files. Nothing suspicious was found.",
   L"%d files checked, %d look suspicious.\nDo not open them. Show your contact.",
