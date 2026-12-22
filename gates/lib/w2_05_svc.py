@@ -112,23 +112,26 @@ def records() -> "list[pathlib.Path]":
     return [p for p in C.rglob("*.json") if p.parent.name == "incidents"]
 
 
-for p in records():
-    p.unlink()
-for portable in ("1", "0"):
+# 틱을 그대로 한 번, 2^31 밀어 한 번 돈다. 둘 중 하나는 반드시 켠 지 24.8일이 넘은 PC(틱 2^31 이상)와 같다.
+# 2026-12-22: 0 을 '지금'으로 쓴 타이머 때문에 오래 켠 PC 에서 콘솔로 영영 보내지 않던 결함을 이것으로 잡는다
+for skew in ("0", "2147483648"):
+    for p in records():
+        p.unlink()
+    for portable in ("1", "0"):
+        got.clear()
+        rc, out = w(str(exe), "--portable", portable, "--site-key", KEY.hex(), "--console", f"127.0.0.1:{srv.server_port}", "--levels", "500:1,1500:2,3000:3", "--run-ms", "6000", "--tick-skew", skew)
+        ck(rc == 0, f"모듈 실행 {rc} {out[-300:]}")
+        ck(len(got) >= 2, f"[틱+{skew}] 콘솔로 보낸 기록 {len(got)}개(2단계와 3단계에 한 번씩)")
+        for path, mac, b in got:
+            ck(path == "/api/incidents" and hmac.compare_digest(mac, hmac.new(KEY, b, hashlib.sha256).hexdigest()), "보낸 기록의 주소 또는 MAC 이 틀림")
+        ck(bool(records()) == (portable == "0"), f"[틱+{skew}] portable={portable} 일 때 파일 {len(records())}개")
+    last = got[-1:]
+    # 콘솔이 잠깐 안 되면(503) 같은 기록을 다시 보낸다
     got.clear()
-    rc, out = w(str(exe), "--portable", portable, "--site-key", KEY.hex(), "--console", f"127.0.0.1:{srv.server_port}", "--levels", "500:1,1500:2,3000:3", "--run-ms", "6000")
-    ck(rc == 0, f"모듈 실행 {rc} {out[-300:]}")
-    ck(len(got) >= 2, f"콘솔로 보낸 기록 {len(got)}개(2단계와 3단계에 한 번씩)")
-    for path, mac, b in got:
-        ck(path == "/api/incidents" and hmac.compare_digest(mac, hmac.new(KEY, b, hashlib.sha256).hexdigest()), "보낸 기록의 주소 또는 MAC 이 틀림")
-    ck(bool(records()) == (portable == "0"), f"portable={portable} 일 때 파일 {len(records())}개")
-last = got[-1:]
-# 콘솔이 잠깐 안 되면(503) 같은 기록을 다시 보낸다
-got.clear()
-fail[0] = 1
-w(str(exe), "--portable", "1", "--site-key", KEY.hex(), "--console", f"127.0.0.1:{srv.server_port}", "--levels", "500:2", "--run-ms", "6000")
-ck(len(got) == 2, f"503 뒤 다시 보내지 않았거나 너무 많이 보냄: {len(got)}번")
-got[:] = last
+    fail[0] = 1
+    w(str(exe), "--portable", "1", "--site-key", KEY.hex(), "--console", f"127.0.0.1:{srv.server_port}", "--levels", "500:2", "--run-ms", "6000", "--tick-skew", skew)
+    ck(len(got) == 2, f"[틱+{skew}] 503 뒤 다시 보내지 않았거나 너무 많이 보냄: {len(got)}번")
+    got[:] = last
 WANT = {"schema", "incident_id", "agent_id", "host", "os_code", "wall", "level", "total", "fam", "feat", "timeline", "paths", "suspects", "cmds", "caps", "test_flag"}
 for raw in [p.read_bytes() for p in records()] + [b for _, _, b in got[-1:]]:
     try:

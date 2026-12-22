@@ -9,6 +9,11 @@
 #define RG_MAX_ROOTS 32
 #define RG_MAX_SUSPECTS 3
 #define RG_EVAL_MS 250u   /* 점수 계산 간격 */
+
+/* 모듈이 쓰는 틱(ms). 실제 에이전트는 GetTickCount 그대로(rg_tick_skew=0)이고,
+   모의 호스트만 --tick-skew 로 밀어 켠 지 24.8일이 넘은 PC(틱 2^31 이상)를 흉내 낸다 */
+extern uint32_t rg_tick_skew;
+uint32_t rg_tick(void);
 #define RG_AUTO_STOP_MIN 10    /* auto_stop_sec 의 범위(초) */
 #define RG_AUTO_STOP_MAX 3600
 

@@ -90,7 +90,7 @@ done:
 
 static int rate_allow(void)
 {
-  DWORD now = GetTickCount();
+  DWORD now = rg_tick();
   int i, recent = 0;
   for (i = 0; i < g_nstarts; i++)
     if ((int32_t)(now - g_starts[i]) < 3600000) recent++;

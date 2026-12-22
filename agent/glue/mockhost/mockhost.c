@@ -1,6 +1,6 @@
 /* 모듈 하나만 떼어 시험하는 껍데기. agent/main 대신 링크한다(제품에는 들어가지 않는다).
    --site-key <64자리 16진수> --site <이름> --console <주소> --lan-port <n> --lan-dest <IPv4> --lan 1 --portable 1
-   --levels <ms>:<단계>,<ms>:<단계>…  --run-ms <n>
+   --levels <ms>:<단계>,<ms>:<단계>…  --run-ms <n>  --tick-skew <n>(틱을 n ms 밀어 오래 켠 PC 흉내)
    표준 출력: "EV <kind> <src> <flags> <aux> <pid>", "CAPS <n>", "SUS <n> <pid> <loc> <kbps> <이름>", "CMD <글>", 그 밖의 기록 줄 */
 #include "rg_host.h"
 #include "rg_event.h"
@@ -45,7 +45,7 @@ static void mock_story(rg_host *h) {
 }
 
 int rg_main(int argc, wchar_t **argv) {
-  int i; uint32_t t0 = GetTickCount(), run = 5000, last = 0; const wchar_t *lv = L"";
+  int i; uint32_t t0, run = 5000, last = 0; const wchar_t *lv = L"";
   rg_cfg *c = &H.cfg; c->lan_port = 47821; c->log_stdout = 1;
   for (i = 1; i + 1 < argc; i += 2) {
     const wchar_t *a = argv[i], *v = argv[i + 1];
@@ -58,15 +58,17 @@ int rg_main(int argc, wchar_t **argv) {
     else if (!lstrcmpW(a, L"--portable")) c->portable = num(&v);
     else if (!lstrcmpW(a, L"--levels")) lv = v;
     else if (!lstrcmpW(a, L"--run-ms")) run = (uint32_t)num(&v);
+    else if (!lstrcmpW(a, L"--tick-skew")) { uint32_t s = 0; while (*v >= '0' && *v <= '9') s = s * 10u + (uint32_t)(*v++ - '0'); rg_tick_skew = s; }
   }
+  t0 = rg_tick();
   for (i = 0; rg_modules[i]; i++) if (rg_modules[i]->init && rg_modules[i]->init(&H)) { char b[60]; wsprintfA(b, "INITFAIL %s", rg_modules[i]->name); out(b); }
   out("READY");
-  while (!H.quit && GetTickCount() - t0 < run) {
+  while (!H.quit && rg_tick() - t0 < run) {
     MSG m; DWORD r = MsgWaitForMultipleObjects((DWORD)H.nw, H.w, FALSE, 50, QS_ALLINPUT);
     if (r < (DWORD)H.nw) H.cb[r](&H, H.ctx[r]);
     while (PeekMessageW(&m, NULL, 0, 0, PM_REMOVE)) { TranslateMessage(&m); DispatchMessageW(&m); }
-    if (GetTickCount() - last < RG_EVAL_MS) continue;
-    last = GetTickCount();
+    if (rg_tick() - last < RG_EVAL_MS) continue;
+    last = rg_tick();
     if (*lv && lv[0] >= '0') { const wchar_t *p = lv; int at = num(&p); if (last - t0 >= (uint32_t)at) { p++; H.inc.level = num(&p); if (!H.inc.id) { H.inc.id = 0x1A2B3C4Du; GetLocalTime(&H.inc.began); } H.inc.files_est = 37; H.inc.fam[0] = 50; H.inc.fam[3] = 30; H.feat[9] = 12; H.feat[36] = 33; mock_story(&H); lv = *p == ',' ? p + 1 : L""; { char b[40]; wsprintfA(b, "SETLEVEL %d", H.inc.level); out(b); } } }
     for (i = 0; rg_modules[i]; i++) {
       rg_verdict v; int k; memset(&v, 0, sizeof v); v.level = H.inc.level; v.total = v.level ? 80 : 0; v.strong = v.level ? 2 : 0; for (k = 0; k < 9; k++) v.fam[k] = H.inc.fam[k];

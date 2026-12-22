@@ -57,6 +57,7 @@ typedef struct {
   int body_off;
   int retries;
   uint32_t next_try;
+  int backoff; /* next_try 가 유효할 때만 1. 0 을 '지금'으로 쓰면 켠 지 24.8일이 넘은 PC 에서 틱이 2^31 을 넘어 영영 기다린다 */
   int pending;
   char resp[80];
   int resp_len;
@@ -562,9 +563,11 @@ static void http_fail(uint32_t now, int retry)
   if (retry && S.retries < 3) {
     S.retries++;
     S.next_try = now + (1000u << (S.retries - 1));
+    S.backoff = 1;
     S.pending = 1;
   } else {
     S.retries = 0;
+    S.backoff = 0;
     S.pending = 0;
   }
 }
@@ -573,6 +576,7 @@ static void http_done(uint32_t now)
 {
   http_close();
   S.retries = 0;
+  S.backoff = 0;
   S.last_post_ms = now;
 }
 
@@ -597,7 +601,8 @@ static void start_http(rg_host *h, uint32_t now)
   u_long nb = 1;
   int r;
   if (!S.have_console || S.sock != INVALID_SOCKET) return;
-  if ((int32_t)(now - S.next_try) < 0) return;
+  if (S.backoff && (int32_t)(now - S.next_try) < 0) return;
+  S.backoff = 0;
   if (!build_body(h, S.body, RG_RGI_BODY_CAP, &S.body_len)) { S.pending = 0; return; }
   build_head();
   if (S.head_len == 0) { S.pending = 0; return; }
@@ -729,7 +734,7 @@ static int init(rg_host *h)
 static void on_verdict(rg_host *h, const rg_verdict *v, const int32_t feat[RG_NFEAT])
 {
   const rg_incident *inc = rg_host_incident(h);
-  uint32_t now = GetTickCount();
+  uint32_t now = rg_tick();
   int lvl = v->level;
   int changed = 0;
   int i;
@@ -763,8 +768,8 @@ static void on_verdict(rg_host *h, const rg_verdict *v, const int32_t feat[RG_NF
       S.last_level = 0;
       S.recording = 0;
       S.wall_ms = rg_u_unix_ms();
-      S.last_file_ms = 0;
-      S.last_post_ms = 0;
+      S.last_file_ms = now - 30000u; /* 바로 쓸 수 있게. 0 은 틱이 2^31 을 넘으면 미래가 된다 */
+      S.last_post_ms = now - 30000u;
       S.dirty = 1;
     } else {
       S.incident_id = 0;

@@ -310,7 +310,7 @@ static void heartbeat(rg_host *h, uint32_t now) {
 
 static int init(rg_host *h) {
   const rg_cfg *cfg = rg_host_cfg(h);
-  uint32_t now = (uint32_t)GetTickCount();
+  uint32_t now = rg_tick();
   int port;
   for (size_t i = 0; i < sizeof st; i++) ((uint8_t *)&st)[i] = 0;
   st.sock = INVALID_SOCKET;
@@ -342,7 +342,7 @@ static int init(rg_host *h) {
       st.dest[0] = a;
     }
   } else {
-    st.next_addr = 0;
+    st.next_addr = now; /* 0 은 틱이 2^31 을 넘으면 미래가 된다 */
   }
   if (net_open() == 0) {
     if (!st.fixed_dest) {
@@ -364,7 +364,7 @@ static void tick(rg_host *h, uint32_t now) {
   if (st.sock == INVALID_SOCKET) {
     if (!due(now, st.next_open)) return;
     if (net_open() != 0) { st.next_open = now + 30000u; return; }
-    st.next_addr = 0;
+    st.next_addr = now; /* 바로 주소를 새로 읽는다 */
   }
   if (!st.fixed_dest && due(now, st.next_addr)) {
     if (refresh_addrs() == 0) st.next_addr = now + 60000u;
@@ -416,7 +416,7 @@ static void on_verdict(rg_host *h, const rg_verdict *v, const int32_t feat[RG_NF
   st.mm60 = feat != NULL ? feat[9] : 0;
   st.caps = feat != NULL ? feat[36] : 0;
   lvl = v->level;
-  now = (uint32_t)GetTickCount();
+  now = rg_tick();
   if (lvl >= 2 && (st.prev_level < 2 || (lvl >= 3 && st.prev_level < 3))) {
     st.alert_phase = 1;
     st.alert_next = now + 1000u;
