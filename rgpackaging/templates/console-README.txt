@@ -53,8 +53,9 @@ Use it only inside the local network. Messages are protected against forgery
 but not encrypted. Anyone with the site_key can send false messages.
 rg-console.exe --demo shows the screens with made-up data.
 
-Terms of use: free for individuals, non-profits, schools, public research
-bodies and government institutions. A company using it for its business,
+Terms of use: free for personal study, research, testing and hobby use (not
+for business), and for non-profits, schools, public research bodies and
+government institutions. A company or sole trader using it for business,
 including protecting its own PCs, needs a separate agreement with ABADA
 (아바다 주식회사). Full terms: LICENSES.txt (PolyForm Noncommercial 1.0.0).
 Contact: abada.kr/contact

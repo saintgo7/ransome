@@ -62,10 +62,11 @@ USB 나 CD 로 실행했다면 끝낼 때, 설치했다면 제거할 때 스스�
 이 프로그램은 랜섬웨어 자체를 막는 백신이 아닙니다. 경고를 보고 사람이
 조치해야 합니다.
 
-사용 조건: 개인, 비영리 단체, 학교, 공공 연구기관, 정부기관은 무료로 쓸 수
-있습니다. 회사가 업무에 쓰려면(회사 PC 를 지키는 데 쓰는 경우 포함) 아바다
-주식회사와 따로 계약해야 합니다. 조건 원문은 LICENSES.txt(PolyForm
-Noncommercial 1.0.0), 문의는 abada.kr/contact 입니다.
+사용 조건: 개인이 공부·연구·시험·취미로 쓰거나(사업에 쓰지 않을 때), 비영리
+단체, 학교, 공공 연구기관, 정부기관이 쓰면 무료입니다. 회사나 개인사업자가
+업무에 쓰려면(회사 PC 를 지키는 데 쓰는 경우 포함) 아바다 주식회사와 따로
+계약해야 합니다. 조건 원문은 LICENSES.txt(PolyForm Noncommercial 1.0.0),
+문의는 abada.kr/contact 입니다.
 
 
 NUNCHI — Ransomware early warning (English)
@@ -136,8 +137,9 @@ Warning levels
 This is not an antivirus and does not stop ransomware by itself. A person must
 act on the warning.
 
-Terms of use: free for individuals, non-profits, schools, public research
-bodies and government institutions. A company using it for its business,
+Terms of use: free for personal study, research, testing and hobby use (not
+for business), and for non-profits, schools, public research bodies and
+government institutions. A company or sole trader using it for business,
 including protecting its own PCs, needs a separate agreement with ABADA
 (아바다 주식회사). Full terms: LICENSES.txt (PolyForm Noncommercial 1.0.0).
 Contact: abada.kr/contact

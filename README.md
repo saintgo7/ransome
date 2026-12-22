@@ -6,7 +6,7 @@
 
 *English: an offline ransomware early-warning program aimed at old Windows PCs (XP SP3 to 11). It watches for file changes that look like ransomware and shows the next steps in large type. By default it only warns; on PCs often left alone it can hibernate the PC 60 seconds after a Danger warning if nobody touches it. Test version, checked only under wine, never on real Windows yet.*
 
-**상태**: 개발 중. Windows 호환 환경(wine)에서 무해한 모의 행위로만 확인했고, **실제 Windows PC 에서는 아직 검증하지 않았습니다.**
+**상태**: 개발 중. Windows 호환 환경(wine)에서 무해한 모의 행위로 확인했습니다. 실제 Windows PC 는 한 대에서 시험해 본 것뿐이라(`docs/eval/windows-20261222.md`) **아직 검증하지 않았습니다.**
 말해도 되는 것과 안 되는 것은 [docs/CLAIMS.md](docs/CLAIMS.md) 에 근거와 함께 적어 둡니다.
 
 소개와 체험: <https://ransome.abada.kr> · 콘솔 시연: <https://ransome.abada.kr/console/>
@@ -67,10 +67,10 @@ python3 tools/pack.py build rgagent.exe out --version 1 --key <서명 열쇠>
 보안 문제는 [SECURITY.md](SECURITY.md) 의 방법으로 알려 주세요.
 사용 조건은 [PolyForm Noncommercial 1.0.0](LICENSE.md) 입니다(저작권 아바다 주식회사). 소스는 공개하지만 OSI 가 말하는 오픈소스는 아닙니다.
 
-- **무료로 쓸 수 있는 곳**: 개인의 공부·연구·시험, 비영리 단체, 학교, 공공 연구기관, 공공 안전·보건 기관, 정부기관.
-- **회사가 업무에 쓰려면** 회사 PC 를 지키는 데 쓰는 경우를 포함해 아바다 주식회사와 따로 계약해야 합니다. 문의: <https://abada.kr/contact>
+- **무료로 쓸 수 있는 곳**: 개인의 공부·연구·시험·취미(사업에 쓰지 않을 때), 비영리 단체, 학교, 공공 연구기관, 공공 안전·보건 기관, 정부기관.
+- **회사나 개인사업자가 업무에 쓰려면** 회사 PC 를 지키는 데 쓰는 경우를 포함해 아바다 주식회사와 따로 계약해야 합니다. 문의: <https://abada.kr/contact>
 - 가져다 쓴 공개 소프트웨어는 각자의 허가 조건을 따릅니다(`third_party/`).
 
 이 요약은 이해를 돕기 위한 것이고, 효력은 [LICENSE.md](LICENSE.md) 의 영어 원문에 있습니다.
 
-*Licence: PolyForm Noncommercial 1.0.0, copyright 아바다 주식회사 (ABADA). Free for personal, non-profit, educational, public-research and government use; any company use, including protecting its own PCs, needs a separate agreement with ABADA.*
+*Licence: PolyForm Noncommercial 1.0.0, copyright 아바다 주식회사 (ABADA). Free for personal study, research, testing and hobby use (not for business), and for non-profit, educational, public-research and government use; any business use, including a company protecting its own PCs, needs a separate agreement with ABADA.*
