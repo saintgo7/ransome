@@ -11,6 +11,8 @@
 
 소개와 체험: <https://ransome.abada.kr> · 콘솔 시연: <https://ransome.abada.kr/console/>
 
+만든 곳: 아바다 주식회사 (ABADA) · 문의: <https://abada.kr/contact> · 보안 문제는 [SECURITY.md](SECURITY.md)
+
 ## 쓰는 방법
 
 | 방법 | 하는 일 |
