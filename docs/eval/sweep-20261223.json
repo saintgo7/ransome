@@ -1,6 +1,6 @@
 {
- "date": "2026-12-22",
- "agent_sha256": "73171052b28c97bca6c78e70f5b698c58bcdf347cb4e58a3273141933d47229e",
+ "date": "2026-12-23",
+ "agent_sha256": "f9e5c3a3333225c5703d525209d711b1a37bdcd0a3970861dacfc4d981677b40",
  "rule": "문서 240개, 폴더 8개. 미끼는 맨 위 폴더에만 둘. 사람이 1초에 100개쯤 바꾸는 흉내. 0 조용함, 1 작은 창 질문, 2 경고, 3 위험",
  "summary": [
   {
@@ -218,7 +218,7 @@
    "touched": 85,
    "max_level": 1,
    "lines": [
-    "RG LEVEL 1 wall=1797945400066 tick=2790777603 total=45 strong=1 fam=0,45,0,0,0,0,0,0,0 files=0"
+    "RG LEVEL 1 wall=1797955999401 tick=2801377157 total=45 strong=1 fam=0,45,0,0,0,0,0,0,0 files=0"
    ]
   },
   {
@@ -227,7 +227,7 @@
    "touched": 85,
    "max_level": 1,
    "lines": [
-    "RG LEVEL 1 wall=1797945415084 tick=2790792622 total=45 strong=1 fam=0,45,0,0,0,0,0,0,0 files=0"
+    "RG LEVEL 1 wall=1797956014040 tick=2801391791 total=45 strong=1 fam=0,45,0,0,0,0,0,0,0 files=0"
    ]
   },
   {
@@ -236,7 +236,7 @@
    "touched": 85,
    "max_level": 1,
    "lines": [
-    "RG LEVEL 1 wall=1797945430389 tick=2790807926 total=45 strong=1 fam=0,45,0,0,0,0,0,0,0 files=0"
+    "RG LEVEL 1 wall=1797956029141 tick=2801406887 total=45 strong=1 fam=0,45,0,0,0,0,0,0,0 files=0"
    ]
   },
   {
@@ -245,7 +245,7 @@
    "touched": 244,
    "max_level": 1,
    "lines": [
-    "RG LEVEL 1 wall=1797945445173 tick=2790822706 total=45 strong=1 fam=0,45,0,0,0,0,0,0,0 files=0"
+    "RG LEVEL 1 wall=1797956044383 tick=2801422122 total=45 strong=1 fam=0,45,0,0,0,0,0,0,0 files=0"
    ]
   },
   {
@@ -254,7 +254,7 @@
    "touched": 244,
    "max_level": 1,
    "lines": [
-    "RG LEVEL 1 wall=1797945461811 tick=2790839339 total=45 strong=1 fam=0,45,0,0,0,0,0,0,0 files=0"
+    "RG LEVEL 1 wall=1797956060968 tick=2801438702 total=45 strong=1 fam=0,45,0,0,0,0,0,0,0 files=0"
    ]
   },
   {
@@ -263,7 +263,7 @@
    "touched": 244,
    "max_level": 1,
    "lines": [
-    "RG LEVEL 1 wall=1797945478712 tick=2790856237 total=45 strong=1 fam=0,45,0,0,0,0,0,0,0 files=0"
+    "RG LEVEL 1 wall=1797956077753 tick=2801455484 total=45 strong=1 fam=0,45,0,0,0,0,0,0,0 files=0"
    ]
   },
   {
@@ -272,7 +272,7 @@
    "touched": 93,
    "max_level": 1,
    "lines": [
-    "RG LEVEL 1 wall=1797945495163 tick=2790872684 total=45 strong=1 fam=0,45,0,0,0,0,0,0,0 files=0"
+    "RG LEVEL 1 wall=1797956094798 tick=2801472523 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
    ]
   },
   {
@@ -281,7 +281,7 @@
    "touched": 93,
    "max_level": 1,
    "lines": [
-    "RG LEVEL 1 wall=1797945510191 tick=2790887710 total=45 strong=1 fam=0,45,0,0,0,0,0,0,0 files=0"
+    "RG LEVEL 1 wall=1797956110033 tick=2801487757 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
    ]
   },
   {
@@ -290,7 +290,7 @@
    "touched": 93,
    "max_level": 1,
    "lines": [
-    "RG LEVEL 1 wall=1797945526125 tick=2790903642 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+    "RG LEVEL 1 wall=1797956124276 tick=2801501997 total=45 strong=1 fam=0,45,0,0,0,0,0,0,0 files=0"
    ]
   },
   {
@@ -320,7 +320,7 @@
    "touched": 1,
    "max_level": 1,
    "lines": [
-    "RG LEVEL 1 wall=1797945589751 tick=2790967262 total=45 strong=1 fam=0,45,0,0,0,0,0,0,0 files=0"
+    "RG LEVEL 1 wall=1797956188868 tick=2801566585 total=45 strong=1 fam=0,45,0,0,0,0,0,0,0 files=0"
    ]
   },
   {
@@ -329,7 +329,7 @@
    "touched": 1,
    "max_level": 1,
    "lines": [
-    "RG LEVEL 1 wall=1797945604034 tick=2790981550 total=45 strong=1 fam=0,45,0,0,0,0,0,0,0 files=0"
+    "RG LEVEL 1 wall=1797956203033 tick=2801580749 total=45 strong=1 fam=0,45,0,0,0,0,0,0,0 files=0"
    ]
   },
   {
@@ -338,7 +338,7 @@
    "touched": 1,
    "max_level": 1,
    "lines": [
-    "RG LEVEL 1 wall=1797945618157 tick=2790995668 total=45 strong=1 fam=0,45,0,0,0,0,0,0,0 files=0"
+    "RG LEVEL 1 wall=1797956217368 tick=2801595085 total=45 strong=1 fam=0,45,0,0,0,0,0,0,0 files=0"
    ]
   },
   {
@@ -368,7 +368,7 @@
    "touched": 2,
    "max_level": 1,
    "lines": [
-    "RG LEVEL 1 wall=1797945674705 tick=2791052216 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+    "RG LEVEL 1 wall=1797956273517 tick=2801651235 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
    ]
   },
   {
@@ -377,7 +377,7 @@
    "touched": 2,
    "max_level": 1,
    "lines": [
-    "RG LEVEL 1 wall=1797945692045 tick=2791069556 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+    "RG LEVEL 1 wall=1797956291141 tick=2801668861 total=45 strong=1 fam=0,45,0,0,0,0,0,0,0 files=0"
    ]
   },
   {
@@ -386,7 +386,7 @@
    "touched": 2,
    "max_level": 1,
    "lines": [
-    "RG LEVEL 1 wall=1797945709924 tick=2791087434 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+    "RG LEVEL 1 wall=1797956308990 tick=2801686708 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
    ]
   },
   {
@@ -395,7 +395,7 @@
    "touched": 2,
    "max_level": 1,
    "lines": [
-    "RG LEVEL 1 wall=1797945727981 tick=2791105493 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+    "RG LEVEL 1 wall=1797956327156 tick=2801704875 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
    ]
   },
   {
@@ -404,7 +404,7 @@
    "touched": 2,
    "max_level": 1,
    "lines": [
-    "RG LEVEL 1 wall=1797945746120 tick=2791123633 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+    "RG LEVEL 1 wall=1797956345480 tick=2801723202 total=45 strong=1 fam=0,45,0,0,0,0,0,0,0 files=0"
    ]
   },
   {
@@ -413,7 +413,7 @@
    "touched": 2,
    "max_level": 1,
    "lines": [
-    "RG LEVEL 1 wall=1797945764843 tick=2791142356 total=45 strong=1 fam=0,45,0,0,0,0,0,0,0 files=0"
+    "RG LEVEL 1 wall=1797956364238 tick=2801741961 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
    ]
   },
   {
@@ -422,7 +422,7 @@
    "touched": 2,
    "max_level": 1,
    "lines": [
-    "RG LEVEL 1 wall=1797945782546 tick=2791160060 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+    "RG LEVEL 1 wall=1797956382331 tick=2801760054 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
    ]
   },
   {
@@ -431,7 +431,7 @@
    "touched": 2,
    "max_level": 1,
    "lines": [
-    "RG LEVEL 1 wall=1797945800511 tick=2791178025 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+    "RG LEVEL 1 wall=1797956399979 tick=2801777705 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
    ]
   },
   {
@@ -440,7 +440,7 @@
    "touched": 2,
    "max_level": 1,
    "lines": [
-    "RG LEVEL 1 wall=1797945818598 tick=2791196118 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+    "RG LEVEL 1 wall=1797956418150 tick=2801795876 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
    ]
   },
   {
@@ -449,7 +449,7 @@
    "touched": 2,
    "max_level": 1,
    "lines": [
-    "RG LEVEL 1 wall=1797945837772 tick=2791215289 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+    "RG LEVEL 1 wall=1797956436858 tick=2801814588 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
    ]
   },
   {
@@ -458,7 +458,7 @@
    "touched": 2,
    "max_level": 1,
    "lines": [
-    "RG LEVEL 1 wall=1797945855974 tick=2791233491 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+    "RG LEVEL 1 wall=1797956454615 tick=2801832345 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
    ]
   },
   {
@@ -467,7 +467,7 @@
    "touched": 2,
    "max_level": 1,
    "lines": [
-    "RG LEVEL 1 wall=1797945874437 tick=2791251954 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+    "RG LEVEL 1 wall=1797956473262 tick=2801850993 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
    ]
   },
   {
@@ -476,7 +476,7 @@
    "touched": 2,
    "max_level": 1,
    "lines": [
-    "RG LEVEL 1 wall=1797945891328 tick=2791268852 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+    "RG LEVEL 1 wall=1797956490187 tick=2801867923 total=45 strong=1 fam=0,45,0,0,0,0,0,0,0 files=0"
    ]
   },
   {
@@ -485,7 +485,7 @@
    "touched": 2,
    "max_level": 1,
    "lines": [
-    "RG LEVEL 1 wall=1797945909263 tick=2791286783 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+    "RG LEVEL 1 wall=1797956507853 tick=2801885584 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
    ]
   },
   {
@@ -494,7 +494,7 @@
    "touched": 2,
    "max_level": 1,
    "lines": [
-    "RG LEVEL 1 wall=1797945926749 tick=2791304271 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+    "RG LEVEL 1 wall=1797956525258 tick=2801902987 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
    ]
   },
   {
@@ -503,7 +503,7 @@
    "touched": 2,
    "max_level": 1,
    "lines": [
-    "RG LEVEL 1 wall=1797945944165 tick=2791321687 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+    "RG LEVEL 1 wall=1797956542532 tick=2801920261 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
    ]
   },
   {
@@ -512,7 +512,7 @@
    "touched": 2,
    "max_level": 1,
    "lines": [
-    "RG LEVEL 1 wall=1797945961909 tick=2791339430 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+    "RG LEVEL 1 wall=1797956559783 tick=2801937511 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
    ]
   },
   {
@@ -521,7 +521,7 @@
    "touched": 2,
    "max_level": 1,
    "lines": [
-    "RG LEVEL 1 wall=1797945979635 tick=2791357158 total=45 strong=1 fam=0,45,0,0,0,0,0,0,0 files=0"
+    "RG LEVEL 1 wall=1797956577267 tick=2801954998 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
    ]
   },
   {
@@ -530,8 +530,8 @@
    "touched": 2,
    "max_level": 2,
    "lines": [
-    "RG LEVEL 1 wall=1797945996918 tick=2791374440 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0",
-    "RG LEVEL 2 wall=1797946001013 tick=2791378543 total=75 strong=1 fam=0,55,0,0,0,20,0,0,0 files=0"
+    "RG LEVEL 1 wall=1797956594690 tick=2801972415 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0",
+    "RG LEVEL 2 wall=1797956598506 tick=2801976227 total=75 strong=1 fam=0,55,0,0,0,20,0,0,0 files=0"
    ]
   },
   {
@@ -540,8 +540,8 @@
    "touched": 2,
    "max_level": 2,
    "lines": [
-    "RG LEVEL 1 wall=1797946015034 tick=2791392554 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0",
-    "RG LEVEL 2 wall=1797946019128 tick=2791396656 total=75 strong=1 fam=0,55,0,0,0,20,0,0,0 files=0"
+    "RG LEVEL 1 wall=1797956612540 tick=2801990266 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0",
+    "RG LEVEL 2 wall=1797956616575 tick=2801994309 total=75 strong=1 fam=0,55,0,0,0,20,0,0,0 files=0"
    ]
   },
   {
@@ -550,8 +550,8 @@
    "touched": 2,
    "max_level": 2,
    "lines": [
-    "RG LEVEL 1 wall=1797946033361 tick=2791410883 total=45 strong=1 fam=0,45,0,0,0,0,0,0,0 files=0",
-    "RG LEVEL 2 wall=1797946037416 tick=2791414943 total=75 strong=1 fam=0,55,0,0,0,20,0,0,0 files=0"
+    "RG LEVEL 1 wall=1797956631217 tick=2802008941 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0",
+    "RG LEVEL 2 wall=1797956635025 tick=2802012759 total=75 strong=1 fam=0,55,0,0,0,20,0,0,0 files=0"
    ]
   },
   {
@@ -560,7 +560,7 @@
    "touched": 2,
    "max_level": 1,
    "lines": [
-    "RG LEVEL 1 wall=1797946051646 tick=2791429165 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+    "RG LEVEL 1 wall=1797956649083 tick=2802026808 total=45 strong=1 fam=0,45,0,0,0,0,0,0,0 files=0"
    ]
   },
   {
@@ -569,7 +569,7 @@
    "touched": 2,
    "max_level": 1,
    "lines": [
-    "RG LEVEL 1 wall=1797946068929 tick=2791446450 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+    "RG LEVEL 1 wall=1797956666365 tick=2802044090 total=45 strong=1 fam=0,45,0,0,0,0,0,0,0 files=0"
    ]
   },
   {
@@ -578,7 +578,7 @@
    "touched": 2,
    "max_level": 1,
    "lines": [
-    "RG LEVEL 1 wall=1797946088387 tick=2791465908 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+    "RG LEVEL 1 wall=1797956684027 tick=2802061750 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
    ]
   },
   {
@@ -587,7 +587,7 @@
    "touched": 2,
    "max_level": 1,
    "lines": [
-    "RG LEVEL 1 wall=1797946105410 tick=2791482928 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+    "RG LEVEL 1 wall=1797956701212 tick=2802078940 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
    ]
   },
   {
@@ -596,7 +596,7 @@
    "touched": 2,
    "max_level": 1,
    "lines": [
-    "RG LEVEL 1 wall=1797946122654 tick=2791500172 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+    "RG LEVEL 1 wall=1797956718506 tick=2802096231 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
    ]
   },
   {
@@ -605,7 +605,7 @@
    "touched": 2,
    "max_level": 1,
    "lines": [
-    "RG LEVEL 1 wall=1797946142292 tick=2791519815 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+    "RG LEVEL 1 wall=1797956736130 tick=2802113855 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
    ]
   },
   {
@@ -614,7 +614,7 @@
    "touched": 2,
    "max_level": 1,
    "lines": [
-    "RG LEVEL 1 wall=1797946160771 tick=2791538290 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+    "RG LEVEL 1 wall=1797956753208 tick=2802130932 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
    ]
   },
   {
@@ -623,7 +623,7 @@
    "touched": 2,
    "max_level": 1,
    "lines": [
-    "RG LEVEL 1 wall=1797946179740 tick=2791557260 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+    "RG LEVEL 1 wall=1797956772704 tick=2802150429 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
    ]
   },
   {
@@ -632,7 +632,7 @@
    "touched": 2,
    "max_level": 1,
    "lines": [
-    "RG LEVEL 1 wall=1797946201525 tick=2791579048 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+    "RG LEVEL 1 wall=1797956792380 tick=2802170105 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
    ]
   },
   {
@@ -641,8 +641,8 @@
    "touched": 2,
    "max_level": 2,
    "lines": [
-    "RG LEVEL 1 wall=1797946221355 tick=2791598875 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0",
-    "RG LEVEL 2 wall=1797946224937 tick=2791602447 total=75 strong=1 fam=0,55,0,0,0,20,0,0,0 files=0"
+    "RG LEVEL 1 wall=1797956811440 tick=2802189168 total=45 strong=1 fam=0,45,0,0,0,0,0,0,0 files=0",
+    "RG LEVEL 2 wall=1797956814992 tick=2802192705 total=75 strong=1 fam=0,55,0,0,0,20,0,0,0 files=0"
    ]
   },
   {
@@ -651,8 +651,8 @@
    "touched": 2,
    "max_level": 2,
    "lines": [
-    "RG LEVEL 1 wall=1797946240158 tick=2791617678 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0",
-    "RG LEVEL 2 wall=1797946243773 tick=2791621290 total=75 strong=1 fam=0,55,0,0,0,20,0,0,0 files=0"
+    "RG LEVEL 1 wall=1797956829992 tick=2802207719 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0",
+    "RG LEVEL 2 wall=1797956833559 tick=2802211277 total=75 strong=1 fam=0,55,0,0,0,20,0,0,0 files=0"
    ]
   },
   {
@@ -661,8 +661,8 @@
    "touched": 2,
    "max_level": 2,
    "lines": [
-    "RG LEVEL 1 wall=1797946261077 tick=2791638602 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0",
-    "RG LEVEL 2 wall=1797946264686 tick=2791642207 total=75 strong=1 fam=0,55,0,0,0,20,0,0,0 files=0"
+    "RG LEVEL 1 wall=1797956848671 tick=2802226402 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0",
+    "RG LEVEL 2 wall=1797956852494 tick=2802230210 total=75 strong=1 fam=0,55,0,0,0,20,0,0,0 files=0"
    ]
   },
   {
@@ -671,8 +671,8 @@
    "touched": 2,
    "max_level": 2,
    "lines": [
-    "RG LEVEL 1 wall=1797946280736 tick=2791658257 total=45 strong=1 fam=0,45,0,0,0,0,0,0,0 files=0",
-    "RG LEVEL 2 wall=1797946284689 tick=2791662205 total=75 strong=1 fam=0,55,0,0,0,20,0,0,0 files=0"
+    "RG LEVEL 1 wall=1797956866849 tick=2802244578 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0",
+    "RG LEVEL 2 wall=1797956870653 tick=2802248388 total=75 strong=1 fam=0,55,0,0,0,20,0,0,0 files=0"
    ]
   },
   {
@@ -681,8 +681,8 @@
    "touched": 2,
    "max_level": 2,
    "lines": [
-    "RG LEVEL 1 wall=1797946298607 tick=2791676129 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0",
-    "RG LEVEL 2 wall=1797946302451 tick=2791679980 total=75 strong=1 fam=0,55,0,0,0,20,0,0,0 files=0"
+    "RG LEVEL 1 wall=1797956884819 tick=2802262548 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0",
+    "RG LEVEL 2 wall=1797956888371 tick=2802266093 total=75 strong=1 fam=0,55,0,0,0,20,0,0,0 files=0"
    ]
   },
   {
@@ -691,8 +691,8 @@
    "touched": 2,
    "max_level": 2,
    "lines": [
-    "RG LEVEL 1 wall=1797946318530 tick=2791696057 total=45 strong=1 fam=0,45,0,0,0,0,0,0,0 files=0",
-    "RG LEVEL 2 wall=1797946322484 tick=2791700010 total=75 strong=1 fam=0,55,0,0,0,20,0,0,0 files=0"
+    "RG LEVEL 1 wall=1797956902708 tick=2802280437 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0",
+    "RG LEVEL 2 wall=1797956906540 tick=2802284278 total=75 strong=1 fam=0,55,0,0,0,20,0,0,0 files=0"
    ]
   },
   {
@@ -701,7 +701,7 @@
    "touched": 2,
    "max_level": 1,
    "lines": [
-    "RG LEVEL 1 wall=1797946338574 tick=2791716097 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+    "RG LEVEL 1 wall=1797956920285 tick=2802298016 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
    ]
   },
   {
@@ -710,7 +710,7 @@
    "touched": 2,
    "max_level": 1,
    "lines": [
-    "RG LEVEL 1 wall=1797946355554 tick=2791733078 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+    "RG LEVEL 1 wall=1797956937651 tick=2802315382 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
    ]
   },
   {
@@ -719,7 +719,7 @@
    "touched": 2,
    "max_level": 1,
    "lines": [
-    "RG LEVEL 1 wall=1797946372987 tick=2791750512 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+    "RG LEVEL 1 wall=1797956955126 tick=2802332858 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
    ]
   },
   {
@@ -728,7 +728,7 @@
    "touched": 2,
    "max_level": 1,
    "lines": [
-    "RG LEVEL 1 wall=1797946390068 tick=2791767593 total=45 strong=1 fam=0,45,0,0,0,0,0,0,0 files=0"
+    "RG LEVEL 1 wall=1797956972008 tick=2802349743 total=45 strong=1 fam=0,45,0,0,0,0,0,0,0 files=0"
    ]
   },
   {
@@ -737,7 +737,7 @@
    "touched": 2,
    "max_level": 1,
    "lines": [
-    "RG LEVEL 1 wall=1797946407676 tick=2791785201 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+    "RG LEVEL 1 wall=1797956989206 tick=2802366941 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
    ]
   },
   {
@@ -746,7 +746,7 @@
    "touched": 2,
    "max_level": 1,
    "lines": [
-    "RG LEVEL 1 wall=1797946425157 tick=2791802684 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+    "RG LEVEL 1 wall=1797957006414 tick=2802384149 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
    ]
   },
   {
@@ -755,7 +755,7 @@
    "touched": 2,
    "max_level": 1,
    "lines": [
-    "RG LEVEL 1 wall=1797946442142 tick=2791819673 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+    "RG LEVEL 1 wall=1797957023704 tick=2802401441 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
    ]
   },
   {
@@ -764,7 +764,7 @@
    "touched": 2,
    "max_level": 1,
    "lines": [
-    "RG LEVEL 1 wall=1797946459637 tick=2791837163 total=45 strong=1 fam=0,45,0,0,0,0,0,0,0 files=0"
+    "RG LEVEL 1 wall=1797957041096 tick=2802418833 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
    ]
   },
   {
@@ -773,7 +773,7 @@
    "touched": 2,
    "max_level": 1,
    "lines": [
-    "RG LEVEL 1 wall=1797946477163 tick=2791854692 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+    "RG LEVEL 1 wall=1797957058529 tick=2802436267 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
    ]
   },
   {
@@ -782,7 +782,7 @@
    "touched": 2,
    "max_level": 1,
    "lines": [
-    "RG LEVEL 1 wall=1797946494476 tick=2791872005 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+    "RG LEVEL 1 wall=1797957075930 tick=2802453669 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
    ]
   },
   {
@@ -791,7 +791,7 @@
    "touched": 2,
    "max_level": 1,
    "lines": [
-    "RG LEVEL 1 wall=1797946511666 tick=2791889197 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+    "RG LEVEL 1 wall=1797957092891 tick=2802470632 total=45 strong=1 fam=0,45,0,0,0,0,0,0,0 files=0"
    ]
   },
   {
@@ -800,7 +800,7 @@
    "touched": 2,
    "max_level": 1,
    "lines": [
-    "RG LEVEL 1 wall=1797946528851 tick=2791906382 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+    "RG LEVEL 1 wall=1797957110389 tick=2802488131 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
    ]
   },
   {
@@ -809,7 +809,7 @@
    "touched": 2,
    "max_level": 1,
    "lines": [
-    "RG LEVEL 1 wall=1797946546123 tick=2791923655 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+    "RG LEVEL 1 wall=1797957127489 tick=2802505233 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
    ]
   },
   {
@@ -818,7 +818,7 @@
    "touched": 2,
    "max_level": 1,
    "lines": [
-    "RG LEVEL 1 wall=1797946563231 tick=2791940766 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+    "RG LEVEL 1 wall=1797957144688 tick=2802522435 total=45 strong=1 fam=0,45,0,0,0,0,0,0,0 files=0"
    ]
   },
   {
@@ -827,7 +827,7 @@
    "touched": 2,
    "max_level": 1,
    "lines": [
-    "RG LEVEL 1 wall=1797946580520 tick=2791958054 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+    "RG LEVEL 1 wall=1797957162049 tick=2802539794 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
    ]
   }
  ]

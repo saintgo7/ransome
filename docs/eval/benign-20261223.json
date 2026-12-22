@@ -1,8 +1,8 @@
 {
- "date": "2026-12-22",
- "commit": "2fc49cb",
+ "date": "2026-12-23",
+ "commit": "1baf6b1",
  "note": "",
- "agent_sha256": "73171052b28c97bca6c78e70f5b698c58bcdf347cb4e58a3273141933d47229e",
+ "agent_sha256": "f9e5c3a3333225c5703d525209d711b1a37bdcd0a3970861dacfc4d981677b40",
  "agent_bytes": 212992,
  "where": "wine wine-9.0 (Ubuntu 9.0~repack-4build3), Linux 6.8.0-151-generic",
  "rule": "공격은 미끼 없이 초당 2,20,100개(slow_1min 은 초당 1개), 일상 작업은 미끼를 켜고. 문서 240개(120개), 시작 시각을 1초 안에서 흔듦",

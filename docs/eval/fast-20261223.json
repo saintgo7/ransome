@@ -1,38 +1,38 @@
 {
- "date": "2026-12-22",
- "agent_sha256": "73171052b28c97bca6c78e70f5b698c58bcdf347cb4e58a3273141933d47229e",
+ "date": "2026-12-23",
+ "agent_sha256": "f9e5c3a3333225c5703d525209d711b1a37bdcd0a3970861dacfc4d981677b40",
  "summary": [
   {
    "how": "copy_delete",
    "rate": 280.0,
    "runs": 5,
    "warned": 5,
-   "median": 121,
-   "max": 154
+   "median": 122,
+   "max": 157
   },
   {
    "how": "copy_delete",
    "rate": 700.0,
    "runs": 5,
    "warned": 5,
-   "median": 295,
-   "max": 319
+   "median": 296,
+   "max": 316
   },
   {
    "how": "copy_delete",
    "rate": 2000.0,
    "runs": 5,
    "warned": 5,
-   "median": 939,
-   "max": 1026
+   "median": 946,
+   "max": 1038
   },
   {
    "how": "rename_first",
    "rate": 280.0,
    "runs": 5,
    "warned": 5,
-   "median": 53,
-   "max": 74
+   "median": 54,
+   "max": 75
   },
   {
    "how": "temp_rename",
@@ -40,7 +40,7 @@
    "runs": 5,
    "warned": 5,
    "median": 37,
-   "max": 58
+   "max": 57
   }
  ],
  "runs": [
@@ -49,7 +49,7 @@
    "rate": 280.0,
    "got_rate": 280,
    "files": 2000,
-   "lost": 96,
+   "lost": 97,
    "sec": 0.34
   },
   {
@@ -57,24 +57,24 @@
    "rate": 280.0,
    "got_rate": 280,
    "files": 2000,
-   "lost": 121,
-   "sec": 0.43
+   "lost": 122,
+   "sec": 0.44
   },
   {
    "how": "copy_delete",
    "rate": 280.0,
    "got_rate": 280,
    "files": 2000,
-   "lost": 149,
-   "sec": 0.53
+   "lost": 151,
+   "sec": 0.54
   },
   {
    "how": "copy_delete",
    "rate": 280.0,
    "got_rate": 280,
    "files": 2000,
-   "lost": 154,
-   "sec": 0.55
+   "lost": 157,
+   "sec": 0.56
   },
   {
    "how": "copy_delete",
@@ -97,7 +97,7 @@
    "rate": 700.0,
    "got_rate": 700,
    "files": 3000,
-   "lost": 295,
+   "lost": 296,
    "sec": 0.42
   },
   {
@@ -105,7 +105,7 @@
    "rate": 700.0,
    "got_rate": 700,
    "files": 3000,
-   "lost": 319,
+   "lost": 315,
    "sec": 0.45
   },
   {
@@ -113,7 +113,7 @@
    "rate": 700.0,
    "got_rate": 700,
    "files": 3000,
-   "lost": 284,
+   "lost": 286,
    "sec": 0.41
   },
   {
@@ -121,7 +121,7 @@
    "rate": 700.0,
    "got_rate": 700,
    "files": 3000,
-   "lost": 237,
+   "lost": 239,
    "sec": 0.34
   },
   {
@@ -129,7 +129,7 @@
    "rate": 2000.0,
    "got_rate": 2000,
    "files": 5000,
-   "lost": 939,
+   "lost": 946,
    "sec": 0.47
   },
   {
@@ -137,7 +137,7 @@
    "rate": 2000.0,
    "got_rate": 2000,
    "files": 5000,
-   "lost": 948,
+   "lost": 950,
    "sec": 0.47
   },
   {
@@ -145,15 +145,15 @@
    "rate": 2000.0,
    "got_rate": 2000,
    "files": 5000,
-   "lost": 1026,
-   "sec": 0.51
+   "lost": 1038,
+   "sec": 0.52
   },
   {
    "how": "copy_delete",
    "rate": 2000.0,
    "got_rate": 2000,
    "files": 5000,
-   "lost": 743,
+   "lost": 740,
    "sec": 0.37
   },
   {
@@ -169,8 +169,8 @@
    "rate": 280.0,
    "got_rate": 280,
    "files": 2000,
-   "lost": 74,
-   "sec": 0.26
+   "lost": 75,
+   "sec": 0.27
   },
   {
    "how": "rename_first",
@@ -185,7 +185,7 @@
    "rate": 280.0,
    "got_rate": 280,
    "files": 2000,
-   "lost": 53,
+   "lost": 54,
    "sec": 0.19
   },
   {
@@ -193,7 +193,7 @@
    "rate": 280.0,
    "got_rate": 280,
    "files": 2000,
-   "lost": 58,
+   "lost": 60,
    "sec": 0.21
   },
   {
@@ -217,15 +217,15 @@
    "rate": 280.0,
    "got_rate": 280,
    "files": 2000,
-   "lost": 58,
-   "sec": 0.21
+   "lost": 57,
+   "sec": 0.2
   },
   {
    "how": "temp_rename",
    "rate": 280.0,
    "got_rate": 280,
    "files": 2000,
-   "lost": 53,
+   "lost": 52,
    "sec": 0.19
   },
   {
@@ -233,7 +233,7 @@
    "rate": 280.0,
    "got_rate": 280,
    "files": 2000,
-   "lost": 17,
+   "lost": 18,
    "sec": 0.06
   },
   {
@@ -241,7 +241,7 @@
    "rate": 280.0,
    "got_rate": 280,
    "files": 2000,
-   "lost": 30,
+   "lost": 31,
    "sec": 0.11
   }
  ]
