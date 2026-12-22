@@ -803,14 +803,14 @@ static void tick(rg_host *h, uint32_t now)
   if (S.incident_id && S.recording) {
     if (S.want_file) { S.file_pending = 1; S.want_file = 0; }
     if (!S.portable && S.last_level >= 2 &&
-        (int32_t)(now - S.last_file_ms) >= 30000) {
+        (uint32_t)(now - S.last_file_ms) >= 30000u) {
       S.file_pending = 1;
       S.last_file_ms = now;
     }
     if (S.have_console) {
       if (S.want_post) { S.pending = 1; S.want_post = 0; S.dirty = 0; }
       else if (S.last_level >= 2 && S.dirty &&
-               (int32_t)(now - S.last_post_ms) >= 30000) {
+               (uint32_t)(now - S.last_post_ms) >= 30000u) {
         S.pending = 1;
         S.dirty = 0;
       }

@@ -1,6 +1,7 @@
 /* 설치·제거·감시 서비스. 창을 띄우지 않고도 모든 일을 할 수 있다. */
 #include "rg_twin.h"
 #include "rg_svc.h"
+#include "rg_svc_rate.h"
 #include <windows.h>
 #include "rg_host.h"
 #include "rg_strings.h"
@@ -27,9 +28,7 @@ static SERVICE_STATUS_HANDLE g_ssh;
 static SERVICE_STATUS g_ss;
 static HANDLE g_stop_event;
 static DWORD g_missing;
-static DWORD g_starts[10];
-static int g_nstarts;
-static int g_start_slot;
+static rg_rate g_starts;
 
 static wchar_t *cpw(wchar_t *d, const wchar_t *s)
 {
@@ -90,15 +89,7 @@ done:
 
 static int rate_allow(void)
 {
-  DWORD now = rg_tick();
-  int i, recent = 0;
-  for (i = 0; i < g_nstarts; i++)
-    if ((int32_t)(now - g_starts[i]) < 3600000) recent++;
-  if (recent >= 10) return 0;
-  g_starts[g_start_slot] = now;
-  g_start_slot = (g_start_slot + 1) % 10;
-  if (g_nstarts < 10) g_nstarts++;
-  return 1;
+  return rg_rate_allow(&g_starts, rg_tick());
 }
 
 static void watchdog_tick(void)
