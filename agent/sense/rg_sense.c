@@ -707,7 +707,7 @@ static int sense_init(rg_host *h) {
   S.self_pid = (uint32_t)GetCurrentProcessId();
   setup_dirs();
   resolve_nt();
-  now = (uint32_t)GetTickCount();
+  now = rg_tick();
   S.last_snap = now;
   S.last_io = now;
   S.last_tcp = now;

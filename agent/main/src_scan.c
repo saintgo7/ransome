@@ -315,7 +315,7 @@ static void scan_one_file(rg_host *h, int root, const wchar_t *full, const WIN32
 }
 
 void scan_slice(rg_host *h, uint32_t now) {
-  uint32_t start = GetTickCount();
+  uint32_t start = rg_tick();
   uint32_t steps = 0;
   for (;;) {
     rg_scan_job *j = &h->scan;
@@ -385,7 +385,7 @@ void scan_slice(rg_host *h, uint32_t now) {
       scan_one_file(h, j->root, scan_full, &f->fd, now);
     }
     steps++;
-    if ((steps & 31u) == 0u && GetTickCount() - start >= 50u) return;
-    if (GetTickCount() - start >= 50u) return;
+    if ((steps & 31u) == 0u && rg_tick() - start >= 50u) return;
+    if (rg_tick() - start >= 50u) return;
   }
 }

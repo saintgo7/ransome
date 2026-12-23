@@ -85,6 +85,7 @@ ck(rc == 5 and "RG ERROR pin" in out and (D / "rgagent.exe").is_file(), f"틀린
 rc, out = w(str(exe), "--uninstall", "--quiet")
 ck(rc == 5, f"PIN 없이 제거됨 {rc}")
 got: "list[tuple[str, str, bytes]]" = []
+arr: "list[float]" = []  # 받은 시각(서버 쪽)
 
 
 fail = [0]
@@ -94,6 +95,7 @@ class H(http.server.BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         b = self.rfile.read(int(self.headers.get("Content-Length", "0")))
         got.append((self.path, self.headers.get("X-RG-MAC", ""), b))
+        arr.append(time.time())
         bad = fail[0] > 0
         fail[0] -= bad
         self.send_response(503 if bad else 200)
@@ -132,6 +134,58 @@ for skew in ("0", "2147483648"):
     w(str(exe), "--portable", "1", "--site-key", KEY.hex(), "--console", f"127.0.0.1:{srv.server_port}", "--levels", "500:2", "--run-ms", "6000", "--tick-skew", skew)
     ck(len(got) == 2, f"[틱+{skew}] 503 뒤 다시 보내지 않았거나 너무 많이 보냄: {len(got)}번")
     got[:] = last
+
+
+def live(*a: str) -> "tuple[int, list[tuple[float, str]]]":
+    """표준 출력 줄을 받은 시각과 함께 모은다(TICKJUMP 가 언제 일어났는지 보려고)"""
+    pr = subprocess.Popen(["wine", *a], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    ls: "list[tuple[float, str]]" = []
+    assert pr.stdout is not None
+    for raw in pr.stdout:
+        ls.append((time.time(), raw.decode("utf-8", "replace").strip()))
+    return pr.wait(60), ls
+
+
+# 2026-12-24(5판): 재시도 대기 중에 틱이 2^31 넘게 건너뛰면 부호 있는 비교가 대기를 미래로 보아 다시 보내지 않았다.
+# 503 세 번(대기 1·2·4초) 뒤 넷째에 200. 셋째 503 과 원래 재시도 사이(4초 대기 안)에 틱을 건너뛰게 한다
+saved = got[:]
+
+
+def retry(by: str) -> "tuple[list[float], float]":
+    got.clear()
+    arr.clear()
+    fail[0] = 3
+    rc, ls = live(str(exe), "--portable", "1", "--site-key", KEY.hex(), "--console", f"127.0.0.1:{srv.server_port}", "--levels", "500:2", "--run-ms", "13000",
+                  *(["--tick-jump", f"7800:{by}"] if by else []))
+    fail[0] = 0
+    tj = next((t for t, x in ls if x == "TICKJUMP"), 0.0)
+    ck(rc == 0 and bool(tj) == bool(by), f"[+{by or 0}] 모듈 실행 {rc}, TICKJUMP {'있음' if tj else '없음'}")
+    t0 = next((t for t, x in ls if x == "READY"), arr[0] if arr else 0.0)
+    print(f"     [+{by or 0}] 받은 시각 {[round(t - t0, 2) for t in arr]}" + (f", 건너뛰기 {tj - t0:.2f}" if tj else ""), flush=True)
+    return arr[:], tj
+
+
+def landed(a: "list[float]", tj: float, gap: float) -> bool:
+    # 셋째 503 을 읽은 뒤(셋째 도착 + 0.75초 넘게)이고 원래 재시도(셋째 도착 + 자연 간격 - 0.5초)보다 앞
+    return len(a) >= 3 and a[2] + 0.75 < tj < a[2] + gap - 0.5
+
+
+n0 = len(err)
+a, _ = retry("")
+gap = a[3] - a[2] if len(a) == 4 else 0.0
+ck(len(a) == 4 and gap >= 4.0, f"[대조 점프 없음] 503 세 번 뒤 넷째 전송, 넷째-셋째 = 원래 대기 4초 이상: {len(a)}번, {gap:.2f}초")
+a, tj = retry("5000")
+ck(len(a) == 4 and landed(a, tj, gap) and a[3] - tj < 1.5, f"[대조 +5000] 대기 중 5초 건너뛰면 곧 넷째 전송: {len(a)}번")
+ctl = len(err) == n0
+print(("ok   " if ctl else "실패 ") + "[대조] 재시도 대기와 틱 건너뛰기 시험 장치", flush=True)
+a, tj = retry("3000000000")
+ck(len(a) < 3 or landed(a, tj, gap), f"[검사 +3000000000] 건너뛰기가 셋째 503 과 원래 재시도 사이가 아님(시험이 결함을 보지 못함): {tj - a[2] if len(a) >= 3 and tj else -1:.2f}초")
+ok4 = len(a) == 4 and a[3] - a[2] < gap - 1.0
+ck(ok4, f"[검사 +3000000000] 재시도 대기 중 틱을 건너뛴 뒤 넷째 전송(정확히 4번, 넷째-셋째 < {gap - 1.0:.2f}초): {len(a)}번")
+print(("ok   " if ok4 else "실패 ") + "[검사 +3000000000] 재시도 대기 중 틱 건너뛰기", flush=True)
+if not ctl:
+    err.append("대조가 실패해 검사 결과를 믿을 수 없음")
+got[:] = saved
 WANT = {"schema", "incident_id", "agent_id", "host", "os_code", "wall", "level", "total", "fam", "feat", "timeline", "paths", "suspects", "cmds", "caps", "test_flag"}
 for raw in [p.read_bytes() for p in records()] + [b for _, _, b in got[-1:]]:
     try:

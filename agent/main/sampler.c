@@ -403,7 +403,7 @@ void sampler_rename_flush(rg_host *h, int root, const char *old_u8, const char *
 }
 
 void sampler_flush_due(rg_host *h, uint32_t now) {
-  uint32_t start = GetTickCount();
+  uint32_t start = rg_tick();
   int i;
   for (i = 0; i < RG_PENDING_MAX; i++) {
     rg_pending *p = &h->pend[i];
@@ -428,6 +428,6 @@ void sampler_flush_due(rg_host *h, uint32_t now) {
         p->used = 0;
       }
     }
-    if (GetTickCount() - start >= 50u) return;
+    if (rg_tick() - start >= 50u) return;
   }
 }

@@ -10,10 +10,15 @@
 #define RG_MAX_SUSPECTS 3
 #define RG_EVAL_MS 250u   /* 점수 계산 간격 */
 
-/* 모듈이 쓰는 틱(ms). 실제 에이전트는 GetTickCount 그대로(rg_tick_skew=0)이고,
-   모의 호스트만 --tick-skew 로 밀어 켠 지 24.8일이 넘은 PC(틱 2^31 이상)를 흉내 낸다 */
+/* 에이전트 전체가 쓰는 틱(ms). 실제 에이전트는 GetTickCount 그대로(rg_tick_skew=0)이다.
+   모의 호스트는 --tick-skew 로 밀어 켠 지 24.8일이 넘은 PC(틱 2^31 이상)를 흉내 내고,
+   시험 빌드(--with ticktest)는 도는 중에 한 번 틱을 건너뛰어 오래 잠들었다 깬 PC 를 흉내 낸다 */
 extern uint32_t rg_tick_skew;
 uint32_t rg_tick(void);
+#ifdef RG_WITH_TICKTEST
+void rg_ticktest_arm(uint32_t at_ms, uint32_t by_ms); /* 지금부터 at_ms 뒤(원래 틱)에 by_ms 를 한 번 더한다 */
+int rg_ticktest_done(void);                           /* 건너뛰었으면 1 */
+#endif
 #define RG_AUTO_STOP_MIN 10    /* auto_stop_sec 의 범위(초) */
 #define RG_AUTO_STOP_MAX 3600
 

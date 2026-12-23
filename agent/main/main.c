@@ -28,6 +28,10 @@ static struct {
   int have_run_ms;
   uint32_t run_ms;
   int have_ini;
+#ifdef RG_WITH_TICKTEST
+  int have_jump;
+  uint32_t jump_at, jump_by;
+#endif
   wchar_t ini[MAX_PATH];
   wchar_t *roots[RG_MAX_ROOTS];
   int nroots;
@@ -70,6 +74,15 @@ static void parse_args(int argc, wchar_t **argv) {
       A.run_ms = rg_parse_u32(argv[++i], &ok);
       if (!ok) { usage(); ExitProcess(2); }
       A.have_run_ms = 1;
+#ifdef RG_WITH_TICKTEST
+    } else if (rg_w_ieq(a, L"--tick-jump")) { /* 시험 빌드만: --tick-jump <ms 뒤> <건너뛸 ms> */
+      int ok1 = 0, ok2 = 0;
+      if (i + 2 >= argc) { usage(); ExitProcess(2); }
+      A.jump_at = rg_parse_u32(argv[++i], &ok1);
+      A.jump_by = rg_parse_u32(argv[++i], &ok2);
+      if (!ok1 || !ok2) { usage(); ExitProcess(2); }
+      A.have_jump = 1;
+#endif
     } else if (rg_w_ieq(a, L"--ini")) {
       if (i + 1 >= argc) { usage(); ExitProcess(2); }
       A.have_ini = 1;
@@ -178,7 +191,7 @@ static void drain_posts(rg_host *h) {
   ov = h->post_overflow;
   h->post_overflow = 0;
   LeaveCriticalSection(&h->post_cs);
-  if (ov) emit_overflow(h, GetTickCount());
+  if (ov) emit_overflow(h, rg_tick());
   for (i = 0; i < n; i++) eq_push(h, post_copy[i]);
 }
 
@@ -398,7 +411,7 @@ int rg_host_post(rg_host *h, const uint8_t ev[RG_EVENT_SIZE]) {
   return 0;
 }
 
-uint32_t rg_host_now_ms(rg_host *h) { (void)h; return GetTickCount(); }
+uint32_t rg_host_now_ms(rg_host *h) { (void)h; return rg_tick(); }
 
 int rg_host_add_wait(rg_host *h, HANDLE w, rg_wait_cb cb, void *ctx) {
   if (!w || w == INVALID_HANDLE_VALUE) return -1;
@@ -436,7 +449,7 @@ void rg_host_ack(rg_host *h) {
   rg_event e;
   uint8_t raw[RG_EVENT_SIZE];
   memset(&e, 0, sizeof e);
-  e.t_ms = GetTickCount();
+  e.t_ms = rg_tick();
   e.kind = RG_EV_USER_ACK;
   e.src = RG_SRC_SELF;
   e.ent_head = RG_ENT_NONE;
@@ -451,7 +464,7 @@ void rg_host_clear(rg_host *h) {
   rg_score_clear(&h->score);
   memset(&h->verdict, 0, sizeof h->verdict);
   incident_clear(h);
-  if (old != 0 && h->ready) rg_out_level(h, GetTickCount());
+  if (old != 0 && h->ready) rg_out_level(h, rg_tick());
 }
 
 void rg_host_quit(rg_host *h, int code) { h->quit = 1; h->quit_code = code; }
@@ -599,7 +612,7 @@ int rg_main(int argc, wchar_t **argv) {
     const wchar_t *rp = h->cfg.roots[i];
     if (A.portable) rp = A.roots[i];
     if (rd_open_root(h, i, rp) != 0) {
-      h->roots[i].retry_at = GetTickCount() + 30000u;
+      h->roots[i].retry_at = rg_tick() + 30000u;
     }
   }
   h->nroots_open = rd_active_count(h);
@@ -623,7 +636,7 @@ int rg_main(int argc, wchar_t **argv) {
     rg_event e;
     uint8_t raw[RG_EVENT_SIZE];
     memset(&e, 0, sizeof e);
-    e.t_ms = GetTickCount();
+    e.t_ms = rg_tick();
     e.kind = RG_EV_SELF_TAMPER;
     e.src = RG_SRC_SELF;
     e.ent_head = RG_ENT_NONE;
@@ -635,24 +648,30 @@ int rg_main(int argc, wchar_t **argv) {
   module_init_all(h);
   scan_queue_initial(h);
   {
-    uint32_t t0 = GetTickCount();
-    while (!scan_initial_done(h) && GetTickCount() - t0 < 100u) scan_slice(h, GetTickCount());
+    uint32_t t0 = rg_tick();
+    while (!scan_initial_done(h) && rg_tick() - t0 < 100u) scan_slice(h, rg_tick());
   }
   h->ready = 1;
   h->nroots_open = rd_active_count(h);
-  rg_out_ready(h, GetTickCount());
+  rg_out_ready(h, rg_tick());
+#ifdef RG_WITH_TICKTEST
+  if (A.have_jump) rg_ticktest_arm(A.jump_at, A.jump_by);
+#endif
 
-  start = GetTickCount();
+  start = rg_tick();
   h->start_tick = start;
   h->last_self = start;
   h->canary_next_ms = start + 30000u;
   next_tick = start;
   while (!h->quit) {
-    uint32_t now = GetTickCount();
-    if (A.have_run_ms && now - launch_tick >= A.run_ms) break;
+    uint32_t now = rg_tick();
+    if (A.have_run_ms && GetTickCount() - launch_tick >= A.run_ms) break;
     wait_once(h, now, next_tick);
-    now = GetTickCount();
-    if (A.have_run_ms && now - launch_tick >= A.run_ms) break;
+    now = rg_tick();
+    if (A.have_run_ms && GetTickCount() - launch_tick >= A.run_ms) break;
+#ifdef RG_WITH_TICKTEST
+    if (A.have_jump == 1 && rg_ticktest_done()) { rg_out_line(h, "RG TEST tick-jump", 1); A.have_jump = 2; } /* do_tick 밖: 문이 막혀도 찍힌다 */
+#endif
     if (h->initial_pending > 0 && (int32_t)(now - next_tick) < 0) scan_slice(h, now);
     if ((int32_t)(now - next_tick) >= 0) {
       do_tick(h, now);
@@ -660,7 +679,7 @@ int rg_main(int argc, wchar_t **argv) {
     }
   }
   rc = h->quit_code;
-  rg_out_self(h, GetTickCount());
+  rg_out_self(h, rg_tick());
   module_shutdown_all(h);
   for (i = 0; i < h->nroots; i++) {
     if (h->roots[i].active) rd_close_root(h, i, 0);

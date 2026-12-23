@@ -105,7 +105,7 @@ int rd_open_root(rg_host *h, int idx, const wchar_t *path) {
   }
   r->active = 1;
   r->retry_at = 0;
-  r->check_at = GetTickCount();
+  r->check_at = rg_tick();
   r->exempt_exclude = cfg_path_excluded(h, -1, r->path);
   root_volume_info(r);
   h->handle_count += 2;
@@ -145,7 +145,7 @@ void rd_close_root(rg_host *h, int idx, int retry) {
   r->ren_valid = 0;
   r->ren_skip_new = 0;
   r->ren_dir = 0;
-  r->retry_at = retry ? GetTickCount() + 30000u : 0;
+  r->retry_at = retry ? rg_tick() + 30000u : 0;
   if (retry) canary_root_closed(h, idx);
 }
 
@@ -298,7 +298,7 @@ void rd_service(rg_host *h, int idx) {
   DWORD bytes = 0;
   uint32_t now;
   if (!r->active) return;
-  now = GetTickCount();
+  now = rg_tick();
   if (!GetOverlappedResult(r->dir, &r->ov, &bytes, FALSE)) {
     rd_close_root(h, idx, 1); /* 저장 장치가 빠지는 중이면 취소로 오기도 한다. 30초 뒤 다시 연다 */
     return;
