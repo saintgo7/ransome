@@ -18,7 +18,7 @@
 - `RG ADVICE keep-on` 또는 `RG ADVICE stop` 화면이 권하는 다음 행동이 바뀔 때(아래 「다음 행동」).
 - `RG UI …`, `RG STOP …`, `RG AUTOSTOP …`, `RG ERROR …`, `RG INFO …` 는 모듈이 남긴다.
 
-**주 반복문**: 대기 핸들과 창 메시지를 한 스레드에서 처리한다(`MsgWaitForMultipleObjects`, 최대 63개). `tick` 은 약 250ms 마다, 점수 계산도 250ms 마다(`RG_EVAL_MS`). 오래 걸리는 일(파일 표본)은 한 번에 50ms 를 넘기지 않게 나눈다.
+**주 반복문**: 대기 핸들과 창 메시지를 한 스레드에서 처리한다(`MsgWaitForMultipleObjects`, 최대 63개). `tick` 은 약 250ms 마다, 점수 계산도 250ms 마다(`RG_EVAL_MS`). 오래 걸리는 일(파일 표본)은 한 번에 50ms 를 넘기지 않게 나눈다. 틱 기한은 모두 `agent/include/rg_tick.h`(`rg_tick_after`·`rg_tick_due`·`rg_tick_passed`)로 견준다. 부호 있는 차이 `(int32_t)(now - 기한)` 는 쓰지 않는다(2^31 ms 넘게 멈췄다 깨어나면 기한을 미래로 본다. `gates/W1-03.sh` 가 막는다). 시험 빌드 `--with ticktest` 만 `--tick-jump <ms 뒤> <건너뛸 ms>` 를 알고, 제품 빌드는 그 인자를 받으면 2 로 끝난다.
 
 **변경 감지(RDCW)**: 뿌리마다 겹친 `ReadDirectoryChangesW`, 버퍼 64KB, 하위 폴더 포함, 거르개 = 파일 이름·폴더 이름·크기·마지막 쓰기·만든 시각. 공유 모드는 읽기·쓰기·삭제 모두 허용해 남의 작업을 막지 않는다. 0바이트로 끝나면 넘침 → `OVERFLOW` 사건 하나와 그 뿌리의 즉시 훑기. 뿌리가 사라지면 그 뿌리만 닫고 30초마다 다시 열어 본다. 폴더 자체의 변경 통지는 버린다.
 

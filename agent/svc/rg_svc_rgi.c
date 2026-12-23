@@ -562,7 +562,7 @@ static void http_fail(uint32_t now, int retry)
   http_close();
   if (retry && S.retries < 3) {
     S.retries++;
-    S.next_try = now + (1000u << (S.retries - 1));
+    S.next_try = rg_tick_after(now, 1000u << (S.retries - 1));
     S.backoff = 1;
     S.pending = 1;
   } else {
@@ -601,7 +601,7 @@ static void start_http(rg_host *h, uint32_t now)
   u_long nb = 1;
   int r;
   if (!S.have_console || S.sock != INVALID_SOCKET) return;
-  if (S.backoff && (int32_t)(now - S.next_try) < 0) return;
+  if (S.backoff && !rg_tick_due(now, S.next_try)) return;
   S.backoff = 0;
   if (!build_body(h, S.body, RG_RGI_BODY_CAP, &S.body_len)) { S.pending = 0; return; }
   build_head();
@@ -634,7 +634,7 @@ static void http_poll(rg_host *h, uint32_t now)
     if (S.pending) start_http(h, now);
     return;
   }
-  if ((int32_t)(now - S.http_begin) >= 10000) { http_fail(now, 1); return; }
+  if (rg_tick_passed(now, S.http_begin, 10000u)) { http_fail(now, 1); return; } /* 오래 멈췄다 깨면 보내던 것을 끊고 다시 보낸다 */
   if (S.http_state == 1) {
     fd_set w, e;
     struct timeval tv;
@@ -646,7 +646,7 @@ static void http_poll(rg_host *h, uint32_t now)
     if (r == SOCKET_ERROR) { http_fail(now, 1); return; }
     if (r > 0 && e.fd_count > 0) { http_fail(now, 1); return; }
     if (r > 0 && w.fd_count > 0) S.http_state = 2;
-    else if ((int32_t)(now - S.http_start) >= 3000) { http_fail(now, 1); return; }
+    else if (rg_tick_passed(now, S.http_start, 3000u)) { http_fail(now, 1); return; }
   }
   if (S.http_state == 2) {
     while (S.head_off < S.head_len) {

@@ -5,6 +5,7 @@
 #include <stdint.h>
 #include "rg_feat.h"
 #include "rg_score.h"
+#include "rg_tick.h"
 
 #define RG_MAX_ROOTS 32
 #define RG_MAX_SUSPECTS 3

@@ -253,8 +253,8 @@ void canary_tick(rg_host *h, uint32_t now) {
   int budget = 4;
   if (!h->cfg.canary) return;
   if (!h->canary_check_active) {
-    if ((int32_t)(now - h->canary_next_ms) < 0) return;
-    h->canary_next_ms = now + 30000u;
+    if (!rg_tick_due(now, h->canary_next_ms)) return;
+    h->canary_next_ms = rg_tick_after(now, 30000u);
     h->canary_check_active = 1;
     h->canary_check_idx = 0;
   }

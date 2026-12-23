@@ -145,7 +145,7 @@ void rd_close_root(rg_host *h, int idx, int retry) {
   r->ren_valid = 0;
   r->ren_skip_new = 0;
   r->ren_dir = 0;
-  r->retry_at = retry ? rg_tick() + 30000u : 0;
+  r->retry_at = retry ? rg_tick_after(rg_tick(), 30000u) : 0;
   if (retry) canary_root_closed(h, idx);
 }
 
@@ -335,26 +335,26 @@ void rd_tick(rg_host *h, uint32_t now) {
   int i;
   for (i = 0; i < h->nroots; i++) {
     rg_root *r = &h->roots[i];
-    if (r->active && (int32_t)(now - r->check_at) >= 0) {
+    if (r->active && rg_tick_due(now, r->check_at)) {
       DWORD a;
-      r->check_at = now + 1000u;
+      r->check_at = rg_tick_after(now, 1000u);
       rg_nt_path(rdcw_nt, RG_FULL_MAXW, r->path);
       a = GetFileAttributesW(rdcw_nt);
       if (a == INVALID_FILE_ATTRIBUTES || !(a & FILE_ATTRIBUTE_DIRECTORY)) {
         rd_close_root(h, i, 1);
       }
     }
-    if (!r->active && r->path && r->retry_at && (int32_t)(now - r->retry_at) >= 0) {
+    if (!r->active && r->path && r->retry_at && rg_tick_due(now, r->retry_at)) {
       if (rd_open_root(h, i, r->path) == 0) {
         canary_place_root(h, i);
         rd_watch_start(h, i);
         scan_queue_overflow(h, i);
       } else {
-        r->retry_at = now + 30000u;
+        r->retry_at = rg_tick_after(now, 30000u);
       }
     }
-    if (r->ren_valid && (int32_t)(now - r->ren_ms) >= 250) flush_old(h, i, now);
-    if (r->ren_skip_new && (int32_t)(now - r->ren_ms) >= 250) r->ren_skip_new = 0;
+    if (r->ren_valid && rg_tick_passed(now, r->ren_ms, 250u)) flush_old(h, i, now);
+    if (r->ren_skip_new && rg_tick_passed(now, r->ren_ms, 250u)) r->ren_skip_new = 0;
   }
 }
 

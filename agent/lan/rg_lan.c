@@ -51,7 +51,7 @@ typedef struct {
 
 static lan_state st;
 
-static int due(uint32_t now, uint32_t t) { return (int32_t)(now - t) >= 0; }
+static int due(uint32_t now, uint32_t t) { return rg_tick_due(now, t); }
 
 static size_t slen(const char *s) { size_t n = 0; while (s[n]) n++; return n; }
 
@@ -305,7 +305,7 @@ static int net_open(void) {
 static void heartbeat(rg_host *h, uint32_t now) {
   int r = send_content(h, 1, st.prev_level);
   st.hb_pending = 0;
-  st.next_hb = now + (r > 0 ? 60000u : 30000u);
+  st.next_hb = rg_tick_after(now, r > 0 ? 60000u : 30000u);
 }
 
 static int init(rg_host *h) {
@@ -346,13 +346,13 @@ static int init(rg_host *h) {
   }
   if (net_open() == 0) {
     if (!st.fixed_dest) {
-      if (refresh_addrs() == 0) st.next_addr = now + 60000u;
-      else st.next_addr = now + 30000u;
+      if (refresh_addrs() == 0) st.next_addr = rg_tick_after(now, 60000u);
+      else st.next_addr = rg_tick_after(now, 30000u);
     }
     heartbeat(h, now);
   } else {
-    st.next_open = now + 30000u;
-    st.next_addr = now + 30000u;
+    st.next_open = rg_tick_after(now, 30000u);
+    st.next_addr = rg_tick_after(now, 30000u);
   }
   return 0;
 }
@@ -363,12 +363,12 @@ static void tick(rg_host *h, uint32_t now) {
   if (!st.enabled) return;
   if (st.sock == INVALID_SOCKET) {
     if (!due(now, st.next_open)) return;
-    if (net_open() != 0) { st.next_open = now + 30000u; return; }
+    if (net_open() != 0) { st.next_open = rg_tick_after(now, 30000u); return; }
     st.next_addr = now; /* 바로 주소를 새로 읽는다 */
   }
   if (!st.fixed_dest && due(now, st.next_addr)) {
-    if (refresh_addrs() == 0) st.next_addr = now + 60000u;
-    else st.next_addr = now + 30000u;
+    if (refresh_addrs() == 0) st.next_addr = rg_tick_after(now, 60000u);
+    else st.next_addr = rg_tick_after(now, 30000u);
   }
   if (st.hb_pending) heartbeat(h, now);
   else if (due(now, st.next_hb)) heartbeat(h, now);
@@ -380,19 +380,19 @@ static void tick(rg_host *h, uint32_t now) {
   if (!changing && st.alert_phase == 1 && due(now, st.alert_next)) {
     send_content(h, 2, st.prev_level);
     st.alert_phase = 2;
-    st.alert_next = now + 2000u;
+    st.alert_next = rg_tick_after(now, 2000u);
   } else if (!changing && st.alert_phase == 2 && due(now, st.alert_next)) {
     send_content(h, 2, st.prev_level);
     st.alert_phase = 3;
-    st.alert_next = now + 30000u;
+    st.alert_next = rg_tick_after(now, 30000u);
   } else if (!changing && st.alert_phase == 3 && st.prev_level >= 2 && due(now, st.alert_next)) {
     send_content(h, 2, st.prev_level);
-    st.alert_next = now + 30000u;
+    st.alert_next = rg_tick_after(now, 30000u);
   }
   if (!changing && st.clear_phase == 1 && due(now, st.clear_next)) {
     send_content(h, 3, st.prev_level);
     st.clear_phase = 2;
-    st.clear_next = now + 2000u;
+    st.clear_next = rg_tick_after(now, 2000u);
   } else if (!changing && st.clear_phase == 2 && due(now, st.clear_next)) {
     send_content(h, 3, st.prev_level);
     st.clear_phase = 3;
@@ -400,7 +400,7 @@ static void tick(rg_host *h, uint32_t now) {
   if (!tamper_changing && st.tamper_phase == 1 && due(now, st.tamper_next)) {
     send_content(h, 5, st.prev_level);
     st.tamper_phase = 2;
-    st.tamper_next = now + 2000u;
+    st.tamper_next = rg_tick_after(now, 2000u);
   } else if (!tamper_changing && st.tamper_phase == 2 && due(now, st.tamper_next)) {
     send_content(h, 5, st.prev_level);
     st.tamper_phase = 3;
@@ -419,12 +419,12 @@ static void on_verdict(rg_host *h, const rg_verdict *v, const int32_t feat[RG_NF
   now = rg_tick();
   if (lvl >= 2 && (st.prev_level < 2 || (lvl >= 3 && st.prev_level < 3))) {
     st.alert_phase = 1;
-    st.alert_next = now + 1000u;
+    st.alert_next = rg_tick_after(now, 1000u);
     send_content(h, 2, lvl);
   }
   if (st.prev_level >= 2 && lvl == 0) {
     st.clear_phase = 1;
-    st.clear_next = now + 1000u;
+    st.clear_next = rg_tick_after(now, 1000u);
     send_content(h, 3, lvl);
   }
   if (lvl < 2) st.alert_phase = 0;
@@ -432,7 +432,7 @@ static void on_verdict(rg_host *h, const rg_verdict *v, const int32_t feat[RG_NF
   tamper = feat != NULL && feat[38] >= 1;
   if (tamper && !st.prev_tamper) {
     st.tamper_phase = 1;
-    st.tamper_next = now + 1000u;
+    st.tamper_next = rg_tick_after(now, 1000u);
     send_content(h, 5, lvl);
   }
   st.prev_tamper = tamper;

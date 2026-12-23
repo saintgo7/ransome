@@ -411,7 +411,7 @@ void sampler_flush_due(rg_host *h, uint32_t now) {
     int retry;
     if (!p->used) continue;
     if (p->retry_at) {
-      if ((int32_t)(now - p->retry_at) < 0) continue;
+      if (!rg_tick_due(now, p->retry_at)) continue;
     } else {
       if (now - p->last_ms < 300u && now - p->first_ms < 1000u) continue;
     }
@@ -422,7 +422,7 @@ void sampler_flush_due(rg_host *h, uint32_t now) {
     } else {
       retry = sampler_emit_now(h, p->root, p->path, NULL, kind, p->src, now, 1, !p->retried);
       if (retry) {
-        p->retry_at = now + 250u;
+        p->retry_at = rg_tick_after(now, 250u);
         p->retried = 1;
       } else {
         p->used = 0;

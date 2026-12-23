@@ -139,6 +139,8 @@ static void load_model(rg_host *h) {
   h->have_model = 1;
 }
 
+/* 알려진 예외: 사건을 첫 사건 시각과의 부호 있는 차이로 정렬한다(틱 기한 비교가 아니다).
+   2^31 넘게 멈춘 앞뒤의 사건이 한 묶음에 섞이면 순서가 뒤바뀌고 특징이 한 번 더 초기화될 뿐이다(많아야 250ms 묶음 하나) */
 void eq_flush(rg_host *h) {
   uint32_t n = h->evq_n;
   uint32_t i, j;
@@ -276,12 +278,10 @@ static void wait_once(rg_host *h, uint32_t now, uint32_t next_tick) {
   uint8_t idx[RG_WAIT_MAX];
   static uint32_t first_root;
   int n = 0, i;
-  int32_t remain = (int32_t)(next_tick - now);
+  uint32_t remain = rg_tick_due_in(now, next_tick, RG_EVAL_MS) ? 0u : next_tick - now; /* 0 또는 1..250 */
   DWORD timeout;
   DWORD r;
-  if (remain < 0) remain = 0;
-  if (remain > 250) remain = 250;
-  if (h->initial_pending > 0 && remain > 10) remain = 10;
+  if (h->initial_pending > 0 && remain > 10u) remain = 10u;
   timeout = (DWORD)remain;
   first_root++;
   for (i = 0; i < h->nroots && n < RG_WAIT_MAX; i++) { /* 앞 번호만 계속 처리되지 않게 시작 자리를 돌린다 */
@@ -612,7 +612,7 @@ int rg_main(int argc, wchar_t **argv) {
     const wchar_t *rp = h->cfg.roots[i];
     if (A.portable) rp = A.roots[i];
     if (rd_open_root(h, i, rp) != 0) {
-      h->roots[i].retry_at = rg_tick() + 30000u;
+      h->roots[i].retry_at = rg_tick_after(rg_tick(), 30000u);
     }
   }
   h->nroots_open = rd_active_count(h);
@@ -661,7 +661,7 @@ int rg_main(int argc, wchar_t **argv) {
   start = rg_tick();
   h->start_tick = start;
   h->last_self = start;
-  h->canary_next_ms = start + 30000u;
+  h->canary_next_ms = rg_tick_after(start, 30000u);
   next_tick = start;
   while (!h->quit) {
     uint32_t now = rg_tick();
@@ -672,8 +672,8 @@ int rg_main(int argc, wchar_t **argv) {
 #ifdef RG_WITH_TICKTEST
     if (A.have_jump == 1 && rg_ticktest_done()) { rg_out_line(h, "RG TEST tick-jump", 1); A.have_jump = 2; } /* do_tick 밖: 문이 막혀도 찍힌다 */
 #endif
-    if (h->initial_pending > 0 && (int32_t)(now - next_tick) < 0) scan_slice(h, now);
-    if ((int32_t)(now - next_tick) >= 0) {
+    if (h->initial_pending > 0 && !rg_tick_due_in(now, next_tick, RG_EVAL_MS)) scan_slice(h, now);
+    if (rg_tick_due_in(now, next_tick, RG_EVAL_MS)) { /* 오래 멈췄다 깨어나도 250ms 안에 다시 돈다 */
       do_tick(h, now);
       next_tick = now + RG_EVAL_MS;
     }
