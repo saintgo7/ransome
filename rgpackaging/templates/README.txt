@@ -1,4 +1,4 @@
-﻿눈치 (NUNCHI) — 랜섬웨어 조기 경보기 (한국어)
+﻿기척 (GICHEOK) — 랜섬웨어 조기 경보기 (한국어)
 ================================
 
 이 프로그램은 인터넷이 없는 오래된 Windows PC 에서 랜섬웨어로 보이는 파일
@@ -69,7 +69,7 @@ USB 나 CD 로 실행했다면 끝낼 때, 설치했다면 제거할 때 스스�
 문의는 abada.kr/contact 입니다.
 
 
-NUNCHI — Ransomware early warning (English)
+GICHEOK — Ransomware early warning (English)
 ==================================
 
 What it does

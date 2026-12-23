@@ -1,5 +1,5 @@
 # key	ko	en
-APP_NAME	눈치 랜섬 경보기	Nunchi Ransom Alarm
+APP_NAME	기척 랜섬 경보기	Gicheok Ransom Alarm
 L1_TITLE	평소와 다른 파일 변경이 있습니다	Unusual file changes detected
 L1_ASK	지금 압축·백업·파일 정리를 하고 계신가요?	Are you compressing, backing up or tidying files right now?
 L1_YES	예, 제가 하는 작업입니다	Yes, this is me
@@ -35,10 +35,10 @@ QR_S3_CALL	3 다시 켜지 말고 담당자에게 전화	3 Keep it off, call you
 QR_A1_UNPLUG	1 랜선/외장하드/USB 뽑기	1 Unplug LAN/drives/USB
 QR_A2_CALL	2 담당자에게 전화	2 Call your contact
 QR_A3_HANDS	3 이 컴퓨터를 만지지 않기	3 Do not touch this PC
-INST_OK	눈치를 설치했습니다.\n이 컴퓨터를 켤 때마다 저절로 시작합니다.	Nunchi is installed.\nIt starts by itself whenever this computer is turned on.
+INST_OK	기척을 설치했습니다.\n이 컴퓨터를 켤 때마다 저절로 시작합니다.	Gicheok is installed.\nIt starts by itself whenever this computer is turned on.
 INST_FAIL	설치하지 못했습니다. 단계 %d, 오류 %d	Installation failed. Step %d, error %d
 INST_ADMIN	설치하려면 관리자 권한이 필요합니다.	Administrator rights are needed to install.
-UNINST_OK	눈치를 제거했습니다. 사건 기록은 남겨 두었습니다.	Nunchi has been removed. Incident records were kept.
+UNINST_OK	기척을 제거했습니다. 사건 기록은 남겨 두었습니다.	Gicheok has been removed. Incident records were kept.
 UNINST_PIN	PIN 이 맞지 않아 제거하지 않았습니다.	The PIN is wrong. Nothing was removed.
 CHK_CLEAN	확인한 파일 %d개에서 이상한 점을 찾지 못했습니다.	Checked %d files. Nothing suspicious was found.
 CHK_FOUND	확인한 파일 %d개 가운데 %d개가 수상합니다.\n열지 말고 담당자에게 보여 주세요.	%d files checked, %d look suspicious.\nDo not open them. Show your contact.

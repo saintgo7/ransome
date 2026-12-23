@@ -7,7 +7,7 @@ const W = {
   busy: ['사진에서 QR 을 찾는 중입니다.', 'Looking for the QR in the photo.'],
   none: ['사진에서 QR 을 읽지 못했습니다. 더 가까이, 흔들리지 않게 다시 찍거나 사건 번호를 적어 주세요.', 'Could not read a QR. Take it again, closer and steady, or type the incident number.'],
   broken: ['이 파일은 사진으로 열 수 없습니다. 다른 사진을 골라 주세요.', 'This file cannot be opened as a photo. Choose another one.'],
-  foreign: ['눈치의 QR 이 아닙니다. 경고 화면의 QR 을 찍어 주세요.', 'This is not a Nunchi QR. Photograph the QR on the warning screen.'],
+  foreign: ['기척의 QR 이 아닙니다. 경고 화면의 QR 을 찍어 주세요.', 'This is not a Gicheok QR. Photograph the QR on the warning screen.'],
   badcrc: ['확인값이 맞지 않습니다', 'The check value is wrong'],
   badcrc2: ['글이 바뀌었거나 잘못 읽혔습니다. 아래 내용은 경고 화면과 대조하세요. 할 일은 그대로 따르면 됩니다.', 'The text was changed or misread. Compare it with the warning screen. The steps below still apply.'],
   okcrc: ['확인값이 맞습니다', 'Check value is right'],

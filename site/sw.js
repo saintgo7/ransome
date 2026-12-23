@@ -1,6 +1,6 @@
 /* 조치 안내(/guide/, /en/guide/)만 맡는다. 저장본을 먼저 보여 주고, 인터넷이 되면 뒤에서 새로 받아 둔다.
    내려받기·검증 상태(data/)는 낡은 값이 남지 않게 저장하지 않는다. */
-var CACHE = 'guide-2';
+var CACHE = 'guide-3';
 var FILES = [
   'guide/index.html', 'guide/print.html', 'en/guide/index.html', 'en/guide/print.html',
   'assets/site.css', 'assets/guide.js', 'assets/icon.svg',

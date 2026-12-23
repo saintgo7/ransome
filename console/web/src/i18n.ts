@@ -18,7 +18,7 @@ export function setLang(l: Lang): void {
 export const p = (pair: Pair): string => pick(pair, lang);
 
 const T = {
-  app: ['눈치', 'Nunchi'],
+  app: ['기척', 'Gicheok'],
   demo_band: ['시연 자료', 'Demo data'],
   demo_more: ['실제 PC 가 아니고, 눌러도 저장되지 않습니다.', 'These are not real PCs and nothing you press is saved.'],
   nav: ['주 메뉴', 'Main menu'],
@@ -79,7 +79,7 @@ const T = {
   board_need0_more: ['주의, 경고, 위험이 뜬 PC 가 여기에 나타납니다.', 'PCs with a caution, warning or danger appear here.'],
   board_rest: ['나머지 PC {n}대', 'Other PCs: {n}'],
   board_none: ['아직 연결된 PC 가 없습니다', 'No PC is connected yet'],
-  board_none_more: ['PC 에 눈치를 설치하고 이 콘솔의 열쇠를 넣으면 1분 안에 나타납니다.', 'Install Nunchi on a PC with this console’s key and it appears within a minute.'],
+  board_none_more: ['PC 에 기척을 설치하고 이 콘솔의 열쇠를 넣으면 1분 안에 나타납니다.', 'Install Gicheok on a PC with this console’s key and it appears within a minute.'],
   board_how: ['PC 추가하는 법', 'How to add a PC'],
   board_find: ['PC 이름 찾기', 'Find a PC'],
   board_nofind: ['찾는 조건에 맞는 PC 가 없습니다.', 'No PC matches.'],
@@ -205,7 +205,7 @@ const T = {
   qr_big: ['사진이 12MB 보다 큽니다. 크기를 줄여서 올려 주세요.', 'The photo is larger than 12 MB. Make it smaller first.'],
   qr_ok: ['확인값이 맞습니다. 글이 바르게 읽혔습니다.', 'The check value is right. The text was read correctly.'],
   qr_badcrc: ['확인값이 맞지 않습니다. 이 내용을 그대로 믿지 말고 경고 화면과 대조하거나 다시 찍어 주세요.', 'The check value is wrong. Do not rely on this; compare it with the warning screen or take the photo again.'],
-  qr_foreign: ['눈치의 QR 이 아닙니다. 들어 있는 글은 아래와 같습니다.', 'This is not a Nunchi QR. It contains the text below.'],
+  qr_foreign: ['기척의 QR 이 아닙니다. 들어 있는 글은 아래와 같습니다.', 'This is not a Gicheok QR. It contains the text below.'],
   qr_raw: ['QR 에 든 글', 'Text in the QR'],
   qr_level: ['단계', 'Level'],
   qr_time: ['시각', 'Time'],

@@ -36,7 +36,7 @@ const MAX_SMALL_BODY: usize = 16 * 1024;
 const BODY_TIMEOUT: Duration = Duration::from_secs(30);
 
 static WEB: Dir<'static> = include_dir!("$CARGO_MANIFEST_DIR/../web/dist");
-const FALLBACK_GUIDE: &str = "<!doctype html><meta charset=\"utf-8\"><title>눈치 안내</title><p>안내 파일을 찾을 수 없습니다.";
+const FALLBACK_GUIDE: &str = "<!doctype html><meta charset=\"utf-8\"><title>기척 안내</title><p>안내 파일을 찾을 수 없습니다.";
 const FALLBACK_INDEX: &str =
     "<!doctype html><meta charset=\"utf-8\"><title>ransome</title><p>콘솔 화면을 찾을 수 없습니다.";
 

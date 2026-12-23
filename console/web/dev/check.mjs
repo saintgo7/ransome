@@ -399,7 +399,7 @@ console.log('휴대폰 안내');
     ck((await text(t, '#result .host')) === LONG, '긴 이름');
     await wide(t, '긴 이름');
     await feed(t, await plain(qr.rows('WIFI:S:office;;')));
-    ck((await text(t, '#why')).includes('눈치의 QR 이 아닙니다'), '다른 QR 안내');
+    ck((await text(t, '#why')).includes('기척의 QR 이 아닙니다'), '다른 QR 안내');
     await feed(t, Buffer.from('사진 아님'));
     ck((await text(t, '#why')).includes('사진으로 열 수 없습니다'), '사진이 아닌 파일 안내');
     await shot(t, 'guide-typed');

@@ -8,8 +8,8 @@ FILEOS VOS_NT_WINDOWS32
 FILETYPE VFT_APP
 BEGIN
   BLOCK "StringFileInfo" BEGIN BLOCK "041204b0" BEGIN
-    VALUE "FileDescription", "눈치 랜섬 경보기\0"
-    VALUE "ProductName", "눈치\0"
+    VALUE "FileDescription", "기척 랜섬 경보기\0"
+    VALUE "ProductName", "기척\0"
     VALUE "InternalName", "rgagent\0"
     VALUE "OriginalFilename", "rgagent.exe\0"
     VALUE "FileVersion", "0.1.0\0"

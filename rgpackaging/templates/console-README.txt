@@ -1,4 +1,4 @@
-눈치 콘솔 (시험판)
+기척 콘솔 (시험판)
 ========================
 
 같은 사내망의 최신 PC(64비트 Windows) 한 대에서 돌리는 프로그램입니다.
@@ -31,7 +31,7 @@
 - 자료는 rg-data 폴더에만 있습니다. 지우려면 콘솔을 끄고 폴더를 지웁니다.
 
 
-Nunchi console (test version)
+Gicheok console (test version)
 ===================================
 
 Runs on one modern PC (64-bit Windows) on the local network and shows which PC
