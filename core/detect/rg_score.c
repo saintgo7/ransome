@@ -175,14 +175,15 @@ static int32_t family6(const int32_t *feat) {
   return v;
 }
 
-static int32_t family7(const int32_t *feat) {
+/* strong = F1~F5 가운데 25점 이상인 가족 수(먼저 센다). 스크립트 10점은 주요 흔적이 있을 때만(5판) */
+static int32_t family7(const int32_t *feat, int32_t strong) {
   int32_t v = 0;
 
   if ((feat[33] == 4 || feat[33] == 5 || feat[33] == 6) &&
       feat[32] < RG_F7_AGE_T && feat[31] >= RG_F7_WR_T) {
     v = RG_F7_SUSP_S;
   }
-  if (feat[29] >= RG_F7_SCRIPT_T && feat[1] >= RG_F7_MOD_T) {
+  if (feat[29] >= RG_F7_SCRIPT_T && feat[1] >= RG_F7_MOD_T && strong >= 1) {
     v = max_i32(v, RG_F7_SCRIPT_S);
   }
   return v;
@@ -228,6 +229,7 @@ void rg_score_step(rg_score *s, uint32_t now_ms, const int32_t feat[RG_NFEAT],
   int32_t raw;
   int32_t level;
   int32_t i;
+  int32_t strong5 = 0;
 
   score_time(s, now_ms);
 
@@ -236,8 +238,11 @@ void rg_score_step(rg_score *s, uint32_t now_ms, const int32_t feat[RG_NFEAT],
   out->fam[2] = family3(feat);
   out->fam[3] = family4(feat);
   out->fam[4] = family5(feat);
+  for (i = 0; i < 5; i++) {
+    if (out->fam[i] >= RG_STRONG_MIN) strong5++;
+  }
   out->fam[5] = family6(feat);
-  out->fam[6] = family7(feat);
+  out->fam[6] = family7(feat, strong5);
   out->fam[7] = family8(feat);
   out->fam[8] = family9(feat, have_model, model_q16);
 

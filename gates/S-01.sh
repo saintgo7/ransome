@@ -157,7 +157,8 @@ fam(6, { overflow_60: 1, preexist_60: 10 }, 10); fam(6, { overflow_60: 1, preexi
 fam(6, { ...wide, ack_age_s: 1799 }, 0); fam(6, { ...wide, ack_age_s: 1800 }, 20);
 const susp = { susp_loc: 4, susp_age_s: 599, susp_wr_kbps: 256 };
 fam(7, susp, 15); fam(7, { ...susp, susp_loc: 3 }, 0); fam(7, { ...susp, susp_age_s: 600 }, 0); fam(7, { ...susp, susp_wr_kbps: 255 }, 0);
-fam(7, { script_host_60: 1, mod_doc_60: 30 }, 10); fam(7, { script_host_60: 1, mod_doc_60: 29 }, 0);
+fam(7, { script_host_60: 1, mod_doc_60: 30 }, 0); fam(7, { script_host_60: 1, mod_doc_60: 30, tail_bad_60: 5 }, 10);   // 5판: 주요 흔적이 있을 때만
+fam(7, { script_host_60: 1, mod_doc_60: 30, mm_60: 1 }, 0); fam(7, { script_host_60: 1, mod_doc_60: 29, tail_bad_60: 5 }, 0);
 fam(8, { llm_ind_600: 9 }, 5);
 [[-1, 0], [0, 10], [90851, 10], [90852, 20], [192966, 20], [192967, 30]].forEach(([q, w]) => fam(9, {}, w, q));
 fam(9, {}, 0); fam(9, { ack_age_s: 0 }, 0, 192967);
@@ -174,6 +175,8 @@ level({ mm_d24: 10, inhibit_600: 1 }, 100, 2, 3);
 level({ mm_d24: 10, ...wide, ...susp, llm_ind_600: 1 }, 100, 1, 2);               // 100점이어도 주요 흔적이 하나면 경고
 level({ ...wide }, 50, 0, 1, 192967);                                             // 거드는 흔적만으로는 주의까지
 level({ ...wide, ...susp, llm_ind_600: 1 }, 70, 0, 1, 192967);
+level({ ...wide, script_host_60: 1 }, 20, 0, 0);                                  // 실제 Windows 의 잘못된 작은 창 질문: 스크립트 10점이 빠진다
+level({ mm_60: 8, script_host_60: 1, mod_doc_60: 30 }, 60, 1, 2);                 // 주요 흔적이 있으면 그대로 경고
 
 // 단계 유지
 let t = S.tracker();

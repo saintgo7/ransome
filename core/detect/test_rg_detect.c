@@ -905,6 +905,63 @@ static void step(rg_score *s, uint32_t now, const int32_t *f, int have_model,
   rg_score_step(s, now, f, have_model, q16, v);
 }
 
+/* 4판 규칙(스크립트 10점에 조건 없음)으로 계산한 날것 단계 */
+static int32_t old_rule_level(const int32_t *f, const rg_verdict *v) {
+  int32_t f7 = 0, total = v->total - v->fam[6];
+  if ((f[33] == 4 || f[33] == 5 || f[33] == 6) && f[32] < 600 && f[31] >= 256) f7 = 15;
+  if (f[29] >= 1 && f[1] >= 30 && f7 < 10) f7 = 10;
+  total += f7;
+  if (total >= 100 && v->strong >= 2) return 3;
+  if (total >= 60 && v->strong >= 1) return 2;
+  if (total >= 25 || f[38] >= 1) return 1;
+  return 0;
+}
+
+/* 가족 점수 격자 전체(663,552개)에서 새 규칙을 4판 규칙과 견준다:
+   단계는 절대 높아지지 않고, 4판이 2단계 이상이면 똑같고, 달라지는 것은 strong 0 인 것뿐 */
+static void put_max(int32_t *f, const int32_t *kv, int n) {
+  int i;
+  for (i = 0; i + 1 < n; i += 2)
+    if (kv[i] >= 0 && f[kv[i]] < kv[i + 1]) f[kv[i]] = kv[i + 1];
+}
+
+static void test_score_f7_grid(void) {
+  /* 가족마다 (특징 번호, 값) 두 쌍. -1 은 빈칸. ransome-ops/measure-5/r5-prototype/cmp.py 와 같은 격자 */
+  static const int32_t f1[9][4] = {{-1,0,-1,0},{9,1,-1,0},{18,5,-1,0},{11,3,-1,0},{9,3,-1,0},{10,5,-1,0},{12,8,-1,0},{9,8,-1,0},{11,10,-1,0}};
+  static const int32_t f2[4][4] = {{-1,0,-1,0},{24,1,-1,0},{23,1,-1,0},{23,2,-1,0}};
+  static const int32_t f3[4][4] = {{-1,0,-1,0},{26,3,-1,0},{25,70,-1,0},{25,70,26,3}};
+  static const int32_t f4[4][4] = {{-1,0,-1,0},{15,5,19,5},{21,5,-1,0},{15,5,19,20}};
+  static const int32_t f6[3][4] = {{-1,0,-1,0},{7,1,15,10},{5,3,16,500}};
+  static const int32_t mods[3] = {0, 29, 30};
+  static const int32_t acks[2] = {86400, 1799};
+  static const int32_t q16s[4][2] = {{0, 0}, {1, 0}, {1, 90852}, {1, 192967}};
+  rg_score s;
+  rg_verdict v;
+  int32_t f[RG_NFEAT];
+  int a, b, c, d, e, g, m, sc, su, ak, ta, mo;
+  long n = 0, diff = 0, wrong = 0;
+  for (a = 0; a < 9; a++) for (b = 0; b < 4; b++) for (c = 0; c < 4; c++) for (d = 0; d < 4; d++)
+  for (e = 0; e < 2; e++) for (g = 0; g < 3; g++) for (m = 0; m < 3; m++) for (sc = 0; sc < 2; sc++)
+  for (su = 0; su < 2; su++) for (ak = 0; ak < 2; ak++) for (ta = 0; ta < 2; ta++) for (mo = 0; mo < 4; mo++) {
+    int32_t lo;
+    feat_zero(f);
+    f[32] = 86400;
+    put_max(f, f1[a], 4); put_max(f, f2[b], 4); put_max(f, f3[c], 4); put_max(f, f4[d], 4); put_max(f, f6[g], 4);
+    if (e) f[27] = 1;
+    if (su) { f[33] = 4; f[32] = 599; f[31] = 256; } /* cmp.py 는 f[32] 를 max 로 합쳐 이 줄이 듣지 않았다. 여기서는 실제로 켠다 */
+    f[1] = mods[m]; f[29] = sc; f[35] = acks[ak]; f[38] = ta;
+    rg_score_init(&s);
+    step(&s, 0, f, q16s[mo][0], q16s[mo][1], &v);
+    lo = old_rule_level(f, &v);
+    n++;
+    if (v.level > lo) wrong++;
+    if (v.level != lo) { diff++; if (v.strong != 0 || lo != 1 || v.level != 0) wrong++; }
+  }
+  CK(n == 663552);
+  CK(wrong == 0);
+  CK(diff > 0);
+}
+
 static void test_score_families(void) {
   rg_score s;
   rg_verdict v;
@@ -1001,10 +1058,26 @@ static void test_score_families(void) {
   f[33] = 5; f[32] = 600; step(&s, 0, f, 0, 0, &v); CK(v.fam[6] == 0);
   f[32] = 599; f[31] = 255; step(&s, 0, f, 0, 0, &v); CK(v.fam[6] == 0);
   f[31] = 256; f[33] = 6; step(&s, 0, f, 0, 0, &v); CK(v.fam[6] == 15);
+  /* 스크립트 10점은 주요 흔적(F1~F5 가운데 25점 이상)이 있을 때만(5판). 단계는 600초 유지되므로 볼 때마다 새 상태 */
   feat_zero(f);
-  f[29] = 1; f[1] = 30; step(&s, 0, f, 0, 0, &v); CK(v.fam[6] == 10);
-  f[29] = 0; step(&s, 0, f, 0, 0, &v); CK(v.fam[6] == 0);
-  f[29] = 1; f[1] = 29; step(&s, 0, f, 0, 0, &v); CK(v.fam[6] == 0);
+  f[29] = 1; f[1] = 30;
+  rg_score_init(&s); step(&s, 0, f, 0, 0, &v); CK(v.fam[6] == 0 && v.total == 0 && v.level == 0);
+  f[18] = 5; step(&s, 0, f, 0, 0, &v); CK(v.fam[0] == 25 && v.fam[6] == 10);
+  f[18] = 0; f[9] = 1; step(&s, 0, f, 0, 0, &v); CK(v.fam[0] == 15 && v.fam[6] == 0);
+  f[9] = 0; f[24] = 1; step(&s, 0, f, 0, 0, &v); CK(v.fam[1] == 10 && v.fam[6] == 0);
+  f[24] = 0; f[23] = 1; step(&s, 0, f, 0, 0, &v); CK(v.fam[1] == 45 && v.fam[6] == 10);
+  f[23] = 0; f[18] = 5; f[1] = 29; step(&s, 0, f, 0, 0, &v); CK(v.fam[6] == 0);
+  f[29] = 0; f[1] = 30; step(&s, 0, f, 0, 0, &v); CK(v.fam[6] == 0);
+  feat_zero(f); /* 실제 Windows 의 잘못된 작은 창 질문 */
+  f[1] = 30; f[5] = 3; f[16] = 500; f[29] = 1;
+  rg_score_init(&s); step(&s, 0, f, 0, 0, &v);
+  CK(v.fam[0] == 0 && v.fam[1] == 0 && v.fam[2] == 0 && v.fam[3] == 0 && v.fam[4] == 0 && v.fam[5] == 20 && v.fam[6] == 0);
+  CK(v.total == 20 && v.level == 0);
+  feat_zero(f); /* 경고·위험은 그대로 */
+  f[9] = 8; f[29] = 1; f[1] = 30;
+  rg_score_init(&s); step(&s, 0, f, 0, 0, &v); CK(v.total == 60 && v.strong == 1 && v.level == 2);
+  f[15] = 5; f[19] = 20;
+  rg_score_init(&s); step(&s, 0, f, 0, 0, &v); CK(v.total == 100 && v.strong == 2 && v.level == 3);
 
   /* F8 */
   feat_zero(f);
@@ -1155,6 +1228,7 @@ int main(void) {
   test_wrap();
   test_saturation();
   test_score_families();
+  test_score_f7_grid();
   test_score_levels();
   test_score_hold_clear();
   printf("rg_detect: %s\n", bad ? "FAIL" : "ok");

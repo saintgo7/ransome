@@ -99,3 +99,12 @@ def test_raw_level_boundaries() -> None:
     assert raw_level([60, 40, 0, 0, 0, 0, 0, 0, 0], _feat()) == 3
     assert raw_level([30, 0, 0, 0, 0, 0, 0, 0, 0], _feat()) == 1
     assert raw_level([0, 0, 0, 0, 0, 0, 0, 0, 0], _feat(tamper_600=1)) == 1
+
+
+def test_f7_script_needs_main_trace() -> None:
+    script = {"script_host_60": 1, "mod_doc_60": 30}
+    assert family_scores(_feat(**script))[6] == 0
+    assert family_scores(_feat(**script, tail_bad_60=5))[6] == 10
+    assert family_scores(_feat(**script, mm_60=1))[6] == 0
+    score = score_features(_feat(**script, mm_60=8))
+    assert (score.total, score.strong, score.level) == (60, 1, 2)

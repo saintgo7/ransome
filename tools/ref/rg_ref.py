@@ -822,7 +822,8 @@ def score_families(feat: Sequence[int], have_model: int,
     f7 = 0
     if feat[33] in (4, 5, 6) and feat[32] < 600 and feat[31] >= 256:
         f7 = max(f7, 15)
-    if feat[29] >= 1 and feat[1] >= 30:
+    strong5 = sum(1 for x in (f1, f2, f3, f4, f5) if x >= 25)  # 5판: 주요 흔적이 있을 때만 스크립트 10점
+    if feat[29] >= 1 and feat[1] >= 30 and strong5 >= 1:
         f7 = max(f7, 10)
 
     f8 = 5 if feat[30] >= 1 else 0

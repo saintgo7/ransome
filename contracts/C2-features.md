@@ -64,4 +64,4 @@ void rg_score_init(rg_score *s);
 void rg_score_step(rg_score *s, uint32_t now_ms, const int32_t feat[RG_NFEAT], int have_model, int32_t model_q16, rg_verdict *out);
 void rg_score_clear(rg_score *s);                     /* 관리자 해제 */
 ```
-점수·단계 규칙은 3절 표가 계약이다(`contracts/rules.h` 상수).
+점수·단계 규칙은 3절 표가 계약이다(상수는 `core/detect/rg_score.c`).

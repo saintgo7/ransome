@@ -94,19 +94,23 @@
         on(v('newext_top_60') >= 5 && v('preexist_60') >= 5, 25), on(v('newext_top_60') >= 20 && v('preexist_60') >= 5, 40),
         on(v('ren_doc2unk_60') >= 5, 30), on(v('cdpair_60') >= 5, 30)
       ]),
-      on(v('inhibit_600') >= 1, 40),
+      on(v('inhibit_600') >= 1, 40)
+    ];
+    var strong5 = 0; /* F7 의 스크립트 10점은 주요 흔적(F1~F5 가운데 25점 이상)이 있을 때만 */
+    for (var j = 0; j < 5; j++) if (fam[j] >= 25) strong5++;
+    fam = fam.concat([
       acked ? 0 : most([
         on(v('mod_doc_60') >= 30 && v('dirs_60') >= 3 && v('preexist_permille_60') >= 500, 20),
         on(v('overflow_60') >= 1 && v('preexist_60') >= 10, 10)
       ]),
       most([
         on(v('susp_loc') >= 4 && v('susp_loc') <= 6 && v('susp_age_s') < 600 && v('susp_wr_kbps') >= 256, 15),
-        on(v('script_host_60') >= 1 && v('mod_doc_60') >= 30, 10)
+        on(strong5 >= 1 && v('script_host_60') >= 1 && v('mod_doc_60') >= 30, 10)
       ]),
       on(v('llm_ind_600') >= 1, 5),
       acked || modelQ16 === undefined || modelQ16 === null ? 0
         : most([on(modelQ16 >= 0, 10), on(modelQ16 >= 90852, 20), on(modelQ16 >= 192967, 30)])
-    ];
+    ]);
     var total = 0, strong = 0, level = 0;
     for (var i = 0; i < 9; i++) {
       total += fam[i];

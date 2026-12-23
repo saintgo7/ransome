@@ -59,7 +59,7 @@ def family_scores(feat: Sequence[int]) -> list[int]:
         f6 = 0
     if f[33] in (4, 5, 6) and f[32] < 600 and f[31] >= 256:
         f7 = 15
-    elif f[29] >= 1 and f[1] >= 30:
+    elif f[29] >= 1 and f[1] >= 30 and sum(1 for x in (f1, f2, f3, f4, f5) if x >= 25) >= 1:  # 주요 흔적이 있을 때만
         f7 = 10
     else:
         f7 = 0

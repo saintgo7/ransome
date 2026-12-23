@@ -605,10 +605,12 @@ def test_f3_thresholds() -> None:
 
 
 def test_f4_thresholds() -> None:
-    assert Score().step(0, feat_with(f19=5), 0, 0).fam[3] == 25
-    assert Score().step(0, feat_with(f19=20), 0, 0).fam[3] == 40
-    assert Score().step(0, feat_with(f20=5), 0, 0).fam[3] == 25
-    assert Score().step(0, feat_with(f20=20), 0, 0).fam[3] == 40
+    # 낯선 확장자는 헌 문서가 함께 바뀔 때(preexist_60=f15≥5)만 센다(e191a86, C2b-score.md F4)
+    assert Score().step(0, feat_with(f15=5, f19=5), 0, 0).fam[3] == 25
+    assert Score().step(0, feat_with(f15=5, f19=20), 0, 0).fam[3] == 40
+    assert Score().step(0, feat_with(f15=5, f20=5), 0, 0).fam[3] == 25
+    assert Score().step(0, feat_with(f15=5, f20=20), 0, 0).fam[3] == 40
+    assert Score().step(0, feat_with(f15=4, f19=20, f20=20), 0, 0).fam[3] == 0
     assert Score().step(0, feat_with(f21=5), 0, 0).fam[3] == 30
     assert Score().step(0, feat_with(f22=5), 0, 0).fam[3] == 30
 
@@ -627,8 +629,25 @@ def test_f5_f6_f7_f8_thresholds() -> None:
                         0).fam[6] == 15
     assert Score().step(0, feat_with(f33=3, f32=599, f31=256), 0,
                         0).fam[6] == 0
-    assert Score().step(0, feat_with(f29=1, f1=30), 0, 0).fam[6] == 10
     assert Score().step(0, feat_with(f30=1), 0, 0).fam[7] == 5
+
+
+def test_f7_script_needs_main_trace() -> None:
+    # 5판: 스크립트 실행기 10점은 F1~F5 가운데 25점 이상인 가족이 있을 때만 더한다
+    s = {"f29": 1, "f1": 30}
+    v = Score().step(0, feat_with(**s), 0, 0)
+    assert (v.fam[6], v.total, v.level) == (0, 0, 0)
+    assert Score().step(0, feat_with(**s, f18=5), 0, 0).fam[6] == 10   # F1 25
+    assert Score().step(0, feat_with(**s, f9=1), 0, 0).fam[6] == 0     # F1 15
+    assert Score().step(0, feat_with(**s, f24=1), 0, 0).fam[6] == 0    # F2 10
+    assert Score().step(0, feat_with(**s, f23=1), 0, 0).fam[6] == 10   # F2 45
+    assert Score().step(0, feat_with(f29=1, f1=29, f18=5), 0, 0).fam[6] == 0
+    v = Score().step(0, feat_with(f1=30, f5=3, f16=500, f29=1), 0, 0)  # 실제 Windows 의 잘못된 작은 창 질문
+    assert (v.fam[:7], v.total, v.level) == ([0, 0, 0, 0, 0, 20, 0], 20, 0)
+    v = Score().step(0, feat_with(**s, f9=8), 0, 0)
+    assert (v.total, v.strong, v.level) == (60, 1, 2)
+    v = Score().step(0, feat_with(**s, f9=8, f15=5, f19=20), 0, 0)
+    assert (v.total, v.strong, v.level) == (100, 2, 3)
 
 
 def test_f9_model_thresholds_and_ack() -> None:
