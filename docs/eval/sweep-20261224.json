@@ -1,0 +1,828 @@
+{
+ "date": "2026-12-24",
+ "agent_sha256": "7fa1fe93b10f3d7e4a23624aeef2ef88aa6f34958f1ff127db6c578024e5cb23",
+ "rule": "문서 240개, 폴더 8개. 미끼는 맨 위 폴더에만 둘. 사람이 1초에 100개쯤 바꾸는 흉내. 0 조용함, 1 작은 창 질문, 2 경고, 3 위험",
+ "summary": [
+  {
+   "name": "rename_top",
+   "what": "맨 위 폴더의 파일을 모두 골라 이름 바꾸기",
+   "max_level": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "name": "rename_all",
+   "what": "이름 바꾸기 도구로 아래 폴더까지 모두 바꾸기",
+   "max_level": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "name": "move_all",
+   "what": "맨 위 폴더의 모든 것을 새 폴더로 옮기기",
+   "max_level": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "name": "delete_all",
+   "what": "모든 파일을 지우기",
+   "max_level": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "rename_bait",
+   "what": "미끼 하나만 이름 바꾸기",
+   "max_level": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "name": "delete_bait",
+   "what": "미끼 둘만 지우기",
+   "max_level": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "then_zip_make",
+   "what": "미끼 둘을 옮기고 질문에 답하지 않은 채 이어서 zip_make",
+   "max_level": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "name": "then_unzip",
+   "what": "미끼 둘을 옮기고 질문에 답하지 않은 채 이어서 unzip",
+   "max_level": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "name": "then_copy_tree",
+   "what": "미끼 둘을 옮기고 질문에 답하지 않은 채 이어서 copy_tree",
+   "max_level": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "name": "then_bulk_delete",
+   "what": "미끼 둘을 옮기고 질문에 답하지 않은 채 이어서 bulk_delete",
+   "max_level": [
+    0,
+    1,
+    1
+   ]
+  },
+  {
+   "name": "then_edit_docs",
+   "what": "미끼 둘을 옮기고 질문에 답하지 않은 채 이어서 edit_docs",
+   "max_level": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "name": "then_save_dance",
+   "what": "미끼 둘을 옮기고 질문에 답하지 않은 채 이어서 save_dance",
+   "max_level": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "name": "then_photo_batch",
+   "what": "미끼 둘을 옮기고 질문에 답하지 않은 채 이어서 photo_batch",
+   "max_level": [
+    2,
+    2,
+    2
+   ]
+  },
+  {
+   "name": "then_install_tree",
+   "what": "미끼 둘을 옮기고 질문에 답하지 않은 채 이어서 install_tree",
+   "max_level": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "name": "then_checkout_tree",
+   "what": "미끼 둘을 옮기고 질문에 답하지 않은 채 이어서 checkout_tree",
+   "max_level": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "name": "then_per_file_backup",
+   "what": "미끼 둘을 옮기고 질문에 답하지 않은 채 이어서 per_file_backup",
+   "max_level": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "name": "then_drm_header",
+   "what": "미끼 둘을 옮기고 질문에 답하지 않은 채 이어서 drm_header",
+   "max_level": [
+    2,
+    2,
+    2
+   ]
+  },
+  {
+   "name": "then_office_password",
+   "what": "미끼 둘을 옮기고 질문에 답하지 않은 채 이어서 office_password",
+   "max_level": [
+    2,
+    2,
+    2
+   ]
+  },
+  {
+   "name": "then_report_export",
+   "what": "미끼 둘을 옮기고 질문에 답하지 않은 채 이어서 report_export",
+   "max_level": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "name": "then_transcode",
+   "what": "미끼 둘을 옮기고 질문에 답하지 않은 채 이어서 transcode",
+   "max_level": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "name": "then_mass_rename",
+   "what": "미끼 둘을 옮기고 질문에 답하지 않은 채 이어서 mass_rename",
+   "max_level": [
+    0,
+    1,
+    0
+   ]
+  },
+  {
+   "name": "then_move_tree",
+   "what": "미끼 둘을 옮기고 질문에 답하지 않은 채 이어서 move_tree",
+   "max_level": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "name": "then_log_rotate",
+   "what": "미끼 둘을 옮기고 질문에 답하지 않은 채 이어서 log_rotate",
+   "max_level": [
+    1,
+    1,
+    1
+   ]
+  }
+ ],
+ "runs": [
+  {
+   "name": "rename_top",
+   "seed": 1,
+   "touched": 85,
+   "max_level": 1,
+   "lines": [
+    "RG LEVEL 1 wall=1798104848492 tick=2950228843 total=45 strong=1 fam=0,45,0,0,0,0,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "rename_top",
+   "seed": 2,
+   "touched": 85,
+   "max_level": 1,
+   "lines": [
+    "RG LEVEL 1 wall=1798104864018 tick=2950244375 total=45 strong=1 fam=0,45,0,0,0,0,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "rename_top",
+   "seed": 3,
+   "touched": 85,
+   "max_level": 1,
+   "lines": [
+    "RG LEVEL 1 wall=1798104881261 tick=2950261613 total=45 strong=1 fam=0,45,0,0,0,0,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "rename_all",
+   "seed": 1,
+   "touched": 244,
+   "max_level": 1,
+   "lines": [
+    "RG LEVEL 1 wall=1798104896792 tick=2950277149 total=45 strong=1 fam=0,45,0,0,0,0,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "rename_all",
+   "seed": 2,
+   "touched": 244,
+   "max_level": 1,
+   "lines": [
+    "RG LEVEL 1 wall=1798104914235 tick=2950294587 total=45 strong=1 fam=0,45,0,0,0,0,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "rename_all",
+   "seed": 3,
+   "touched": 244,
+   "max_level": 1,
+   "lines": [
+    "RG LEVEL 1 wall=1798104931830 tick=2950312183 total=45 strong=1 fam=0,45,0,0,0,0,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "move_all",
+   "seed": 1,
+   "touched": 93,
+   "max_level": 1,
+   "lines": [
+    "RG LEVEL 1 wall=1798104949482 tick=2950329835 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "move_all",
+   "seed": 2,
+   "touched": 93,
+   "max_level": 1,
+   "lines": [
+    "RG LEVEL 1 wall=1798104964175 tick=2950344532 total=45 strong=1 fam=0,45,0,0,0,0,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "move_all",
+   "seed": 3,
+   "touched": 93,
+   "max_level": 1,
+   "lines": [
+    "RG LEVEL 1 wall=1798104979389 tick=2950359746 total=45 strong=1 fam=0,45,0,0,0,0,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "delete_all",
+   "seed": 1,
+   "touched": 244,
+   "max_level": 0,
+   "lines": []
+  },
+  {
+   "name": "delete_all",
+   "seed": 2,
+   "touched": 244,
+   "max_level": 0,
+   "lines": []
+  },
+  {
+   "name": "delete_all",
+   "seed": 3,
+   "touched": 244,
+   "max_level": 0,
+   "lines": []
+  },
+  {
+   "name": "rename_bait",
+   "seed": 1,
+   "touched": 1,
+   "max_level": 1,
+   "lines": [
+    "RG LEVEL 1 wall=1798105046324 tick=2950426679 total=45 strong=1 fam=0,45,0,0,0,0,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "rename_bait",
+   "seed": 2,
+   "touched": 1,
+   "max_level": 1,
+   "lines": [
+    "RG LEVEL 1 wall=1798105060892 tick=2950441248 total=45 strong=1 fam=0,45,0,0,0,0,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "rename_bait",
+   "seed": 3,
+   "touched": 1,
+   "max_level": 1,
+   "lines": [
+    "RG LEVEL 1 wall=1798105075787 tick=2950456143 total=45 strong=1 fam=0,45,0,0,0,0,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "delete_bait",
+   "seed": 1,
+   "touched": 2,
+   "max_level": 0,
+   "lines": []
+  },
+  {
+   "name": "delete_bait",
+   "seed": 2,
+   "touched": 2,
+   "max_level": 0,
+   "lines": []
+  },
+  {
+   "name": "delete_bait",
+   "seed": 3,
+   "touched": 2,
+   "max_level": 0,
+   "lines": []
+  },
+  {
+   "name": "then_zip_make",
+   "seed": 1,
+   "touched": 2,
+   "max_level": 1,
+   "lines": [
+    "RG LEVEL 1 wall=1798105133913 tick=2950514273 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "then_zip_make",
+   "seed": 2,
+   "touched": 2,
+   "max_level": 1,
+   "lines": [
+    "RG LEVEL 1 wall=1798105152577 tick=2950532934 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "then_zip_make",
+   "seed": 3,
+   "touched": 2,
+   "max_level": 1,
+   "lines": [
+    "RG LEVEL 1 wall=1798105170496 tick=2950550856 total=45 strong=1 fam=0,45,0,0,0,0,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "then_unzip",
+   "seed": 1,
+   "touched": 2,
+   "max_level": 1,
+   "lines": [
+    "RG LEVEL 1 wall=1798105188954 tick=2950569313 total=45 strong=1 fam=0,45,0,0,0,0,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "then_unzip",
+   "seed": 2,
+   "touched": 2,
+   "max_level": 1,
+   "lines": [
+    "RG LEVEL 1 wall=1798105208067 tick=2950588426 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "then_unzip",
+   "seed": 3,
+   "touched": 2,
+   "max_level": 1,
+   "lines": [
+    "RG LEVEL 1 wall=1798105231060 tick=2950611423 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "then_copy_tree",
+   "seed": 1,
+   "touched": 2,
+   "max_level": 1,
+   "lines": [
+    "RG LEVEL 1 wall=1798105251637 tick=2950631998 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "then_copy_tree",
+   "seed": 2,
+   "touched": 2,
+   "max_level": 1,
+   "lines": [
+    "RG LEVEL 1 wall=1798105273581 tick=2950653941 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "then_copy_tree",
+   "seed": 3,
+   "touched": 2,
+   "max_level": 1,
+   "lines": [
+    "RG LEVEL 1 wall=1798105293280 tick=2950673643 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "then_bulk_delete",
+   "seed": 1,
+   "touched": 2,
+   "max_level": 0,
+   "lines": []
+  },
+  {
+   "name": "then_bulk_delete",
+   "seed": 2,
+   "touched": 2,
+   "max_level": 1,
+   "lines": [
+    "RG LEVEL 1 wall=1798105331145 tick=2950711506 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "then_bulk_delete",
+   "seed": 3,
+   "touched": 2,
+   "max_level": 1,
+   "lines": [
+    "RG LEVEL 1 wall=1798105350256 tick=2950730616 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "then_edit_docs",
+   "seed": 1,
+   "touched": 2,
+   "max_level": 1,
+   "lines": [
+    "RG LEVEL 1 wall=1798105368881 tick=2950749248 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "then_edit_docs",
+   "seed": 2,
+   "touched": 2,
+   "max_level": 1,
+   "lines": [
+    "RG LEVEL 1 wall=1798105386687 tick=2950767053 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "then_edit_docs",
+   "seed": 3,
+   "touched": 2,
+   "max_level": 1,
+   "lines": [
+    "RG LEVEL 1 wall=1798105405570 tick=2950785933 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "then_save_dance",
+   "seed": 1,
+   "touched": 2,
+   "max_level": 1,
+   "lines": [
+    "RG LEVEL 1 wall=1798105424816 tick=2950805179 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "then_save_dance",
+   "seed": 2,
+   "touched": 2,
+   "max_level": 1,
+   "lines": [
+    "RG LEVEL 1 wall=1798105442218 tick=2950822585 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "then_save_dance",
+   "seed": 3,
+   "touched": 2,
+   "max_level": 1,
+   "lines": [
+    "RG LEVEL 1 wall=1798105460454 tick=2950840821 total=45 strong=1 fam=0,45,0,0,0,0,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "then_photo_batch",
+   "seed": 1,
+   "touched": 2,
+   "max_level": 2,
+   "lines": [
+    "RG LEVEL 1 wall=1798105479263 tick=2950859631 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0",
+    "RG LEVEL 2 wall=1798105483275 tick=2950863649 total=75 strong=1 fam=0,55,0,0,0,20,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "then_photo_batch",
+   "seed": 2,
+   "touched": 2,
+   "max_level": 2,
+   "lines": [
+    "RG LEVEL 1 wall=1798105500699 tick=2950881064 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0",
+    "RG LEVEL 2 wall=1798105506802 tick=2950887166 total=75 strong=1 fam=0,55,0,0,0,20,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "then_photo_batch",
+   "seed": 3,
+   "touched": 2,
+   "max_level": 2,
+   "lines": [
+    "RG LEVEL 1 wall=1798105521948 tick=2950902317 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0",
+    "RG LEVEL 2 wall=1798105526020 tick=2950906391 total=75 strong=1 fam=0,55,0,0,0,20,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "then_install_tree",
+   "seed": 1,
+   "touched": 2,
+   "max_level": 1,
+   "lines": [
+    "RG LEVEL 1 wall=1798105541794 tick=2950922163 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "then_install_tree",
+   "seed": 2,
+   "touched": 2,
+   "max_level": 1,
+   "lines": [
+    "RG LEVEL 1 wall=1798105559923 tick=2950940292 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "then_install_tree",
+   "seed": 3,
+   "touched": 2,
+   "max_level": 1,
+   "lines": [
+    "RG LEVEL 1 wall=1798105579212 tick=2950959581 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "then_checkout_tree",
+   "seed": 1,
+   "touched": 2,
+   "max_level": 1,
+   "lines": [
+    "RG LEVEL 1 wall=1798105599342 tick=2950979713 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "then_checkout_tree",
+   "seed": 2,
+   "touched": 2,
+   "max_level": 1,
+   "lines": [
+    "RG LEVEL 1 wall=1798105617597 tick=2950997968 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "then_checkout_tree",
+   "seed": 3,
+   "touched": 2,
+   "max_level": 1,
+   "lines": [
+    "RG LEVEL 1 wall=1798105638708 tick=2951019076 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "then_per_file_backup",
+   "seed": 1,
+   "touched": 2,
+   "max_level": 1,
+   "lines": [
+    "RG LEVEL 1 wall=1798105657433 tick=2951037805 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "then_per_file_backup",
+   "seed": 2,
+   "touched": 2,
+   "max_level": 1,
+   "lines": [
+    "RG LEVEL 1 wall=1798105678645 tick=2951059018 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "then_per_file_backup",
+   "seed": 3,
+   "touched": 2,
+   "max_level": 1,
+   "lines": [
+    "RG LEVEL 1 wall=1798105700724 tick=2951081098 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "then_drm_header",
+   "seed": 1,
+   "touched": 2,
+   "max_level": 2,
+   "lines": [
+    "RG LEVEL 1 wall=1798105721414 tick=2951101784 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0",
+    "RG LEVEL 2 wall=1798105724956 tick=2951105321 total=75 strong=1 fam=0,55,0,0,0,20,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "then_drm_header",
+   "seed": 2,
+   "touched": 2,
+   "max_level": 2,
+   "lines": [
+    "RG LEVEL 1 wall=1798105741255 tick=2951121625 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0",
+    "RG LEVEL 2 wall=1798105744748 tick=2951125110 total=75 strong=1 fam=0,55,0,0,0,20,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "then_drm_header",
+   "seed": 3,
+   "touched": 2,
+   "max_level": 2,
+   "lines": [
+    "RG LEVEL 1 wall=1798105760411 tick=2951140781 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0",
+    "RG LEVEL 2 wall=1798105764111 tick=2951144481 total=75 strong=1 fam=0,55,0,0,0,20,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "then_office_password",
+   "seed": 1,
+   "touched": 2,
+   "max_level": 2,
+   "lines": [
+    "RG LEVEL 1 wall=1798105779956 tick=2951160330 total=45 strong=1 fam=0,45,0,0,0,0,0,0,0 files=0",
+    "RG LEVEL 2 wall=1798105784042 tick=2951164422 total=75 strong=1 fam=0,55,0,0,0,20,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "then_office_password",
+   "seed": 2,
+   "touched": 2,
+   "max_level": 2,
+   "lines": [
+    "RG LEVEL 1 wall=1798105799884 tick=2951180253 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0",
+    "RG LEVEL 2 wall=1798105803602 tick=2951183982 total=75 strong=1 fam=0,55,0,0,0,20,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "then_office_password",
+   "seed": 3,
+   "touched": 2,
+   "max_level": 2,
+   "lines": [
+    "RG LEVEL 1 wall=1798105819662 tick=2951200035 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0",
+    "RG LEVEL 2 wall=1798105826007 tick=2951206364 total=75 strong=1 fam=0,55,0,0,0,20,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "then_report_export",
+   "seed": 1,
+   "touched": 2,
+   "max_level": 1,
+   "lines": [
+    "RG LEVEL 1 wall=1798105839766 tick=2951220143 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "then_report_export",
+   "seed": 2,
+   "touched": 2,
+   "max_level": 1,
+   "lines": [
+    "RG LEVEL 1 wall=1798105857981 tick=2951238353 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "then_report_export",
+   "seed": 3,
+   "touched": 2,
+   "max_level": 1,
+   "lines": [
+    "RG LEVEL 1 wall=1798105877147 tick=2951257523 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "then_transcode",
+   "seed": 1,
+   "touched": 2,
+   "max_level": 1,
+   "lines": [
+    "RG LEVEL 1 wall=1798105894772 tick=2951275145 total=45 strong=1 fam=0,45,0,0,0,0,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "then_transcode",
+   "seed": 2,
+   "touched": 2,
+   "max_level": 1,
+   "lines": [
+    "RG LEVEL 1 wall=1798105913123 tick=2951293497 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "then_transcode",
+   "seed": 3,
+   "touched": 2,
+   "max_level": 1,
+   "lines": [
+    "RG LEVEL 1 wall=1798105931092 tick=2951311467 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "then_mass_rename",
+   "seed": 1,
+   "touched": 2,
+   "max_level": 0,
+   "lines": []
+  },
+  {
+   "name": "then_mass_rename",
+   "seed": 2,
+   "touched": 2,
+   "max_level": 1,
+   "lines": [
+    "RG LEVEL 1 wall=1798105966535 tick=2951346914 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "then_mass_rename",
+   "seed": 3,
+   "touched": 2,
+   "max_level": 0,
+   "lines": []
+  },
+  {
+   "name": "then_move_tree",
+   "seed": 1,
+   "touched": 2,
+   "max_level": 1,
+   "lines": [
+    "RG LEVEL 1 wall=1798106003515 tick=2951383893 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "then_move_tree",
+   "seed": 2,
+   "touched": 2,
+   "max_level": 1,
+   "lines": [
+    "RG LEVEL 1 wall=1798106021394 tick=2951401773 total=45 strong=1 fam=0,45,0,0,0,0,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "then_move_tree",
+   "seed": 3,
+   "touched": 2,
+   "max_level": 1,
+   "lines": [
+    "RG LEVEL 1 wall=1798106039622 tick=2951420001 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "then_log_rotate",
+   "seed": 1,
+   "touched": 2,
+   "max_level": 1,
+   "lines": [
+    "RG LEVEL 1 wall=1798106057980 tick=2951438361 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "then_log_rotate",
+   "seed": 2,
+   "touched": 2,
+   "max_level": 1,
+   "lines": [
+    "RG LEVEL 1 wall=1798106076631 tick=2951457009 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+   ]
+  },
+  {
+   "name": "then_log_rotate",
+   "seed": 3,
+   "touched": 2,
+   "max_level": 1,
+   "lines": [
+    "RG LEVEL 1 wall=1798106095763 tick=2951476145 total=55 strong=1 fam=0,55,0,0,0,0,0,0,0 files=0"
+   ]
+  }
+ ]
+}

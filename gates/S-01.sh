@@ -6,7 +6,7 @@ export SITE
 for f in "$SITE"/sw.js "$SITE"/assets/*.js; do node --check "$f" || { echo "자바스크립트 문법 오류: $f"; exit 1; }; done
 
 # 상태표의 숫자는 측정 결과에서만 온다
-if [ "$SITE" = site ]; then python3 tools/status.py docs/eval/campaign-20261223.json docs/eval/benign-20261223.json docs/eval/fast-20261223.json docs/eval/sweep-20261223.json docs/eval/autostop-20261223.json --check || exit 1; fi
+if [ "$SITE" = site ]; then python3 tools/status.py docs/eval/campaign-20261224.json docs/eval/benign-20261224.json docs/eval/fast-20261224.json docs/eval/sweep-20261224.json docs/eval/autostop-20261224.json --check || exit 1; fi
 python3 - <<'PY' || exit 1
 import json, os, re, sys
 import xml.etree.ElementTree as ET

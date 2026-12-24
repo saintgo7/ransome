@@ -926,7 +926,7 @@ static void put_max(int32_t *f, const int32_t *kv, int n) {
 }
 
 static void test_score_f7_grid(void) {
-  /* 가족마다 (특징 번호, 값) 두 쌍. -1 은 빈칸. ransome-ops/measure-5/r5-prototype/cmp.py 와 같은 격자 */
+  /* 가족마다 (특징 번호, 값) 두 쌍. -1 은 빈칸. 5판 규칙을 정할 때 파이썬으로 먼저 돌려 본 것과 같은 격자 */
   static const int32_t f1[9][4] = {{-1,0,-1,0},{9,1,-1,0},{18,5,-1,0},{11,3,-1,0},{9,3,-1,0},{10,5,-1,0},{12,8,-1,0},{9,8,-1,0},{11,10,-1,0}};
   static const int32_t f2[4][4] = {{-1,0,-1,0},{24,1,-1,0},{23,1,-1,0},{23,2,-1,0}};
   static const int32_t f3[4][4] = {{-1,0,-1,0},{26,3,-1,0},{25,70,-1,0},{25,70,26,3}};
@@ -948,7 +948,7 @@ static void test_score_f7_grid(void) {
     f[32] = 86400;
     put_max(f, f1[a], 4); put_max(f, f2[b], 4); put_max(f, f3[c], 4); put_max(f, f4[d], 4); put_max(f, f6[g], 4);
     if (e) f[27] = 1;
-    if (su) { f[33] = 4; f[32] = 599; f[31] = 256; } /* cmp.py 는 f[32] 를 max 로 합쳐 이 줄이 듣지 않았다. 여기서는 실제로 켠다 */
+    if (su) { f[33] = 4; f[32] = 599; f[31] = 256; } /* 먼저 돌려 본 파이썬 격자는 f[32] 를 max 로 합쳐 이 줄이 듣지 않았다. 여기서는 실제로 켠다 */
     f[1] = mods[m]; f[29] = sc; f[35] = acks[ak]; f[38] = ta;
     rg_score_init(&s);
     step(&s, 0, f, q16s[mo][0], q16s[mo][1], &v);

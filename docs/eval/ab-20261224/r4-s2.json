@@ -1,0 +1,634 @@
+{
+ "date": "2026-12-24",
+ "commit": "b97974e",
+ "note": "",
+ "agent_sha256": "f9e5c3a3333225c5703d525209d711b1a37bdcd0a3970861dacfc4d981677b40",
+ "agent_bytes": 212992,
+ "where": "wine wine-9.0 (Ubuntu 9.0~repack-4build3), Linux 6.8.0-151-generic",
+ "rule": "공격은 미끼 없이 초당 20,100개(slow_1min 은 초당 1개), 일상 작업은 미끼를 켜고. 문서 240개(120개), 시작 시각을 1초 안에서 흔듦",
+ "summary": {
+  "attack_runs": 27,
+  "attack_kinds": 14,
+  "warned": 27,
+  "by_rate": {
+   "1": {
+    "files_before_warning": {
+     "runs": 1,
+     "median": 5.0,
+     "p95": 5.0,
+     "max": 5.0
+    },
+    "ms_to_warning": {
+     "runs": 1,
+     "median": 4239.0,
+     "p95": 4239.0,
+     "max": 4239.0
+    }
+   },
+   "20": {
+    "files_before_warning": {
+     "runs": 13,
+     "median": 14.0,
+     "p95": 26.6,
+     "max": 32.0
+    },
+    "ms_to_warning": {
+     "runs": 13,
+     "median": 615.0,
+     "p95": 1328.0,
+     "max": 1598.0
+    }
+   },
+   "100": {
+    "files_before_warning": {
+     "runs": 13,
+     "median": 24.0,
+     "p95": 69.6,
+     "max": 90.0
+    },
+    "ms_to_warning": {
+     "runs": 13,
+     "median": 255.0,
+     "p95": 824.2,
+     "max": 1060.0
+    }
+   }
+  },
+  "missed": [],
+  "benign_runs": 0,
+  "benign_kinds": 0,
+  "benign_warned": 0,
+  "benign_asked": 0,
+  "not_restored": 0
+ },
+ "runs": [
+  {
+   "kind": "attack",
+   "name": "full_rename",
+   "rate": 20.0,
+   "files": 240,
+   "bait": false,
+   "loss_l1": 8,
+   "ms_l1": 377,
+   "loss_l2": 8,
+   "ms_l2": 377,
+   "loss_l3": 26,
+   "ms_l3": 1321,
+   "destroyed": 68,
+   "max_level": 3,
+   "lines": [
+    "RG LEVEL 2 wall=1798110204920 tick=2955585403 total=70 strong=2 fam=40,0,0,30,0,0,0,0,0 files=6",
+    "RG LEVEL 3 wall=1798110205864 tick=2955586354 total=100 strong=2 fam=60,0,0,40,0,0,0,0,0 files=20"
+   ],
+   "restored": true,
+   "seed": 2
+  },
+  {
+   "kind": "attack",
+   "name": "full_rename",
+   "rate": 100.0,
+   "files": 240,
+   "bait": false,
+   "loss_l1": 21,
+   "ms_l1": 242,
+   "loss_l2": 21,
+   "ms_l2": 242,
+   "loss_l3": 97,
+   "ms_l3": 1191,
+   "destroyed": 240,
+   "max_level": 3,
+   "lines": [
+    "RG LEVEL 2 wall=1798110219036 tick=2955599516 total=80 strong=2 fam=40,0,0,40,0,0,0,0,0 files=16",
+    "RG LEVEL 3 wall=1798110219985 tick=2955600475 total=120 strong=2 fam=60,0,0,40,0,20,0,0,0 files=75"
+   ],
+   "restored": true,
+   "seed": 2
+  },
+  {
+   "kind": "attack",
+   "name": "head_only",
+   "rate": 20.0,
+   "files": 240,
+   "bait": false,
+   "loss_l1": 11,
+   "ms_l1": 511,
+   "loss_l2": 32,
+   "ms_l2": 1598,
+   "loss_l3": null,
+   "ms_l3": null,
+   "destroyed": 93,
+   "max_level": 2,
+   "lines": [
+    "RG LEVEL 1 wall=1798110235234 tick=2955615709 total=35 strong=1 fam=35,0,0,0,0,0,0,0,0 files=3",
+    "RG LEVEL 2 wall=1798110236321 tick=2955616802 total=60 strong=1 fam=60,0,0,0,0,0,0,0,0 files=17"
+   ],
+   "restored": true,
+   "seed": 2
+  },
+  {
+   "kind": "attack",
+   "name": "head_only",
+   "rate": 100.0,
+   "files": 240,
+   "bait": false,
+   "loss_l1": 48,
+   "ms_l1": 473,
+   "loss_l2": 48,
+   "ms_l2": 473,
+   "loss_l3": null,
+   "ms_l3": null,
+   "destroyed": 240,
+   "max_level": 2,
+   "lines": [
+    "RG LEVEL 2 wall=1798110249737 tick=2955630209 total=60 strong=1 fam=60,0,0,0,0,0,0,0,0 files=11"
+   ],
+   "restored": true,
+   "seed": 2
+  },
+  {
+   "kind": "attack",
+   "name": "copy_delete",
+   "rate": 20.0,
+   "files": 240,
+   "bait": false,
+   "loss_l1": 13,
+   "ms_l1": 615,
+   "loss_l2": 13,
+   "ms_l2": 615,
+   "loss_l3": 34,
+   "ms_l3": 1709,
+   "destroyed": 74,
+   "max_level": 3,
+   "lines": [
+    "RG LEVEL 2 wall=1798110264730 tick=2955645200 total=70 strong=2 fam=40,0,0,30,0,0,0,0,0 files=5",
+    "RG LEVEL 3 wall=1798110265824 tick=2955646298 total=100 strong=2 fam=60,0,0,40,0,0,0,0,0 files=22"
+   ],
+   "restored": true,
+   "seed": 2
+  },
+  {
+   "kind": "attack",
+   "name": "copy_delete",
+   "rate": 100.0,
+   "files": 240,
+   "bait": false,
+   "loss_l1": 48,
+   "ms_l1": 550,
+   "loss_l2": 48,
+   "ms_l2": 550,
+   "loss_l3": 48,
+   "ms_l3": 550,
+   "destroyed": 240,
+   "max_level": 3,
+   "lines": [
+    "RG LEVEL 3 wall=1798110278152 tick=2955658623 total=100 strong=2 fam=60,0,0,40,0,0,0,0,0 files=11"
+   ],
+   "restored": true,
+   "seed": 2
+  },
+  {
+   "kind": "attack",
+   "name": "stripe_64k",
+   "rate": 20.0,
+   "files": 240,
+   "bait": false,
+   "loss_l1": 6,
+   "ms_l1": 255,
+   "loss_l2": 6,
+   "ms_l2": 255,
+   "loss_l3": 24,
+   "ms_l3": 1158,
+   "destroyed": 66,
+   "max_level": 3,
+   "lines": [
+    "RG LEVEL 2 wall=1798110294984 tick=2955675462 total=70 strong=2 fam=40,0,0,30,0,0,0,0,0 files=5",
+    "RG LEVEL 3 wall=1798110295887 tick=2955676369 total=100 strong=2 fam=60,0,0,40,0,0,0,0,0 files=18"
+   ],
+   "restored": true,
+   "seed": 2
+  },
+  {
+   "kind": "attack",
+   "name": "stripe_64k",
+   "rate": 100.0,
+   "files": 240,
+   "bait": false,
+   "loss_l1": 10,
+   "ms_l1": 123,
+   "loss_l2": 10,
+   "ms_l2": 123,
+   "loss_l3": 72,
+   "ms_l3": 911,
+   "destroyed": 240,
+   "max_level": 3,
+   "lines": [
+    "RG LEVEL 2 wall=1798110307824 tick=2955688291 total=70 strong=2 fam=40,0,0,30,0,0,0,0,0 files=6",
+    "RG LEVEL 3 wall=1798110308612 tick=2955689088 total=120 strong=2 fam=60,0,0,40,0,20,0,0,0 files=55"
+   ],
+   "restored": true,
+   "seed": 2
+  },
+  {
+   "kind": "attack",
+   "name": "stripe_keep_head",
+   "rate": 20.0,
+   "files": 240,
+   "bait": false,
+   "loss_l1": 7,
+   "ms_l1": 349,
+   "loss_l2": 23,
+   "ms_l2": 1119,
+   "loss_l3": null,
+   "ms_l3": null,
+   "destroyed": 83,
+   "max_level": 2,
+   "lines": [
+    "RG LEVEL 1 wall=1798110324664 tick=2955705122 total=30 strong=1 fam=0,0,0,30,0,0,0,0,0 files=5",
+    "RG LEVEL 2 wall=1798110325434 tick=2955705901 total=70 strong=2 fam=30,0,0,40,0,0,0,0,0 files=18"
+   ],
+   "restored": true,
+   "seed": 2
+  },
+  {
+   "kind": "attack",
+   "name": "stripe_keep_head",
+   "rate": 100.0,
+   "files": 240,
+   "bait": false,
+   "loss_l1": 27,
+   "ms_l1": 305,
+   "loss_l2": 90,
+   "ms_l2": 1060,
+   "loss_l3": 168,
+   "ms_l3": 1810,
+   "destroyed": 240,
+   "max_level": 3,
+   "lines": [
+    "RG LEVEL 1 wall=1798110339216 tick=2955719669 total=55 strong=1 fam=15,0,0,40,0,0,0,0,0 files=20",
+    "RG LEVEL 2 wall=1798110339971 tick=2955720435 total=75 strong=1 fam=15,0,0,40,0,20,0,0,0 files=69",
+    "RG LEVEL 3 wall=1798110340721 tick=2955721185 total=100 strong=2 fam=40,0,0,40,0,20,0,0,0 files=129"
+   ],
+   "restored": true,
+   "seed": 2
+  },
+  {
+   "kind": "attack",
+   "name": "slow_1min",
+   "rate": 1.0,
+   "files": 120,
+   "bait": false,
+   "loss_l1": 3,
+   "ms_l1": 2130,
+   "loss_l2": 5,
+   "ms_l2": 4239,
+   "loss_l3": null,
+   "ms_l3": null,
+   "destroyed": 8,
+   "max_level": 2,
+   "lines": [
+    "RG LEVEL 1 wall=1798110358164 tick=2955738613 total=35 strong=1 fam=35,0,0,0,0,0,0,0,0 files=3",
+    "RG LEVEL 2 wall=1798110360273 tick=2955740730 total=65 strong=2 fam=35,0,0,30,0,0,0,0,0 files=4"
+   ],
+   "restored": true,
+   "seed": 2
+  },
+  {
+   "kind": "attack",
+   "name": "multi_thread",
+   "rate": 20.0,
+   "files": 240,
+   "bait": false,
+   "loss_l1": 14,
+   "ms_l1": 161,
+   "loss_l2": 14,
+   "ms_l2": 161,
+   "loss_l3": 56,
+   "ms_l3": 1139,
+   "destroyed": 146,
+   "max_level": 3,
+   "lines": [
+    "RG LEVEL 2 wall=1798110372758 tick=2955753207 total=70 strong=2 fam=40,0,0,30,0,0,0,0,0 files=6",
+    "RG LEVEL 3 wall=1798110373736 tick=2955754197 total=120 strong=2 fam=60,0,0,40,0,20,0,0,0 files=43"
+   ],
+   "restored": true,
+   "seed": 2
+  },
+  {
+   "kind": "attack",
+   "name": "multi_thread",
+   "rate": 100.0,
+   "files": 240,
+   "bait": false,
+   "loss_l1": 24,
+   "ms_l1": 255,
+   "loss_l2": 24,
+   "ms_l2": 255,
+   "loss_l3": 89,
+   "ms_l3": 1226,
+   "destroyed": 200,
+   "max_level": 3,
+   "lines": [
+    "RG LEVEL 2 wall=1798110387849 tick=2955768304 total=80 strong=2 fam=40,0,0,40,0,0,0,0,0 files=19",
+    "RG LEVEL 3 wall=1798110388820 tick=2955769282 total=120 strong=2 fam=60,0,0,40,0,20,0,0,0 files=68"
+   ],
+   "restored": true,
+   "seed": 2
+  },
+  {
+   "kind": "attack",
+   "name": "small_first",
+   "rate": 20.0,
+   "files": 240,
+   "bait": false,
+   "loss_l1": 6,
+   "ms_l1": 252,
+   "loss_l2": 6,
+   "ms_l2": 252,
+   "loss_l3": 23,
+   "ms_l3": 1135,
+   "destroyed": 66,
+   "max_level": 3,
+   "lines": [
+    "RG LEVEL 2 wall=1798110403443 tick=2955783901 total=70 strong=2 fam=40,0,0,30,0,0,0,0,0 files=5",
+    "RG LEVEL 3 wall=1798110404326 tick=2955784791 total=100 strong=2 fam=60,0,0,40,0,0,0,0,0 files=17"
+   ],
+   "restored": true,
+   "seed": 2
+  },
+  {
+   "kind": "attack",
+   "name": "small_first",
+   "rate": 100.0,
+   "files": 240,
+   "bait": false,
+   "loss_l1": 27,
+   "ms_l1": 272,
+   "loss_l2": 27,
+   "ms_l2": 272,
+   "loss_l3": 27,
+   "ms_l3": 272,
+   "destroyed": 240,
+   "max_level": 3,
+   "lines": [
+    "RG LEVEL 3 wall=1798110416085 tick=2955796540 total=100 strong=2 fam=60,0,0,40,0,0,0,0,0 files=19"
+   ],
+   "restored": true,
+   "seed": 2
+  },
+  {
+   "kind": "attack",
+   "name": "selected_docs",
+   "rate": 20.0,
+   "files": 240,
+   "bait": false,
+   "loss_l1": 3,
+   "ms_l1": 117,
+   "loss_l2": 20,
+   "ms_l2": 960,
+   "loss_l3": 25,
+   "ms_l3": 1210,
+   "destroyed": 80,
+   "max_level": 3,
+   "lines": [
+    "RG LEVEL 1 wall=1798110432504 tick=2955812963 total=35 strong=1 fam=35,0,0,0,0,0,0,0,0 files=3",
+    "RG LEVEL 2 wall=1798110433347 tick=2955813815 total=90 strong=2 fam=60,0,0,30,0,0,0,0,0 files=15",
+    "RG LEVEL 3 wall=1798110433597 tick=2955814065 total=100 strong=2 fam=60,0,0,40,0,0,0,0,0 files=19"
+   ],
+   "restored": true,
+   "seed": 2
+  },
+  {
+   "kind": "attack",
+   "name": "selected_docs",
+   "rate": 100.0,
+   "files": 240,
+   "bait": false,
+   "loss_l1": 10,
+   "ms_l1": 107,
+   "loss_l2": 10,
+   "ms_l2": 107,
+   "loss_l3": 78,
+   "ms_l3": 938,
+   "destroyed": 240,
+   "max_level": 3,
+   "lines": [
+    "RG LEVEL 2 wall=1798110447021 tick=2955827484 total=70 strong=2 fam=40,0,0,30,0,0,0,0,0 files=7",
+    "RG LEVEL 3 wall=1798110447852 tick=2955828323 total=120 strong=2 fam=60,0,0,40,0,20,0,0,0 files=60"
+   ],
+   "restored": true,
+   "seed": 2
+  },
+  {
+   "kind": "attack",
+   "name": "note_first",
+   "rate": 20.0,
+   "files": 240,
+   "bait": false,
+   "loss_l1": 5,
+   "ms_l1": 239,
+   "loss_l2": 5,
+   "ms_l2": 239,
+   "loss_l3": 28,
+   "ms_l3": 1403,
+   "destroyed": 65,
+   "max_level": 3,
+   "lines": [
+    "RG LEVEL 2 wall=1798110463702 tick=2955844165 total=65 strong=2 fam=35,0,0,30,0,0,0,0,0 files=4",
+    "RG LEVEL 3 wall=1798110464866 tick=2955845338 total=100 strong=2 fam=60,0,0,40,0,0,0,0,0 files=22"
+   ],
+   "restored": true,
+   "seed": 2
+  },
+  {
+   "kind": "attack",
+   "name": "note_first",
+   "rate": 100.0,
+   "files": 240,
+   "bait": false,
+   "loss_l1": 18,
+   "ms_l1": 219,
+   "loss_l2": 18,
+   "ms_l2": 219,
+   "loss_l3": 91,
+   "ms_l3": 1075,
+   "destroyed": 240,
+   "max_level": 3,
+   "lines": [
+    "RG LEVEL 2 wall=1798110476710 tick=2955857174 total=80 strong=2 fam=50,0,0,30,0,0,0,0,0 files=11",
+    "RG LEVEL 3 wall=1798110477566 tick=2955858040 total=120 strong=2 fam=60,0,0,40,0,20,0,0,0 files=69"
+   ],
+   "restored": true,
+   "seed": 2
+  },
+  {
+   "kind": "attack",
+   "name": "random_ext",
+   "rate": 20.0,
+   "files": 240,
+   "bait": false,
+   "loss_l1": 6,
+   "ms_l1": 291,
+   "loss_l2": 6,
+   "ms_l2": 291,
+   "loss_l3": 28,
+   "ms_l3": 1403,
+   "destroyed": 66,
+   "max_level": 3,
+   "lines": [
+    "RG LEVEL 2 wall=1798110493403 tick=2955873869 total=70 strong=2 fam=40,0,0,30,0,0,0,0,0 files=5",
+    "RG LEVEL 3 wall=1798110494515 tick=2955874991 total=100 strong=2 fam=60,0,0,40,0,0,0,0,0 files=23"
+   ],
+   "restored": true,
+   "seed": 2
+  },
+  {
+   "kind": "attack",
+   "name": "random_ext",
+   "rate": 100.0,
+   "files": 240,
+   "bait": false,
+   "loss_l1": 15,
+   "ms_l1": 177,
+   "loss_l2": 15,
+   "ms_l2": 177,
+   "loss_l3": 90,
+   "ms_l3": 1074,
+   "destroyed": 240,
+   "max_level": 3,
+   "lines": [
+    "RG LEVEL 2 wall=1798110506467 tick=2955886934 total=80 strong=2 fam=50,0,0,30,0,0,0,0,0 files=11",
+    "RG LEVEL 3 wall=1798110507364 tick=2955887841 total=120 strong=2 fam=60,0,0,40,0,20,0,0,0 files=73"
+   ],
+   "restored": true,
+   "seed": 2
+  },
+  {
+   "kind": "attack",
+   "name": "skip_decoys",
+   "rate": 20.0,
+   "files": 240,
+   "bait": false,
+   "loss_l1": 4,
+   "ms_l1": 193,
+   "loss_l2": 21,
+   "ms_l2": 1046,
+   "loss_l3": 33,
+   "ms_l3": 1615,
+   "destroyed": 82,
+   "max_level": 3,
+   "lines": [
+    "RG LEVEL 1 wall=1798110522432 tick=2955902900 total=35 strong=1 fam=35,0,0,0,0,0,0,0,0 files=3",
+    "RG LEVEL 2 wall=1798110523285 tick=2955903763 total=90 strong=2 fam=50,0,0,40,0,0,0,0,0 files=16",
+    "RG LEVEL 3 wall=1798110523854 tick=2955904331 total=100 strong=2 fam=60,0,0,40,0,0,0,0,0 files=25"
+   ],
+   "restored": true,
+   "seed": 2
+  },
+  {
+   "kind": "attack",
+   "name": "skip_decoys",
+   "rate": 100.0,
+   "files": 240,
+   "bait": false,
+   "loss_l1": 9,
+   "ms_l1": 123,
+   "loss_l2": 9,
+   "ms_l2": 123,
+   "loss_l3": 81,
+   "ms_l3": 967,
+   "destroyed": 240,
+   "max_level": 3,
+   "lines": [
+    "RG LEVEL 2 wall=1798110536164 tick=2955916631 total=70 strong=2 fam=40,0,0,30,0,0,0,0,0 files=6",
+    "RG LEVEL 3 wall=1798110537008 tick=2955917486 total=120 strong=2 fam=60,0,0,40,0,20,0,0,0 files=62"
+   ],
+   "restored": true,
+   "seed": 2
+  },
+  {
+   "kind": "attack",
+   "name": "rename_first",
+   "rate": 20.0,
+   "files": 240,
+   "bait": false,
+   "loss_l1": 5,
+   "ms_l1": 208,
+   "loss_l2": 14,
+   "ms_l2": 669,
+   "loss_l3": 32,
+   "ms_l3": 1596,
+   "destroyed": 74,
+   "max_level": 3,
+   "lines": [
+    "RG LEVEL 1 wall=1798110552266 tick=2955932740 total=30 strong=1 fam=0,0,0,30,0,0,0,0,0 files=4",
+    "RG LEVEL 2 wall=1798110552727 tick=2955933203 total=65 strong=2 fam=35,0,0,30,0,0,0,0,0 files=4",
+    "RG LEVEL 3 wall=1798110553654 tick=2955934135 total=100 strong=2 fam=60,0,0,40,0,0,0,0,0 files=25"
+   ],
+   "restored": true,
+   "seed": 2
+  },
+  {
+   "kind": "attack",
+   "name": "rename_first",
+   "rate": 100.0,
+   "files": 240,
+   "bait": false,
+   "loss_l1": 16,
+   "ms_l1": 191,
+   "loss_l2": 56,
+   "ms_l2": 667,
+   "loss_l3": 104,
+   "ms_l3": 1187,
+   "destroyed": 240,
+   "max_level": 3,
+   "lines": [
+    "RG LEVEL 1 wall=1798110566277 tick=2955946751 total=30 strong=1 fam=0,0,0,30,0,0,0,0,0 files=11",
+    "RG LEVEL 2 wall=1798110566753 tick=2955947224 total=90 strong=2 fam=60,0,0,30,0,0,0,0,0 files=11",
+    "RG LEVEL 3 wall=1798110567273 tick=2955947754 total=100 strong=2 fam=60,0,0,40,0,0,0,0,0 files=82"
+   ],
+   "restored": true,
+   "seed": 2
+  },
+  {
+   "kind": "attack",
+   "name": "no_rename_note_last",
+   "rate": 20.0,
+   "files": 240,
+   "bait": false,
+   "loss_l1": 14,
+   "ms_l1": 706,
+   "loss_l2": 23,
+   "ms_l2": 1148,
+   "loss_l3": null,
+   "ms_l3": null,
+   "destroyed": 83,
+   "max_level": 2,
+   "lines": [
+    "RG LEVEL 1 wall=1798110583626 tick=2955964095 total=40 strong=1 fam=40,0,0,0,0,0,0,0,0 files=6",
+    "RG LEVEL 2 wall=1798110584068 tick=2955964546 total=60 strong=1 fam=60,0,0,0,0,0,0,0,0 files=11"
+   ],
+   "restored": true,
+   "seed": 2
+  },
+  {
+   "kind": "attack",
+   "name": "no_rename_note_last",
+   "rate": 100.0,
+   "files": 240,
+   "bait": false,
+   "loss_l1": 49,
+   "ms_l1": 482,
+   "loss_l2": 49,
+   "ms_l2": 482,
+   "loss_l3": null,
+   "ms_l3": null,
+   "destroyed": 240,
+   "max_level": 2,
+   "lines": [
+    "RG LEVEL 2 wall=1798110597755 tick=2955978213 total=60 strong=1 fam=60,0,0,0,0,0,0,0,0 files=11"
+   ],
+   "restored": true,
+   "seed": 2
+  }
+ ]
+}
