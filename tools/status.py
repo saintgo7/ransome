@@ -42,6 +42,7 @@ def main() -> int:
     loss, ms = at["files_before_warning"], at["ms_to_warning"]
     missed = s["attack_runs"] - s["warned"]
     top = s["by_rate"]["100"]["files_before_warning"]["max"]
+    whole = any(r["loss_l2"] is not None and r["loss_l2"] == top and top >= r["files"] for r in d["runs"] if r["kind"] == "attack" and r["rate"] == 100)  # 시험 폴더를 다 잃은 뒤에야 경고
     rate = max(x["rate"] for x in fast["summary"])
     worst = max(x["max"] for x in fast["summary"] if x["rate"] == rate)
     out = {
@@ -55,8 +56,8 @@ def main() -> int:
         },
         "metrics": {
             "files_lost_before_warning": {
-                "ko": f"보통 {loss['median']:g}개, 가장 많았을 때 {loss['max']:g}개 (1초에 20개씩 망가뜨릴 때). 빠를수록 더 잃습니다: 1초에 100개면 {top:g}개, {rate:,.0f}개면 {worst:,}개까지 잃은 적이 있습니다",
-                "en": f"Typically {loss['median']:g}, most seen {loss['max']:g} (at 20 files a second). Faster attacks cost more: most seen {top:g} at 100 a second and {worst:,} at {rate:,.0f} a second",
+                "ko": f"보통 {loss['median']:g}개, 가장 많았을 때 {loss['max']:g}개 (1초에 20개씩 망가뜨릴 때). 빠를수록 더 잃습니다: 1초에 100개면 {top:g}개" + ("(시험 폴더의 문서 전부로, 공격이 끝난 뒤에야 경고했습니다)" if whole else "") + f", {rate:,.0f}개면 {worst:,}개까지 잃은 적이 있습니다",
+                "en": f"Typically {loss['median']:g}, most seen {loss['max']:g} (at 20 files a second). Faster attacks cost more: most seen {top:g} at 100 a second" + (" (the whole test folder: the warning came only after the attack had finished)" if whole else "") + f" and {worst:,} at {rate:,.0f} a second",
             },
             "seconds_to_warning": {
                 "ko": f"보통 {ms['median'] / 1000:.1f}초, 가장 길었을 때 {ms['max'] / 1000:.1f}초 (1초에 20개씩 망가뜨릴 때). 느린 공격은 늦게 압니다: 1초에 2개면 보통 {slow['median'] / 1000:.1f}초, 가장 길었을 때 {slow['max'] / 1000:.1f}초",
