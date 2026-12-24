@@ -66,8 +66,10 @@ p = subprocess.Popen([BIN, "--data", D, "--http", f"127.0.0.1:{HP}", "--udp", st
 pw: list[str] = []
 for _ in range(100):
     time.sleep(0.1)
-    pw = re.findall(r"\b[A-Za-z0-9]{12}\b", open(D + ".log", encoding="utf-8", errors="replace").read())
-    if pw and (pathlib.Path(D) / "site.key").exists():
+    text = open(D + ".log", encoding="utf-8", errors="replace").read()
+    pw = re.findall(r"\b[A-Za-z0-9]{12}\b", text)
+    # 암호는 포트를 열기 전에 찍히므로, 주소 줄(포트를 연 뒤에 찍힘)까지 기다린다
+    if pw and (pathlib.Path(D) / "site.key").exists() and "브라우저에서 열기" in text:
         break
 cookie = ""
 
